@@ -405,45 +405,40 @@ function renderWishes(){wishGroup.clear();
 renderWishes();
 mark(tree,{type:"wish"});
 obstacle(7.2,7.2,1.7);
-hangingPlant(-14,5.6,-10);hangingPlant(14,5.6,-10);hangingPlant(-14,5.6,10);hangingPlant(14,5.6,10);
-hangingPlant(0,5.8,-11);hangingPlant(-24,5.6,0);hangingPlant(24,5.6,0);
-pendant(-22,-14);pendant(-10,-15,PAL.pink);pendant(10,-15,PAL.sky);pendant(22,-14);
-pendant(-22,14,PAL.sky);pendant(22,14,PAL.pink);pendant(0,15);pendant(-27,8);pendant(27,8,PAL.pink);
+hangingPlant(-12,5.6,-8);hangingPlant(12,5.6,-8);hangingPlant(-12,5.6,8);hangingPlant(12,5.6,8);
+hangingPlant(0,5.8,-10);hangingPlant(-20,5.6,0);hangingPlant(20,5.6,0);
+pendant(-18,-12);pendant(-8,-13,PAL.pink);pendant(8,-13,PAL.sky);pendant(18,-12);
+pendant(-18,12,PAL.sky);pendant(18,12,PAL.pink);pendant(0,13);pendant(-24,6);pendant(24,6,PAL.pink);
+pendant(-12,-5,PAL.butter);pendant(12,5,PAL.butter);
 
-
-/* ===== 존들 ===== */
-function actionZone(text,x,z,ry,item,title,desc,btn){
- const s=zoneSign(text,x,z,ry);
- mark(s,{type:"zone",item,title,desc,btn});return s;}
-/* 굿모닝카페 NW */
-rug(-22,-14,4.6,0xf6e3d3,.78);mark(zoneSign("☕ 굿모닝카페",-22,-18.6,0),{type:"cafe"});
-(function(){const g=new THREE.Group();g.position.set(-22,0,-17.6);scene.add(g);
+/* ===== 존들 (가장자리에서 안쪽으로 들여 자유롭게 배치) ===== */
+function zoneTap(obj,zone){mark(obj,{type:"zoneSheet",zone});return obj;}
+function zoneRug(zone,x,z,r,c,sz){const m=rug(x,z,r,c,sz);zoneTap(m,zone);return m;}
+function zoneSignTap(text,x,z,ry,zone){const s=zoneSign(text,x,z,ry);zoneTap(s,zone);return s;}
+/* 🌅 것모닝 카페 NW 안쪽 */
+zoneRug("cafe",-18,-12,4.2,0xf6e3d3,.8);zoneSignTap("🌅 것모닝 카페",-18,-16.3,0,"cafe");
+(function(){const g=new THREE.Group();g.position.set(-18,0,-15.2);scene.add(g);
  RB(6.4,1.25,1.15,PAL.wood,0,.63,0,g,.1);RB(6.7,.14,1.35,PAL.white,0,1.32,0,g,.06);
  RB(6.4,1.9,.3,PAL.woodL,0,2.6,-.75,g,.06);
  for(let i=0;i<8;i++)CY(.11,.09,.3,[PAL.pink,PAL.sky,PAL.butter,PAL.sage][i%4],-2.6+i*.75,2.35,-.55,g,12);
  RB(1.15,.95,.8,0x8a8f96,1.9,1.85,-.1,g,.12);RB(.7,.3,.5,PAL.dark,1.9,1.55,.25,g,.06);
- CY(.05,.05,.4,PAL.gold,1.55,1.75,.35,g,8);
- [[-1.6],[ -.7],[.2]].forEach(p=>{CY(.17,.13,.22,PAL.white,p[0],1.5,.25,g,14);
-  const cof=CY(.15,.15,.03,0x6b4226,p[0],1.62,.25,g,14);cof.castShadow=false;});
- obstacle(-22,-17.6,2.6);})();
-roundTable(-24.6,-13.2,.8);roundTable(-19.4,-13.2,.8);
-chair(-25.8,-13.2,Math.PI/2,PAL.peach,null,"굿모닝카페");chair(-23.4,-13.2,-Math.PI/2,PAL.peach,null,"굿모닝카페");
-chair(-20.6,-13.2,Math.PI/2,PAL.pink,null,"굿모닝카페");chair(-18.2,-13.2,-Math.PI/2,PAL.pink,null,"굿모닝카페");
-stool(-23.6,-15.7,PAL.peach,null,"굿모닝카페");stool(-20.4,-15.7,PAL.peach,null,"굿모닝카페");
-/* 책읽기 SW */
-rug(-22,14,4.6,0xdcead8,.78);zoneSign("📚 책읽기존",-22,18.6,Math.PI);
-bookshelf(-25.5,19.6,Math.PI,4.6);bookshelf(-18.5,19.6,Math.PI,4.6);
-sofa(-22,15.6,Math.PI,PAL.sage,"book","책읽기존",3.2);
-chair(-26,13.6,Math.PI*.82,0xa9c4ae,"book","책읽기존");
-chair(-18,13.6,-Math.PI*.82,0xa9c4ae,"book","책읽기존");
-roundTable(-22,13.4,.62,PAL.woodL);
-(function(){const g=new THREE.Group();g.position.set(-16.6,0,16.4);scene.add(g);
- CY(.3,.36,.07,PAL.woodD,0,.04,0,g,16);CY(.04,.04,1.7,PAL.woodD,0,.9,0,g,8);
- const sh=mesh(new THREE.CylinderGeometry(.24,.46,.55,20,1,true),
-  new THREE.MeshStandardMaterial({color:PAL.butter,side:THREE.DoubleSide,roughness:.7}),0,1.9,0,g);})();
-/* 음원듣기 NE */
-rug(22,-14,4.6,0xd8e4f2,.78);zoneSign("🎧 음원듣기존",22,-18.6,0);
-(function(){const g=new THREE.Group();g.position.set(22,0,-17.9);scene.add(g);
+ [[-1.6],[-.7],[.2]].forEach(p=>{CY(.17,.13,.22,PAL.white,p[0],1.5,.25,g,14);
+  CY(.15,.15,.03,0x6b4226,p[0],1.62,.25,g,14);});
+ obstacle(-18,-15.2,2.4);zoneTap(g,"cafe");})();
+roundTable(-20.4,-11.2,.8);roundTable(-15.6,-11.2,.8);
+chair(-21.6,-11.2,Math.PI/2,PAL.peach,null,"것모닝 카페");chair(-19.2,-11.2,-Math.PI/2,PAL.peach,null,"것모닝 카페");
+chair(-16.8,-11.2,Math.PI/2,PAL.pink,null,"것모닝 카페");chair(-14.4,-11.2,-Math.PI/2,PAL.pink,null,"것모닝 카페");
+stool(-19.4,-13.6,PAL.peach,null,"것모닝 카페");stool(-16.6,-13.6,PAL.peach,null,"것모닝 카페");
+/* 📖 책읽기 SW 안쪽 */
+zoneRug("book",-18,12,4.2,0xdcead8,.8);zoneSignTap("📖 책읽기존",-18,16.3,Math.PI,"book");
+zoneTap(bookshelf(-21,17.2,Math.PI,4.2),"book");zoneTap(bookshelf(-15,17.2,Math.PI,4.2),"book");
+sofa(-18,13.8,Math.PI,PAL.sage,"book","책읽기존",3.2);
+chair(-21.4,11.4,Math.PI*.82,0xa9c4ae,"book","책읽기존");
+chair(-14.6,11.4,-Math.PI*.82,0xa9c4ae,"book","책읽기존");
+roundTable(-18,11.6,.62,PAL.woodL);
+/* 🎧 음원듣기 NE 안쪽 */
+zoneRug("audio",18,-12,4.2,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",18,-16.3,0,"audio");
+(function(){const g=new THREE.Group();g.position.set(18,0,-15.4);scene.add(g);
  RB(5.6,2.7,.25,PAL.dark,0,2.1,0,g,.1);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(5.1,2.25),
   new THREE.MeshBasicMaterial({map:canvasTex(512,240,(ctx,w,h)=>{
@@ -455,13 +450,13 @@ rug(22,-14,4.6,0xd8e4f2,.78);zoneSign("🎧 음원듣기존",22,-18.6,0);
  [-3.4,3.4].forEach(dx=>{RB(.75,1.7,.7,PAL.brown,dx,1.05,0,g,.1);
   CY(.24,.24,.08,PAL.dark,dx,1.35,.38,g,18).rotation.x=Math.PI/2;
   CY(.14,.14,.08,PAL.dark,dx,.75,.38,g,18).rotation.x=Math.PI/2;});
- obstacle(22,-17.9,2.4);})();
-[-2.4,0,2.4].forEach(dx=>chair(22+dx,-14.8,Math.PI,0xa8bce0,"audio","음원듣기존"));
-chair(18.8,-12.4,Math.PI*.88,0xa8bce0,"audio","음원듣기존");
-chair(25.2,-12.4,-Math.PI*.88,0xa8bce0,"audio","음원듣기존");
-/* soop미팅 SE */
-rug(22,14,4.6,0xe2dcf2,.78);
-(function(){const g=new THREE.Group();g.position.set(22,0,18.2);g.rotation.y=Math.PI;scene.add(g);
+ obstacle(18,-15.4,2.2);zoneTap(g,"audio");})();
+[-2.4,0,2.4].forEach(dx=>chair(18+dx,-12.6,Math.PI,0xa8bce0,"audio","음원듣기존"));
+chair(15,-10.4,Math.PI*.88,0xa8bce0,"audio","음원듣기존");
+chair(21,-10.4,-Math.PI*.88,0xa8bce0,"audio","음원듣기존");
+/* 💻 SOOP 미팅 SE 안쪽 */
+zoneRug("soop",18,12,4.2,0xe2dcf2,.8);
+(function(){const g=new THREE.Group();g.position.set(18,0,15.8);g.rotation.y=Math.PI;scene.add(g);
  RB(6,2.9,.25,PAL.dark,0,2.25,0,g,.1);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(5.5,2.45),
   new THREE.MeshBasicMaterial({map:canvasTex(512,240,(ctx,w,h)=>{
@@ -469,16 +464,14 @@ rug(22,14,4.6,0xe2dcf2,.78);
    ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);ctx.fillStyle="#fff";ctx.textAlign="center";
    ctx.font="900 54px sans-serif";ctx.fillText("🎥 soop 미팅",w/2,102);
    ctx.font="700 31px sans-serif";ctx.fillText("화면을 눌러 후기를 남겨주세요",w/2,164);})}));
- scr.position.set(0,2.25,.15);g.add(scr);obstacle(22,18.2,2.4);
- mark(g,{type:"soop"});})();
-zoneSign("🎥 soop미팅존",22,19.9,Math.PI);
-[-2.7,-.9,.9,2.7].forEach(dx=>chair(22+dx,14.8,0,0x93a8c4,null,"soop미팅존"));
-chair(19.4,12.4,.25,0x93a8c4,null,"soop미팅존");chair(24.6,12.4,-.25,0x93a8c4,null,"soop미팅존");
-/* 라이드 W */
-rug(-28,-2,3.6,0xf6e8d8,1.25);zoneSign("🚴 25센트라이드",-30.6,-2,Math.PI/2);
+ scr.position.set(0,2.25,.15);g.add(scr);obstacle(18,15.8,2.2);zoneTap(g,"soop");})();
+zoneSignTap("💻 SOOP 미팅존",18,17.4,Math.PI,"soop");
+[-2.7,-.9,.9,2.7].forEach(dx=>chair(18+dx,12.8,0,0x93a8c4,null,"SOOP 미팅존"));
+chair(15.6,10.6,.25,0x93a8c4,null,"SOOP 미팅존");chair(20.4,10.6,-.25,0x93a8c4,null,"SOOP 미팅존");
+/* 🚴 라이드 W */
+zoneRug("ride",-24.5,0,3.4,0xf6e8d8,1.3);zoneSignTap("🚴‍♀️ 25센트 라이드",-27.6,0,Math.PI/2,"ride");
 function bike(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.PI/2;scene.add(g);
- const frame=M(0x5a7a9c,.5);
- const wheel=(dz)=>{const w=mesh(new THREE.TorusGeometry(.52,.06,10,28),M(PAL.dark,.6),0,.55,dz,g);
+ const wheel=(dz)=>{mesh(new THREE.TorusGeometry(.52,.06,10,28),M(PAL.dark,.6),0,.55,dz,g);
   for(let i=0;i<3;i++){const sp=CY(.02,.02,1.0,0xb8c0c8,0,.55,dz,g,6);sp.rotation.z=i*Math.PI/3;}};
  wheel(-.85);wheel(.85);
  const bar=(y1,z1,y2,z2)=>{const len=Math.hypot(y2-y1,z2-z1);
@@ -487,15 +480,15 @@ function bike(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=
  bar(.55,-.85,1.25,-.35);bar(1.25,-.35,.62,.05);bar(.62,.05,1.3,.55);bar(1.3,.55,.55,.85);bar(.62,.05,.55,-.85);
  RB(.42,.14,.5,PAL.dark,0,1.38,-.42,g,.06);
  const hb=CY(.04,.04,.85,0x8a8f96,0,1.48,.62,g,8);hb.rotation.z=Math.PI/2;
- const seat={x,z,ry:Math.PI/2,timer:"ride",zone:"25센트라이드",seatY:1.45,group:g,bike:true};
+ const seat={x,z,ry:Math.PI/2,timer:"ride",zone:"25센트 라이드",seatY:1.45,group:g,bike:true};
  seats.push(seat);mark(g,{type:"seat",seat});obstacle(x,z,.9);return seat;}
-bike(-28,-5);bike(-28,-2);bike(-28,1);
-/* 리플렉서 E */
-rug(28,-2,3.6,0xf2e2e2,1.25);zoneSign("🦶 리플렉서존",30.6,-2,-Math.PI/2);
+bike(-24.5,-3);bike(-24.5,0);bike(-24.5,3);
+/* 🦶 리플렉서 E */
+zoneRug("reflexer",24.5,0,3.4,0xf2e2e2,1.3);zoneSignTap("🦶 리플렉서존",27.6,0,-Math.PI/2,"reflexer");
 function reflexer(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=-Math.PI/2;scene.add(g);
  const rec=RB(1.15,.32,1.9,PAL.sageD,0,.55,-.75,g,.14);rec.rotation.x=-.5;
  RB(1.15,.3,1.1,PAL.sage,0,.48,.15,g,.13);
- const body=RB(1.5,.85,1.25,PAL.white,0,.48,1.25,g,.3);
+ RB(1.5,.85,1.25,PAL.white,0,.48,1.25,g,.3);
  RB(1.55,.28,1.3,0xb8bcc2,0,.14,1.25,g,.12);
  [-.36,.36].forEach(dx=>{const hole=CY(.27,.27,.1,0x2e2a26,dx,.92,1.3,g,20);hole.scale.z=1.35;
   const rim=mesh(new THREE.TorusGeometry(.28,.05,8,22),M(0xd8dce2,.6),dx,.94,1.3,g);
@@ -505,46 +498,52 @@ function reflexer(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotatio
  label.position.set(0,.55,1.9);g.add(label);
  const seat={x,z:z-.2,ry:-Math.PI/2,timer:"massage",zone:"리플렉서 발마사지존",seatY:.66,group:g};
  seats.push(seat);mark(g,{type:"seat",seat});obstacle(x,z+1.1,1);return seat;}
-reflexer(28,-4.2);reflexer(28,-.2);reflexer(28,3.2);
-/* 퀸룸 W-S */
-rug(-28,10,3.6,0xf6ecd8,1.15);mark(zoneSign("🍳 퀸룸",-30.6,10,Math.PI/2),{type:"queen"});
-(function(){const g=new THREE.Group();g.position.set(-30.6,0,10);g.rotation.y=Math.PI/2;scene.add(g);
+reflexer(24.5,-3);reflexer(24.5,0);reflexer(24.5,3);
+/* 🍳 퀸쿡존 W-S */
+zoneRug("queen",-24.5,8,3.4,0xf6ecd8,1.15);zoneSignTap("🍳 퀸쿡존",-27.8,8,Math.PI/2,"queen");
+(function(){const g=new THREE.Group();g.position.set(-27.4,0,8);g.rotation.y=Math.PI/2;scene.add(g);
  RB(5.4,1.2,1.1,PAL.white,0,.6,0,g,.08);RB(5.6,.12,1.3,PAL.woodL,0,1.26,0,g,.05);
  RB(1.5,.06,1.0,PAL.dark,-1.2,1.35,0,g,.03);
  [[-1.55,-.25],[-.85,.25]].forEach(p=>CY(.3,.3,.04,0x4a4a4a,p[0],1.4,p[1],g,20));
- const pot=CY(.34,.3,.34,0xc0c6ce,-1.55,1.58,-.25,g,20);CY(.36,.36,.06,PAL.dark,-1.55,1.78,-.25,g,20);
- const pan=CY(.36,.3,.1,PAL.dark,-.85,1.46,.25,g,20);
- const handle=RB(.55,.05,.11,PAL.dark,-.35,1.48,.25,g,.02);
+ CY(.34,.3,.34,0xc0c6ce,-1.55,1.58,-.25,g,20);CY(.36,.36,.06,PAL.dark,-1.55,1.78,-.25,g,20);
+ CY(.36,.3,.1,PAL.dark,-.85,1.46,.25,g,20);RB(.55,.05,.11,PAL.dark,-.35,1.48,.25,g,.02);
  RB(1.15,2.5,1.0,0xe8ecf2,2.35,1.25,-.1,g,.08);RB(.07,.8,.07,0xb8bcc2,1.85,1.6,.45,g,.03);
  RB(5.4,1.1,.35,PAL.woodL,0,3.0,-.45,g,.05);
  for(let i=0;i<6;i++)CY(.13,.11,.34,[PAL.pink,PAL.butter,PAL.sky][i%3],-2.2+i*.85,2.72,-.4,g,12);
- obstacle(-30.6,10,2.2);})();
-stool(-28.6,8.2,PAL.peach,null,"퀸룸");stool(-28.6,10,PAL.peach,null,"퀸룸");stool(-28.6,11.8,PAL.peach,null,"퀸룸");
-roundTable(-27,13.6,.85);chair(-27,12.3,0,PAL.peach,null,"퀸룸");chair(-27,14.9,Math.PI,PAL.peach,null,"퀸룸");
-/* 마음나눔방 E-S */
-rug(28,10,3.6,0xe6efe0,1.15);mark(zoneSign("🌿 마음 나눔방",30.6,10,-Math.PI/2),{type:"mind"});
-sofa(29.2,10,-Math.PI/2,PAL.sage,null,"마음 나눔방",3.0);
-chair(26.4,8.2,Math.PI*.75,0xa9c4ae,null,"마음 나눔방");
-chair(26.4,11.8,Math.PI*1.25,0xa9c4ae,null,"마음 나눔방");
-roundTable(27.4,10,.6,PAL.woodL);plant(30,13.4,1);plant(30,6.6,.9);
-/* 빅제품 진열 W-N */
-zoneSign("✨ 빅제품 진열",-30.6,-10,Math.PI/2);
-(function(){const g=new THREE.Group();g.position.set(-30.8,0,-10);g.rotation.y=Math.PI/2;scene.add(g);
+ obstacle(-27.4,8,2.1);zoneTap(g,"queen");})();
+stool(-25.4,6.2,PAL.peach,null,"퀸쿡존");stool(-25.4,8,PAL.peach,null,"퀸쿡존");stool(-25.4,9.8,PAL.peach,null,"퀸쿡존");
+/* 🌿 마음 나눔방 E-S (기존 3D 존 유지) */
+zoneRug("mind",24.5,8,3.4,0xe6efe0,1.15);zoneSignTap("🌿 마음 나눔방",27.8,8,-Math.PI/2,"mind");
+sofa(25.8,8,-Math.PI/2,PAL.sage,null,"마음 나눔방",3.0);
+chair(22.8,6.2,Math.PI*.75,0xa9c4ae,null,"마음 나눔방");
+chair(22.8,9.8,Math.PI*1.25,0xa9c4ae,null,"마음 나눔방");
+roundTable(23.8,8,.6,PAL.woodL);plant(27,11.2,1);plant(27,4.8,.9);
+/* ✨ 빅제품 진열 W-N + 가전 3총사 */
+zoneRug("product",-24.5,-8,3.2,0xf2e8f6,1.1);zoneSignTap("✨ 빅제품 진열",-27.8,-8,Math.PI/2,"product");
+(function(){const g=new THREE.Group();g.position.set(-27.4,0,-8);g.rotation.y=Math.PI/2;scene.add(g);
  RB(5.6,3.2,.5,PAL.white,0,1.6,-.2,g,.06);
- const prods=[["이스프링",0x7fb5d9],["엣모스피어\n스카이",0xa8cbe8],["더마\n아키텍트",0xf2c4ce],
-  ["옵티미스트",0xcdbce6],["리플렉스\n1699",0xd8dce2]];
+ const prods=[["이스프링",0x7fb5d9,"water"],["엣모스피어\n스카이",0xa8cbe8,"air"],["더마\n아키텍트",0xf2c4ce,"derma"],
+  ["옵티미스트",0xcdbce6,"humid"],["리플렉스\n1699",0xd8dce2,"reflexer"]];
  prods.forEach((p,i)=>{const x=-2.2+i*1.1;
   RB(.95,.09,.7,PAL.woodL,x,.75,.15,g,.03);
-  const b=RB(.62,1.05,.5,p[1],x,1.32,.15,g,.14);
-  CY(.16,.16,.22,PAL.white,x,1.95,.15,g,14);
-  const s=signPlane(p[0],.95,.5,"#fffaf0","#5a4230",44);s.position.set(x,.38,.28);g.add(s);});
- obstacle(-30.8,-10,2);
- mark(g,{type:"product"});})();
-/* 가운데 존들 */
-rug(-10,-15,3.4,0xf6e8d8,.8);
-actionZone("📈 사업 설명존",-10,-18.6,0,"explain","📈 사업 설명존",
- "파트너에게 사업을 설명했나요?\n완료하면 사업 설명이 체크돼요.","설명 완료");
-(function(){const g=new THREE.Group();g.position.set(-10,0,-17.7);scene.add(g);
+  const item=new THREE.Group();item.position.set(x,0,.15);g.add(item);
+  RB(.62,1.05,.5,p[1],0,1.32,0,item,.14);CY(.16,.16,.22,PAL.white,0,1.95,0,item,14);
+  const s=signPlane(p[0],.95,.5,"#fffaf0","#5a4230",44);s.position.set(0,.38,.28);item.add(s);
+  mark(item,{type:"bigProduct",id:p[2]});});
+ obstacle(-27.4,-8,2);})();
+/* ✨ 더마 아키텍트 E-N (케어 베드) */
+zoneRug("derma",24.5,-8,3.2,0xf6e8ee,1.1);zoneSignTap("✨ 더마 아키텍트",27.8,-8,-Math.PI/2,"derma");
+(function(){const g=new THREE.Group();g.position.set(25.2,0,-8);g.rotation.y=-Math.PI/2;scene.add(g);
+ RB(1.3,.5,3.4,PAL.white,0,.55,0,g,.18);RB(1.15,.22,1.0,PAL.pink,0,.88,-1.1,g,.1);
+ RB(1.15,.18,2.2,0xf8eef2,0,.86,.5,g,.09);
+ [[-.5,-1.5],[.5,-1.5],[-.5,1.5],[.5,1.5]].forEach(p=>CY(.05,.04,.35,PAL.woodD,p[0],.18,p[1],g,8));
+ CY(.3,.24,.5,PAL.woodL,1.05,.25,-1.2,g,14);SP(.16,PAL.pink,1.05,.68,-1.2,g);
+ const seat={x:25.2,z:-8,ry:-Math.PI/2,timer:null,zone:"더마 아키텍트",seatY:.95,group:g};
+ seats.push(seat);obstacle(25.2,-8,1.3);zoneTap(g,"derma");})();
+chair(22.6,-10.2,Math.PI*.75,0xe8c4d4,null,"더마 아키텍트");
+/* 가운데 북쪽 존들 */
+zoneRug("explain",-8.5,-13.5,3.2,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존",-8.5,-16.8,0,"explain");
+(function(){const g=new THREE.Group();g.position.set(-8.5,0,-15.9);scene.add(g);
  RB(3.4,2.0,.2,PAL.white,0,1.9,0,g,.08);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.05,1.7),
   new THREE.MeshBasicMaterial({map:canvasTex(384,220,(ctx,w,h)=>{
@@ -552,44 +551,80 @@ actionZone("📈 사업 설명존",-10,-18.6,0,"explain","📈 사업 설명존"
    ctx.beginPath();ctx.moveTo(40,180);ctx.lineTo(130,130);ctx.lineTo(210,150);ctx.lineTo(330,50);ctx.stroke();
    ctx.fillStyle="#5a4230";ctx.textAlign="center";ctx.font="900 40px sans-serif";
    ctx.fillText("📈 사업 설명",w/2,52);})}));
- scr.position.set(0,1.9,.12);g.add(scr);obstacle(-10,-17.7,1.6);})();
-roundTable(-10,-14.6,.85);chair(-11.4,-14.6,Math.PI/2,PAL.butter,null,"사업 설명존");
-chair(-8.6,-14.6,-Math.PI/2,PAL.butter,null,"사업 설명존");
-rug(10,-15,3.4,0xf6ecd8,.8);
-actionZone("💛 신뢰 쌓기존",10,-18.6,0,"trust","💛 신뢰 쌓기존",
- "소중한 사람과 마음을 나눴나요?\n완료하면 신뢰 쌓기가 체크돼요.","마음 나눴어요");
-sofa(10,-16.2,Math.PI,0xd9b380,null,"신뢰 쌓기존",3.0);
-chair(7.6,-13.8,Math.PI*.8,PAL.peach,null,"신뢰 쌓기존");chair(12.4,-13.8,-Math.PI*.8,PAL.peach,null,"신뢰 쌓기존");
-roundTable(10,-14.2,.62);
-rug(-10,15,3.4,0xf2e4d8,.8);
-actionZone("💬 상담존",-10,18.6,Math.PI,"consult","💬 상담존",
- "파트너와 상담을 나눴나요?\n완료하면 상담이 체크돼요.","상담 완료");
-roundTable(-10,15,.85);chair(-11.4,15,Math.PI/2,0xd9a878,null,"상담존");
-chair(-8.6,15,-Math.PI/2,0xd9a878,null,"상담존");
-rug(10,15,3.4,0xe8efe0,.8);
-actionZone("🤝 소비자 관리존",10,18.6,Math.PI,"consumer","🤝 소비자 관리존",
- "소비자에게 안부 인사를 전했나요?\n완료하면 소비자 관리가 체크돼요.","인사 전했어요");
-roundTable(10,15,.85);chair(8.6,15,Math.PI/2,0xa9c49a,null,"소비자 관리존");
-chair(11.4,15,-Math.PI/2,0xa9c49a,null,"소비자 관리존");
-/* AI제품상담소 */
-mark(zoneSign("🤖 AI제품상담소",-16.5,18.6,Math.PI),{type:"ai"});
-/* PV + 이벤트 */
-rug(0,-15.5,3.2,0xdcecf6,.85);zoneSign("📊 PV존",0,-19,0);
-(function(){const g=new THREE.Group();g.position.set(0,0,-17.9);scene.add(g);
+ scr.position.set(0,1.9,.12);g.add(scr);obstacle(-8.5,-15.9,1.5);zoneTap(g,"explain");})();
+roundTable(-8.5,-13.2,.85);chair(-9.9,-13.2,Math.PI/2,PAL.butter,null,"사업 설명존");
+chair(-7.1,-13.2,-Math.PI/2,PAL.butter,null,"사업 설명존");
+zoneRug("trust",8.5,-13.5,3.2,0xf6ecd8,.85);zoneSignTap("💛 신뢰 쌓기존",8.5,-16.8,0,"trust");
+sofa(8.5,-15.2,Math.PI,0xd9b380,null,"신뢰 쌓기존",3.0);
+chair(5.9,-12.2,Math.PI*.8,PAL.peach,null,"신뢰 쌓기존");chair(11.1,-12.2,-Math.PI*.8,PAL.peach,null,"신뢰 쌓기존");
+roundTable(8.5,-12.8,.62);
+zoneRug("consult",-8.5,13.5,3.2,0xf2e4d8,.85);zoneSignTap("💬 상담존",-8.5,16.8,Math.PI,"consult");
+roundTable(-8.5,13.5,.85);chair(-9.9,13.5,Math.PI/2,0xd9a878,null,"상담존");
+chair(-7.1,13.5,-Math.PI/2,0xd9a878,null,"상담존");
+zoneRug("consumer",8.5,13.5,3.2,0xe8efe0,.85);zoneSignTap("🤝 소비자 관리존",8.5,16.8,Math.PI,"consumer");
+roundTable(8.5,13.5,.85);chair(7.1,13.5,Math.PI/2,0xa9c49a,null,"소비자 관리존");
+chair(9.9,13.5,-Math.PI/2,0xa9c49a,null,"소비자 관리존");
+/* 🤖 AI제품상담소 */
+zoneRug("shelf",-14.5,13.8,2.6,0xe4eef6,.85);zoneSignTap("🤖 Amway 제품 상담소",-14.5,16.6,Math.PI,"shelf");
+(function(){const g=new THREE.Group();g.position.set(-14.5,0,15.4);g.rotation.y=Math.PI;scene.add(g);
+ RB(3.2,1.15,.95,PAL.white,0,.58,0,g,.1);RB(2.2,1.5,.18,PAL.dark,0,2.0,-.3,g,.08);
+ const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.95,1.28),
+  new THREE.MeshBasicMaterial({map:canvasTex(320,210,(ctx,w,h)=>{
+   ctx.fillStyle="#eaf4fb";ctx.fillRect(0,0,w,h);ctx.textAlign="center";
+   ctx.font="900 74px sans-serif";ctx.fillText("🤖",w/2,92);
+   ctx.fillStyle="#3a5a7c";ctx.font="900 34px sans-serif";ctx.fillText("AI 제품 상담소",w/2,160);})}));
+ scr.position.set(0,2.0,-.19);g.add(scr);obstacle(-14.5,15.4,1.4);zoneTap(g,"shelf");})();
+chair(-14.5,12.6,0,PAL.sky,null,"Amway 제품 상담소");
+/* 📋 프로모션 게시판 */
+zoneRug("promo",14.5,-13.8,2.6,0xf6ecd8,.85);zoneSignTap("📋 프로모션 게시판",14.5,-16.6,0,"promo");
+(function(){const g=new THREE.Group();g.position.set(14.5,0,-15.6);scene.add(g);
+ RB(3.6,2.7,.22,PAL.woodL,0,2.0,0,g,.08);
+ const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.35),
+  new THREE.MeshBasicMaterial({map:canvasTex(384,280,(ctx,w,h)=>{
+   ctx.fillStyle="#fffaf0";ctx.fillRect(0,0,w,h);ctx.textAlign="center";
+   ctx.fillStyle="#5a4230";ctx.font="900 42px sans-serif";ctx.fillText("📋 프로모션",w/2,70);
+   ctx.font="700 30px sans-serif";ctx.fillStyle="#8a6a4a";
+   ["이뮤니티 에키네시아","CORE 프로모션","환승에어 필터","옵티미스트 안심촉촉"].forEach((t,i)=>ctx.fillText("· "+t,w/2,132+i*42));})}));
+ scr.position.set(0,2.0,.13);g.add(scr);
+ CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
+ obstacle(14.5,-15.6,1.4);zoneTap(g,"promo");})();
+/* 📸 사진첩 게시판 */
+zoneRug("album",14.5,13.8,2.6,0xe8f0e4,.85);zoneSignTap("📸 WEZEST 사진첩",14.5,16.6,Math.PI,"album");
+(function(){const g=new THREE.Group();g.position.set(14.5,0,15.6);g.rotation.y=Math.PI;scene.add(g);
+ RB(3.6,2.7,.22,PAL.white,0,2.0,0,g,.08);
+ const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.35),
+  new THREE.MeshBasicMaterial({map:canvasTex(384,280,(ctx,w,h)=>{
+   ctx.fillStyle="#fdf6e8";ctx.fillRect(0,0,w,h);ctx.textAlign="center";
+   ctx.fillStyle="#5a4230";ctx.font="900 42px sans-serif";ctx.fillText("📸 사진첩",w/2,64);
+   [[40,92],[150,92],[260,92],[40,182],[150,182],[260,182]].forEach((p,i)=>{
+    ctx.fillStyle=["#f2c4ce","#a8cbe8","#f6e3a1","#93b29a","#cdbce6","#f6cf9f"][i];
+    rr(ctx,p[0],p[1],84,72,12);ctx.fill();});})}));
+ scr.position.set(0,2.0,.13);g.add(scr);
+ CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
+ obstacle(14.5,15.6,1.4);zoneTap(g,"album");})();
+/* 🏆 명예의 단상 */
+zoneRug("award",-14.5,-13.8,2.8,0xf6ecd0,.85);zoneSignTap("🏆 명예의 단상",-14.5,-16.6,0,"award");
+(function(){const g=new THREE.Group();g.position.set(-14.5,0,-14.8);scene.add(g);
+ [[-1.5,.55,0xc0c6ce],[0,.9,0xf2d38a],[1.5,.35,0xd9a878]].forEach(p=>{
+  RB(1.35,p[1],1.35,p[2],p[0],p[1]/2,0,g,.1);});
+ const cup=SP(.34,0xf2d38a,0,1.55,0,g);cup.scale.y=1.15;
+ CY(.07,.1,.35,0xd9a45c,0,1.12,0,g,10);CY(.26,.3,.08,0xd9a45c,0,.95,0,g,14);
+ obstacle(-14.5,-14.8,1.7);zoneTap(g,"award");})();
+/* 📊 PV + 💎 이벤트 */
+zoneRug("pv",0,-14,3.0,0xdcecf6,.85);zoneSignTap("📊 내 사업현황 PV",0,-17.2,0,"pv");
+(function(){const g=new THREE.Group();g.position.set(0,0,-16);scene.add(g);
  RB(3.6,2.6,.25,PAL.dark,0,2.1,0,g,.1);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.3),
   new THREE.MeshBasicMaterial({map:canvasTex(384,272,(ctx,w,h)=>{
    ctx.fillStyle="#1d2a3a";ctx.fillRect(0,0,w,h);ctx.textAlign="center";
    ctx.fillStyle="#8fd0ff";ctx.font="900 44px sans-serif";ctx.fillText("📊 내 사업 현황",w/2,66);
-   ctx.fillStyle="#fff";ctx.font="800 34px sans-serif";
-   ctx.fillText("이번 달 목표",w/2,132);
-   ctx.fillStyle="#ffd98a";ctx.font="900 40px sans-serif";
+   ctx.fillStyle="#fff";ctx.font="800 34px sans-serif";ctx.fillText("이번 달 목표",w/2,132);
+   ctx.fillStyle="#ffd98a";ctx.font="900 38px sans-serif";
    ctx.fillText(["OPV 없애기","신규소비자 제품전달","뉴핀 달성하기"][new Date().getMonth()%3],w/2,196);})}));
- scr.position.set(0,2.1,.15);g.add(scr);obstacle(0,-17.9,1.7);
- mark(g,{type:"pv"});})();
-chair(-1.4,-14.6,Math.PI,PAL.sky,null,"PV존");chair(1.4,-14.6,Math.PI,PAL.sky,null,"PV존");
-rug(0,15.5,3.4,0xf2e2ee,.85);zoneSign("🎉 이벤트존",0,19,Math.PI);
-(function(){const g=new THREE.Group();g.position.set(0,0,17.6);g.rotation.y=Math.PI;scene.add(g);
+ scr.position.set(0,2.1,.15);g.add(scr);obstacle(0,-16,1.6);zoneTap(g,"pv");})();
+chair(-1.4,-12.8,Math.PI,PAL.sky,null,"PV존");chair(1.4,-12.8,Math.PI,PAL.sky,null,"PV존");
+zoneRug("event",0,14,3.2,0xf2e2ee,.85);zoneSignTap("💎 이벤트존",0,17.2,Math.PI,"event");
+(function(){const g=new THREE.Group();g.position.set(0,0,15.9);g.rotation.y=Math.PI;scene.add(g);
  RB(4.6,2.2,.25,0x4a3560,0,2.2,0,g,.1);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(4.25,1.9),
   new THREE.MeshBasicMaterial({map:canvasTex(512,230,(ctx,w,h)=>{
@@ -599,17 +634,50 @@ rug(0,15.5,3.4,0xf2e2ee,.85);zoneSign("🎉 이벤트존",0,19,Math.PI);
    ctx.fillStyle="#fff";ctx.font="800 33px sans-serif";
    ctx.fillText("10코어 1등에게 다이아몬드 머리띠!",w/2,156);})}));
  scr.position.set(0,2.2,.15);g.add(scr);
- const band=mesh(new THREE.TorusGeometry(.55,.09,10,32,Math.PI),
+ mesh(new THREE.TorusGeometry(.55,.09,10,32,Math.PI),
   new THREE.MeshStandardMaterial({color:0xf2d38a,roughness:.25,metalness:.7}),0,1.05,.5,g);
  for(let i=0;i<5;i++){const a=.35+i*.62;
-  const gem=mesh(new THREE.OctahedronGeometry(.13),
-   new THREE.MeshBasicMaterial({color:0xbfe8ff}),Math.cos(a)*.55,1.05+Math.sin(a)*.55,.5,g);}
- CY(.5,.6,.5,PAL.white,0,.25,.5,g,20);obstacle(0,17.6,1.8);
- mark(g,{type:"event"});})();
-sofa(-3.4,14.6,Math.PI*.75,PAL.lilac,null,"이벤트존",2.4);
-sofa(3.4,14.6,-Math.PI*.75,PAL.pink,null,"이벤트존",2.4);
+  mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:0xbfe8ff}),
+   Math.cos(a)*.55,1.05+Math.sin(a)*.55,.5,g);}
+ CY(.5,.6,.5,PAL.white,0,.25,.5,g,20);obstacle(0,15.9,1.7);zoneTap(g,"event");})();
+sofa(-3.6,13.2,Math.PI*.75,PAL.lilac,null,"이벤트존",2.4);
+sofa(3.6,13.2,-Math.PI*.75,PAL.pink,null,"이벤트존",2.4);
+/* 🛋️ 광장 주변 자유 클러스터 (중앙 소파 등) */
+zoneRug("sofa",-12.5,-5.5,3.6,0xf6e8d8,.9);
+sofa(-13.5,-5.5,Math.PI/2,0xe8b8a0,null,"중앙 소파",3.0);
+chair(-11,-7.6,Math.PI*.7,PAL.butter,null,"중앙 소파");chair(-11,-3.4,Math.PI*1.3,PAL.butter,null,"중앙 소파");
+roundTable(-11.8,-5.5,.75);plant(-15.5,-8.6,1);
+zoneRug("sofa",12.5,5.5,3.6,0xe8efe0,.9);
+sofa(13.5,5.5,-Math.PI/2,PAL.sage,null,"중앙 소파",3.0);
+chair(11,3.4,-Math.PI*.3,PAL.peach,null,"중앙 소파");chair(11,7.6,-Math.PI*.7,PAL.peach,null,"중앙 소파");
+roundTable(11.8,5.5,.75);plant(15.5,8.6,1);
+(function(){const r=rug(-12.5,5.5,3.4,0xe4eef6,.9);zoneTap(r,"sofa");})();
+chair(-14,4.2,Math.PI*.65,PAL.sky,null,"중앙 소파");chair(-14,6.8,Math.PI*1.35,PAL.sky,null,"중앙 소파");
+chair(-11,5.5,-Math.PI/2,PAL.lilac,null,"중앙 소파");roundTable(-12.5,5.5,.8);plant(-15.5,8.6,.9);
+(function(){const r=rug(12.5,-5.5,3.4,0xf2e8ee,.9);zoneTap(r,"sofa");})();
+chair(14,-6.8,-Math.PI*.65,PAL.pink,null,"중앙 소파");chair(14,-4.2,-Math.PI*1.35,PAL.pink,null,"중앙 소파");
+chair(11,-5.5,Math.PI/2,PAL.butter,null,"중앙 소파");roundTable(12.5,-5.5,.8);plant(15.5,-8.6,.9);
+/* 액자 2종 (뒷벽) */
+(function(){const g=new THREE.Group();g.position.set(-27,3.4,-21.6);scene.add(g);
+ RB(3.2,4.0,.18,PAL.woodD,0,0,0,g,.06);
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(2.8,3.6),
+  new THREE.MeshBasicMaterial({map:canvasTex(280,360,(ctx,w,h)=>{
+   const gr=ctx.createLinearGradient(0,0,0,h);gr.addColorStop(0,"#a8d4f0");gr.addColorStop(1,"#f6ecd4");
+   ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);ctx.textAlign="center";ctx.fillStyle="#3a5a7c";
+   ctx.font="900 40px sans-serif";ctx.fillText("2027",w/2,90);ctx.fillText("SAPPORO",w/2,140);
+   ctx.font="700 26px sans-serif";ctx.fillText("VISION TRIP",w/2,300);})}));
+ p.position.z=.11;g.add(p);mark(g,{type:"poster"});})();
+(function(){const g=new THREE.Group();g.position.set(27,3.4,-21.6);scene.add(g);
+ RB(3.2,4.0,.18,PAL.woodD,0,0,0,g,.06);
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(2.8,3.6),
+  new THREE.MeshBasicMaterial({map:canvasTex(280,360,(ctx,w,h)=>{
+   ctx.fillStyle="#f8efdc";ctx.fillRect(0,0,w,h);ctx.textAlign="center";ctx.fillStyle="#1d4e89";
+   ctx.font="900 44px sans-serif";ctx.fillText("Amway",w/2,120);
+   ctx.fillStyle="#6b563e";ctx.font="800 34px sans-serif";ctx.fillText("Story",w/2,180);
+   ctx.font="700 24px sans-serif";ctx.fillText("암웨이 스토리",w/2,300);})}));
+ p.position.z=.11;g.add(p);mark(g,{type:"toast",msg:"Amway Story — 암웨이 스토리 🖼️"});})();
 /* 곳곳 식물 */
-[[-15,-18],[15,-18],[-15,18],[15,18],[-31,5],[31,5],[-31,-15],[31,-15],[-5,-19],[5,19]].forEach((p,i)=>plant(p[0],p[1],.9+(i%3)*.18));
+[[-20,-16],[20,-16],[-20,16],[20,16],[-29,4],[29,4],[-29,-13],[29,-13],[-5,-17],[5,17],[-17,0],[17,0]].forEach((p,i)=>plant(p[0],p[1],.9+(i%3)*.18));
 /* 창밖 눈 */
 const snowGeo=new THREE.BufferGeometry();const snowPos=[];
 for(let i=0;i<900;i++)snowPos.push((Math.random()-.5)*90,Math.random()*16,-26-Math.random()*14);
@@ -741,31 +809,36 @@ function makeCharacter(opts){
 /* 내 캐릭터 / NPC */
 let me=null;
 const NPC_DEFS=[
- {name:"민지",cloth:0xa8cbe8,hair:0x3a2c22,x:-18,z:-8,lines:["굿모닝 한 잔 어때요? ☕","오늘도 10코어 파이팅!"]},
- {name:"서연",cloth:0xcdbce6,hair:0x7a4a2c,x:14,z:-9,lines:["음원 듣는 중이에요 🎧","함께 성장해요 💛"]},
- {name:"지훈",cloth:0x93b29a,hair:0x222222,x:-12,z:9,lines:["라이드 30분 도전! 🚴","체력단련 완료했어요"]},
- {name:"하은",cloth:0xf6cf9f,hair:0xa86a3a,x:16,z:9,lines:["책 읽는 시간이 좋아요 📚","소원 빌었어요 🎄"]},
+ {name:"민지",cloth:0xa8cbe8,hair:0x3a2c22,x:-12,z:-8,lines:["굿모닝 한 잔 어때요? ☕","오늘도 10코어 파이팅!"]},
+ {name:"서연",cloth:0xcdbce6,hair:0x7a4a2c,x:12,z:-8,lines:["음원 듣는 중이에요 🎧","함께 성장해요 💛"]},
+ {name:"지훈",cloth:0x93b29a,hair:0x222222,x:-12,z:8,lines:["라이드 30분 도전! 🚴","체력단련 완료했어요"]},
+ {name:"하은",cloth:0xf6cf9f,hair:0xa86a3a,x:12,z:8,lines:["책 읽는 시간이 좋아요 📚","소원 빌었어요 🎄"]},
  {name:"준호",cloth:0x7fb5ad,hair:0x4a3423,x:2,z:10,lines:["미팅 후기 남겼어요 🎥","신뢰 쌓기 완료!"]}];
 const npcs=NPC_DEFS.map((d,i)=>{
  const ch=makeCharacter({cloth:d.cloth,hair:d.hair,name:d.name,dress:i%2===0});
  ch.group.position.set(d.x,0,d.z);
  return {...d,ch,tx:d.x,tz:d.z,wait:2+i*2,line:0};});
-const WANDER=[[-18,-8],[18,-8],[-18,8],[18,8],[0,-11],[0,11],[-24,0],[24,0],[-9,-9],[9,9],[-9,9],[9,-9]];
+const WANDER=[[-12,-9],[12,-9],[-12,9],[12,9],[0,-10],[0,10],[-20,0],[20,0],[-9,-6],[9,6],[-9,6],[9,-6],[0,0]];
 
 /* ===== 상태/이동 ===== */
 let entered=false,currentSeat=null,walkTarget=null,pendingSeat=null;
 let camYaw=.0,camPitch=.72,camDist=17;
 const camTarget=new THREE.Vector3(0,1.2,8);
 const keys={};let joyVec={x:0,y:0};
-const ZONES=[{name:"굿모닝카페",x:-22,z:-14},{name:"책읽기존",x:-22,z:14},
- {name:"음원듣기존",x:22,z:-14},{name:"soop미팅존",x:22,z:14},
- {name:"25센트라이드",x:-28,z:-2},{name:"리플렉서 발마사지존",x:28,z:-2},
- {name:"퀸룸",x:-28,z:10},{name:"마음 나눔방",x:28,z:10},
- {name:"빅제품 진열",x:-29,z:-10},{name:"사업 설명존",x:-10,z:-15},
- {name:"신뢰 쌓기존",x:10,z:-15},{name:"상담존",x:-10,z:15},
- {name:"소비자 관리존",x:10,z:15},{name:"PV존",x:0,z:-15},{name:"이벤트존",x:0,z:15}];
+const ZONES=[{name:"것모닝 카페",x:-18,z:-12},{name:"책읽기존",x:-18,z:12},
+ {name:"음원듣기존",x:18,z:-12},{name:"SOOP 미팅존",x:18,z:12},
+ {name:"25센트 라이드",x:-24.5,z:0},{name:"리플렉서 발마사지존",x:24.5,z:0},
+ {name:"퀸쿡존",x:-24.5,z:8},{name:"마음 나눔방",x:24.5,z:8},
+ {name:"빅제품 진열",x:-24.5,z:-8},{name:"더마 아키텍트",x:24.5,z:-8},
+ {name:"사업 설명존",x:-8.5,z:-13.5},{name:"신뢰 쌓기존",x:8.5,z:-13.5},
+ {name:"상담존",x:-8.5,z:13.5},{name:"소비자 관리존",x:8.5,z:13.5},
+ {name:"Amway 제품 상담소",x:-14.5,z:13.8},{name:"프로모션 게시판",x:14.5,z:-13.8},
+ {name:"WEZEST 사진첩",x:14.5,z:13.8},{name:"명예의 단상",x:-14.5,z:-13.8},
+ {name:"PV존",x:0,z:-14},{name:"이벤트존",x:0,z:14},
+ {name:"중앙 소파",x:-12.5,z:-5.5},{name:"중앙 소파",x:12.5,z:5.5},
+ {name:"중앙 소파",x:-12.5,z:5.5},{name:"중앙 소파",x:12.5,z:-5.5}];
 function currentZoneName(){if(currentSeat)return currentSeat.zone;if(!me)return "중앙 광장";
- const p=me.group.position;let best="중앙 광장",bd=7.5;
+ const p=me.group.position;let best="중앙 광장",bd=6;
  for(const z of ZONES){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<bd){bd=d;best=z.name;}}return best;}
 function collide(p){
  p.x=Math.max(-ROOM.w/2+1.2,Math.min(ROOM.w/2-1.2,p.x));
@@ -812,23 +885,22 @@ function doAction(act){
  if(!act)return;
  if(act.type==="seat"){if(currentSeat===act.seat)standUp();else sitAt(act.seat);}
  else if(act.type==="toast")toast(act.msg);
- else if(act.type==="wish")openWishSheet();
+ else if(act.type==="poster")openSheet("🖼️ 2027 SAPPORO",
+  '<div class="core-big"><div style="font-size:30px;font-weight:900;color:#3a5a7c">2027 SAPPORO</div>'+
+  '<p class="sheet-note">VISION TRIP — WEZEST 함께 가요!</p></div>');
+ else if(act.type==="bigProduct")showBigProduct(act.id);
+ else if(act.type==="zoneSheet")openZoneSheet(act.zone);
+ else if(act.type==="wish")openZoneSheet("wish_tree");
  else if(act.type==="board")openBoardSheet();
- else if(act.type==="product")openProductSheet();
+ else if(act.type==="product")openZoneSheet("product");
  else if(act.type==="pv")openPvSheet();
- else if(act.type==="event")openEventSheet();
+ else if(act.type==="event")openZoneSheet("event");
  else if(act.type==="ai")openAiSheet();
  else if(act.type==="soop")openSoopSheet();
- else if(act.type==="cafe")openCafeSheet();
- else if(act.type==="queen")openModal("🍳 퀸룸","함께 요리하고 나눠 먹어요.\n요리를 마치면 신뢰 쌓기가 체크돼요.","요리 완료",false,"",()=>{
-   if(!checkItem("trust"))toast("이미 완료한 항목이에요 ✓");if(me)me.say("잘 먹겠습니다 🍳");});
- else if(act.type==="mind")openModal("🌿 마음 나눔방","이름 없이 기도하고 응원해요.\n마음을 나누면 신뢰 쌓기가 체크돼요.","응원했어요",false,"",()=>{
-   if(!checkItem("trust"))toast("이미 완료한 항목이에요 ✓");if(me)me.say("함께 응원해요 🙏");});
- else if(act.type==="zone"){
-  openModal(act.title,act.desc,act.btn,act.input,act.placeholder,(v)=>{
-   if(act.input&&!v){toast("내용을 적어주세요");return;}
-   if(!checkItem(act.item))toast("이미 완료한 항목이에요 ✓");
-   if(me)me.say(act.item==="meeting"?"후기 남겼어요 🎥":"완료! 💛");});}}
+ else if(act.type==="cafe")openZoneSheet("cafe");
+ else if(act.type==="queen")openZoneSheet("queen");
+ else if(act.type==="mind")openZoneSheet("mind");
+ else if(act.type==="zone")openZoneSheet(act.zone||"sofa");}
 function openWish(){
  const list=wishes.length?"\n\n최근 소원: "+wishes.slice(-3).map(w=>"“"+w+"”").join(" "):"";
  openModal("🎄 소원 걸기","소원트리에 소원을 걸어보세요."+list,"소원 걸기",true,"소원을 적어주세요",(v)=>{
@@ -836,7 +908,7 @@ function openWish(){
   wishes.push(v);try{localStorage.setItem("wezest3d.wishes",JSON.stringify(wishes));}catch(e){}
   renderWishes();toast("🎄 소원이 트리에 걸렸어요!");
   if(me)me.say("소원 빌었어요 🎄");});}
-document.getElementById("wishBtn").addEventListener("click",()=>{if(entered)openWishSheet();});
+document.getElementById("wishBtn").addEventListener("click",()=>{if(entered)openZoneSheet("wish_tree");});
 document.getElementById("talkBtn").addEventListener("click",()=>{if(!entered)return;
  openModal("💬 한마디","파트너들에게 한마디를 남겨보세요.","남기기",true,"한마디를 적어주세요",(v)=>{
   if(!v){toast("한마디를 적어주세요");return;}
@@ -1037,15 +1109,42 @@ function bindPhoto(inputId,previewId,store){const inp=document.getElementById(in
    pv.src=store.photo;pv.style.display="block";
   }catch(e){toast("사진을 불러오지 못했어요");}});}
 /* ===== 도장판 시트 ===== */
-function openStampSheet(){
- const rows=ITEMS.map(i=>'<button class="stamp-row'+(core.checked[i.id]?" done":"")+
-  '" data-item="'+i.id+'" type="button"><span class="seal">✓</span><span class="lb">'+i.label+
-  '</span><span class="st">'+(core.checked[i.id]?"완료":"눌러서 체크")+"</span></button>").join("");
+const MEMO_HINTS={consumer:["예: OO님 안부 연락",["안부 연락 3명","제품 후기 확인","재구매 안내"]],
+ explain:["예: OO님께 플랜 설명",["플랜 설명 1명","오프너 연습","자료 발송"]],
+ consult:["예: 스폰서 미팅 / 상담",["스폰서 미팅","상담","신규 파트너 면담"]],
+ trust:["예: OO님 고민 들어주기",["안부 전화","고민 들어주기","칭찬 한마디"]]};
+async function openStampSheet(){
+ let memos={};try{memos=(await api("/api/item_memo?name="+encodeURIComponent(myName))).memos||{};}catch(e){}
+ const rows=ITEMS.map(i=>'<div class="stamp-row'+(core.checked[i.id]?" done":"")+
+  '"><span class="seal">✓</span><span class="lb">'+i.label+
+  (memos[i.id]?'<div style="font-size:11.5px;color:#a08a6c;font-weight:400">'+esc(memos[i.id])+"</div>":"")+
+  '</span>'+(core.checked[i.id]?'<button class="btn" data-memo="'+i.id+'" type="button">메모</button>':"")+
+  '<button class="btn" data-item="'+i.id+'" type="button">'+(core.checked[i.id]?"완료":"눌러서 체크")+"</button></div>").join("");
  openSheet("🔴 오늘의 10코어 도장판",
   '<div class="core-big"><div class="n">'+checkedCount()+"<small> / 10</small></div>"+
   '<div class="sheet-note">보유 코인 🪙 '+myCoins+" · 도장 하나당 코인 +1<br>존에서 활동하면 자동으로 체크돼요 (라이드 30분·책 10분·음원 20분·마사지 10분)</div></div>"+rows);
- sheetBody.querySelectorAll(".stamp-row").forEach(b=>b.addEventListener("click",async()=>{
-  await serverCheck(b.dataset.item,!core.checked[b.dataset.item]);openStampSheet();}));}
+ sheetBody.querySelectorAll("[data-item]").forEach(b=>b.addEventListener("click",async()=>{
+  await serverCheck(b.dataset.item,!core.checked[b.dataset.item]);openStampSheet();}));
+ sheetBody.querySelectorAll("[data-memo]").forEach(b=>b.addEventListener("click",()=>{
+  const item=ITEMS.find(i=>i.id===b.dataset.memo);
+  const hint=MEMO_HINTS[item.id]||["오늘 무엇을 했는지 적어 보세요",[]];
+  openSheet(item.label+" 메모",
+   '<p class="sheet-note">오늘 이 도장에서 무엇을 했는지 적어 보세요.</p>'+
+   '<div class="chip-row">'+hint[1].map(c=>'<button class="chip" data-memo-chip="'+c+'" type="button">'+c+"</button>").join("")+"</div>"+
+   '<input type="text" id="memoText" maxlength="60" placeholder="'+hint[0]+'" value="'+esc(memos[item.id]||"")+'">'+
+   '<div class="row"><button class="btn" id="memoClear" type="button">지우기</button>'+
+   '<button class="btn" id="memoBack" type="button">닫기</button>'+
+   '<button class="btn primary" id="memoSave" type="button">저장</button></div>');
+  sheetBody.querySelectorAll("[data-memo-chip]").forEach(c=>c.addEventListener("click",()=>{
+   document.getElementById("memoText").value=c.textContent;}));
+  document.getElementById("memoBack").addEventListener("click",openStampSheet);
+  document.getElementById("memoClear").addEventListener("click",async()=>{
+   try{await api("/api/item_memo",{name:myName,item:item.id,memo:""});openStampSheet();}
+   catch(e){toast(e.message);}});
+  document.getElementById("memoSave").addEventListener("click",async()=>{
+   try{await api("/api/item_memo",{name:myName,item:item.id,
+     memo:document.getElementById("memoText").value.trim()});
+    toast("메모를 저장했어요");openStampSheet();}catch(e){toast(e.message);}});}));}
 /* ===== 피드 ===== */
 async function openFeedSheet(){openSheet("📰 피드","<p class='sheet-note'>불러오는 중…</p>");
  let posts=[];try{posts=(await api("/api/feed")).posts||[];}
@@ -1088,13 +1187,15 @@ async function openAlbumSheet(){openSheet("📷 사진첩","<p class='sheet-note
  const store={photo:""};
  const grid=photos.length?'<div class="album-grid">'+photos.map(p=>
   "<figure><img src=\""+p.photo+"\" alt=\"\"><figcaption>"+esc(p.name)+"님"+
-  (p.caption?" · "+esc(p.caption):"")+"</figcaption></figure>").join("")+"</div>"
+  (p.caption?" · "+esc(p.caption):"")+"</figcaption>"+
+  (p.name===myName?'<div class="row" style="margin-top:4px"><button class="btn" data-album-edit="'+p.id+'" type="button">✏️</button>'+
+   '<button class="btn" data-album-del="'+p.id+'" type="button">🗑</button></div>':"")+"</figure>").join("")+"</div>"
   :"<p class='sheet-note'>아직 사진이 없어요. 첫 사진을 올려보세요!</p>";
  openSheet("📷 사진첩",grid+
   '<div class="sec-title">사진 올리기</div>'+
   '<div class="file-row"><label>📷 갤러리에서 선택<input type="file" id="albumFile" accept="image/*"></label>'+
   '<img id="albumPreview" style="display:none" alt=""></div>'+
-  '<input type="text" id="albumCaption" maxlength="60" placeholder="사진 설명 (선택)">'+
+  '<input type="text" id="albumCaption" maxlength="40" placeholder="사진 한 줄 (예: 12월 팀 모임 날)">'+
   '<div class="row"><button class="btn primary" id="albumSubmit" type="button">사진첩에 올리기</button></div>');
  bindPhoto("albumFile","albumPreview",store);
  document.getElementById("albumSubmit").addEventListener("click",async()=>{
@@ -1102,25 +1203,21 @@ async function openAlbumSheet(){openSheet("📷 사진첩","<p class='sheet-note
   try{await api("/api/album",{name:myName,photo:store.photo,
     caption:document.getElementById("albumCaption").value.trim()});
    toast("사진첩에 올렸어요 📷");openAlbumSheet();
-  }catch(e){toast(e.message);}});}
+  }catch(e){toast(e.message);}});
+ sheetBody.querySelectorAll("[data-album-edit]").forEach(b=>b.addEventListener("click",async()=>{
+  const ph=photos.find(x=>x.id===+b.dataset.albumEdit);if(!ph)return;
+  const inp=document.getElementById("albumCaption");inp.value=ph.caption||"";inp.focus();
+  const btn=document.getElementById("albumSubmit");btn.textContent="✏️ 제목 저장";
+  btn.onclick=async()=>{try{await api("/api/album_edit",{name:myName,id:ph.id,caption:inp.value.trim()});
+   toast("제목을 저장했어요");openAlbumSheet();}catch(e){toast(e.message);}};}));
+ sheetBody.querySelectorAll("[data-album-del]").forEach(b=>b.addEventListener("click",async()=>{
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
+  try{await api("/api/album_delete",{name:myName,id:+b.dataset.albumDel});
+   toast("사진을 지웠어요");openAlbumSheet();}catch(e){toast(e.message);}}));}
 /* ===== 소원 ===== */
 async function loadWishes(){try{const r=await api("/api/wishes");
  wishes=r.wishes||[];renderWishes();}catch(e){}}
-async function openWishSheet(){openSheet("🎄 소원 게시판","<p class='sheet-note'>불러오는 중…</p>");
- await loadWishes();
- const list=wishes.length?'<div class="wish-list">'+wishes.map(w=>
-  '<div class="wish-item"><b>'+esc(w.name)+"님</b> · "+esc(w.text)+"</div>").join("")+"</div>"
-  :"<p class='sheet-note'>아직 소원이 없어요. 첫 소원을 걸어보세요!</p>";
- openSheet("🎄 소원 게시판",list+
-  '<textarea id="wishText" rows="2" maxlength="120" placeholder="소원을 적어주세요"></textarea>'+
-  '<div class="row"><button class="btn primary" id="wishSubmit" type="button">소원 걸기</button></div>');
- document.getElementById("wishSubmit").addEventListener("click",async()=>{
-  const text=document.getElementById("wishText").value.trim();
-  if(!text){toast("소원을 적어주세요");return;}
-  try{await api("/api/wishes",{name:myName,text});
-   toast("🎄 소원이 트리에 걸렸어요!");if(me)me.say("소원 빌었어요 🎄");
-   openWishSheet();
-  }catch(e){toast(e.message);}});}
+async function openWishSheet(){openZoneSheet("wish_tree");}
 /* ===== 순위/이벤트/전광판 ===== */
 function rankRows(list,scoreKey){if(!list||!list.length)return "<p class='sheet-note'>아직 기록이 없어요.</p>";
  return list.map((p,i)=>'<div class="rank-row"><span class="rk">'+(i+1)+
@@ -1138,7 +1235,7 @@ async function openRankSheet(){openSheet("🏆 순위","<p class='sheet-note'>�
    '<div class="sec-title">🎉 이벤트</div><p class="sheet-note">'+esc(r.event?r.event.notice:"")+
    (r.event&&r.event.last_award?"<br>지난 수상: "+esc(r.event.last_award.month)+" "+esc(r.event.last_award.name)+"님 👑":"")+"</p>");
  }catch(e){sheetBody.innerHTML="<p class='sheet-note'>순위를 불러오지 못했어요.</p>";}}
-function openEventSheet(){openRankSheet();}
+function openEventSheet(){openZoneSheet("event");}
 function openBoardSheet(){const list=(boardData&&boardData.today_status)||[];
  const rows=list.length?list.map((p,i)=>'<div class="rank-row"><span class="rk">'+(i+1)+
   '</span><span class="nm">'+esc(p.name)+'님</span><span style="color:#8a755c;font-size:12px">'+
@@ -1189,14 +1286,20 @@ async function openShopSheet(){openSheet("🛍️ 옷장","<p class='sheet-note'
  }catch(e){sheetBody.innerHTML="<p class='sheet-note'>옷장을 불러오지 못했어요.</p>";}}
 /* ===== 존 시트: PV/빅제품/AI/soop/카페 ===== */
 const PV_GOALS=["opv없애기","신규소비자에게 제품전달하기","뉴핀달성하기","빅제품 이스프링 전달하기",
- "빅제품 엣모스피어스카이 전달하기","빅제품 더마아키텍트 전달하기","빅제품 옵티미스트 전달하기","빅제품 리플렉스1699 전달하기"];
+ "빅제품 엣모스피어스카이 전달하기","빅제품 더마아키텍트 전달하기","빅제품 옵티미스트 전달하기","빅제품 리플렉스1699 전달하기","신규 소비자에게 제품 체험 약속잡기","파트너와 함께 PV 점검하기"];
 async function openPvSheet(){await fetchBoard();
  const goal=(boardData&&boardData.pv_goal)||PV_GOALS[new Date().getMonth()%PV_GOALS.length];
- openSheet("📊 내 사업 현황 PV존",
-  '<div class="core-big"><div class="sheet-note" style="margin:0">이번 달 목표</div>'+
-  '<div style="font-size:23px;font-weight:900;color:#4a3423;margin-top:6px">'+esc(goal)+"</div></div>"+
+ openSheet("📊 내 사업현황 PV",
+  '<p class="sheet-note">이번 달 내 PV·후원 실적은 암웨이 LOS MAP에서 확인해요. 아래 버튼으로 바로 들어가 로그인하면 돼요.</p>'+
+  '<div class="core-big"><div style="font-weight:900;color:#4a3423">암웨이 LOS MAP</div>'+
+  '<p class="sheet-note">내 사업현황 · 이번 달 PV · 후원 라인을 한눈에</p>'+
+  '<a class="btn primary" style="text-decoration:none;display:inline-block" href="https://www.amway.co.kr" target="_blank" rel="noopener">📊 암웨이 LOS MAP 바로가기 →</a>'+
+  '<p class="sheet-note">amway.co.kr이 열리면 로그인 → 사업현황 → LOS MAP<br>ABO 번호로 로그인해 확인해요.</p></div>'+
+  '<div class="sec-title">💡 이번 달 목표</div>'+
+  '<div class="core-big"><div style="font-size:23px;font-weight:900;color:#4a3423">'+esc(goal)+"</div></div>"+
   '<div class="sec-title">목표가 번갈아 떠요</div>'+
-  PV_GOALS.map(g=>'<div class="rank-row"><span class="nm">'+(g===goal?"👉 ":"")+esc(g)+"</span></div>").join(""));}
+  PV_GOALS.map(g=>'<div class="rank-row"><span class="nm">'+(g===goal?"👉 ":"")+esc(g)+"</span></div>").join("")+
+  '<div class="row"><button class="btn" onclick="closeSheet()" type="button">닫기</button></div>');}
 const BIG_PRODUCTS=[
  ["🚰 이스프링 정수기","미네랄은 남기고 불순물을 걸러주는 정수기예요. 것모닝 물 한 잔도 이스프링 물로 시작해 보세요. 빅제품 중 매일 가장 자주 쓰는 제품이에요."],
  ["🌬️ 엣모스피어 스카이","집 안 공기를 맑게 해주는 공기청정기예요. 미세먼지·냄새가 신경 쓰이는 집에 추천해요."],
@@ -1208,55 +1311,393 @@ function openProductSheet(){openSheet("✨ 빅제품 진열",
   '</div><div class="ds">'+p[1]+"</div></div>").join("")+
  '<div class="row"><button class="btn primary" id="prodAiBtn" type="button">🤖 AI제품상담소에서 물어보기</button></div>');
  document.getElementById("prodAiBtn").addEventListener("click",openAiSheet);}
-function openAiSheet(){openSheet("🤖 AI제품상담소",
- '<p class="sheet-note">궁금한 제품이나 고민을 적어보세요. 맞는 제품을 추천해드려요.</p>'+
- '<div class="chip-row">'+["이스프링","공기청정기","피부","눈 건강","발 마사지","것모닝"].map(c=>
+function openAiSheet(){openSheet("🤖 AI 제품 상담소",
+ '<p class="sheet-note">🤖 AI 제품 상담소 · 제품·섭취·가격 무엇이든 물어보세요.</p>'+
+ '<div class="chip-row">'+["더블엑스 어떻게 먹나요?","것모닝 유산균 특징","에키네시아 추천 대상","엣모스피어 스카이 필터","L.O.C. 희석 비율"].map(c=>
   '<button class="chip" data-q="'+c+'" type="button">'+c+"</button>").join("")+"</div>"+
- '<input type="text" id="aiQ" maxlength="100" placeholder="예: 피부가 건조해요">'+
- '<div class="row" style="margin:0 0 12px"><button class="btn primary" id="aiAsk" type="button">물어보기</button></div>'+
- '<div class="answer-box" id="aiAnswer"></div>');
- const ask=async q=>{if(!q)return;const box=document.getElementById("aiAnswer");
-  box.style.display="block";box.textContent="생각 중…";
-  try{box.textContent=(await api("/api/ask",{question:q})).answer;}
-  catch(e){box.textContent="상담 연결이 안 돼요. 잠시 후 다시 시도해주세요.";}};
+ '<div id="aiLog"></div>'+
+ '<input type="text" id="aiQ" maxlength="120" placeholder="예: 더블엑스 어떻게 먹나요?">'+
+ '<div class="row" style="margin:0 0 12px"><button class="btn primary" id="aiAsk" type="button">보내기</button></div>'+
+ '<p class="sheet-note">제가 아는 제품은 바로 답해요. 가격·PV는 주문 화면에서 한 번 더 확인해 주세요.</p>');
+ const ask=async q=>{if(!q)return;const log=document.getElementById("aiLog");
+  log.innerHTML+='<div class="wish-item" style="text-align:right">'+esc(q)+"</div>";
+  const ans=document.createElement("div");ans.className="answer-box";ans.style.display="block";
+  ans.style.marginBottom="9px";ans.textContent="생각 중…";log.appendChild(ans);
+  try{ans.textContent=(await api("/api/ask",{question:q})).answer;}
+  catch(e){ans.textContent="상담 연결이 안 돼요. 잠시 후 다시 시도해주세요.";}};
  document.getElementById("aiAsk").addEventListener("click",()=>
   ask(document.getElementById("aiQ").value.trim()));
+ document.getElementById("aiQ").addEventListener("keydown",e=>{
+  if(e.key==="Enter")ask(e.target.value.trim());});
  sheetBody.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{
   document.getElementById("aiQ").value=b.dataset.q;ask(b.dataset.q);}));}
-async function openSoopSheet(){openSheet("🎥 soop미팅존","<p class='sheet-note'>불러오는 중…</p>");
- let att=[];try{att=(await api("/api/soop")).attendance||[];}catch(e){}
+async function openSoopSheet(){openSheet("💻 SOOP 미팅존","<p class='sheet-note'>불러오는 중…</p>");
+ let att=[],reviews=[],todayCount=0;
+ try{att=(await api("/api/soop")).attendance||[];}catch(e){}
+ try{const r=await api("/api/reviews");reviews=r.reviews||[];todayCount=r.today_count||0;}catch(e){}
  const off=att.filter(a=>a.mode==="offline"),on=att.filter(a=>a.mode==="online");
- openSheet("🎥 soop미팅존",
-  '<div class="sec-title">오늘 참석 표시</div>'+
+ const now=new Date(),day=now.getDay(),mins=now.getHours()*60+now.getMinutes();
+ const inMeeting=(day===1||day===4)&&((mins>=630&&mins<720)||(mins>=1170&&mins<1260));
+ openSheet("💻 SOOP 미팅존",
+  '<p class="sheet-note">월·목 10:30~12:00 · 19:30~21:00 온라인 미팅</p>'+
+  '<div class="sec-title">💻 SOOP 온라인 미팅 '+(inMeeting?"· 지금 미팅 시간이에요":"· 월·목 4타임")+"</div>"+
+  '<div class="rank-row"><span class="nm">월요일 10:30~12:00</span></div>'+
+  '<div class="rank-row"><span class="nm">월요일 19:30~21:00</span></div>'+
+  '<div class="rank-row"><span class="nm">목요일 10:30~12:00</span></div>'+
+  '<div class="rank-row"><span class="nm">목요일 19:30~21:00</span></div>'+
+  '<p class="sheet-note">매주 월·목 두 타임에 SOOP에서 온라인 미팅을 열어요.</p>'+
+  '<div class="row" style="margin:0 0 10px"><a class="btn primary" style="text-decoration:none" href="https://www.sooplive.co.kr" target="_blank" rel="noopener">📺 SOOP 바로가기</a></div>'+
+  '<div class="sec-title">🎟️ 미팅 들어가는 방법</div>'+
+  '<p class="sheet-note">1. 본인 이름으로 접속해요<br>2. 서초리치홀을 검색해요<br>3. 비밀번호는 leaders + 월 (예: 12월 leaders12)<br>4. 열공하기<br>5. 후기 남기기</p>'+
+  '<div class="sec-title">🙋 오늘 참석 표시</div>'+
   '<p class="sheet-note">🏠 오프라인 함께: '+(off.length?off.map(a=>esc(a.name)+"님").join(", "):"아직 없어요")+
-  "<br>💻 온라인 참석: "+(on.length?on.map(a=>esc(a.name)+"님").join(", "):"아직 없어요")+"</p>"+
-  '<div class="row" style="margin:0 0 14px"><button class="btn" id="soopOff" type="button">🏠 오프라인 함께</button>'+
-  '<button class="btn" id="soopOn" type="button">💻 온라인 참석</button></div>'+
-  '<div class="sec-title">미팅 후기 남기기</div>'+
-  '<p class="sheet-note">후기를 남기면 미팅 참석 체크 + 코인 🪙+5 (하루 1회)</p>'+
-  '<textarea id="reviewText" rows="3" maxlength="300" placeholder="오늘 미팅 후기를 적어주세요"></textarea>'+
-  '<div class="row"><button class="btn primary" id="reviewSubmit" type="button">후기 남기기</button></div>');
+  "<br>💻 온라인 참석: "+(on.length?on.map(a=>esc(a.name)+"님").join(", "):"아직 없어요")+
+  "<br>같은 버튼을 다시 누르면 취소돼요.</p>"+
+  '<div class="row" style="margin:0 0 14px"><button class="btn" id="soopOff" type="button">오프라인으로 함께할사람</button>'+
+  '<button class="btn" id="soopOn" type="button">온라인으로 참석하기</button></div>'+
+  '<div class="sec-title">📝 오늘의 미팅 후기 <small style="color:#a08a6c">오늘 '+todayCount+"개</small></div>"+
+  '<p class="sheet-note">오늘 미팅 듣고 온 소감을 한 줄로 남겨 주세요. 내가 쓴 후기만 고치고 지울 수 있어요.<br>후기를 남기면 미팅 참석 체크 + 코인 🪙+5 (하루 1회)</p>'+
+  '<textarea id="reviewText" rows="2" maxlength="100" placeholder="예: 오늘 CORE 설명 듣고 바로 신청했어요!"></textarea>'+
+  '<div class="row" style="margin:0 0 12px"><button class="btn primary" id="reviewSubmit" type="button">남기기</button></div>'+
+  '<div class="wish-list">'+(reviews.length?reviews.map(r=>
+   '<div class="wish-item"><b>'+esc(r.name)+"님</b> · "+esc(r.text)+
+   (r.name===myName?'<div class="row" style="justify-content:flex-start;margin-top:6px">'+
+    '<button class="btn" data-review-edit="'+r.id+'" type="button">✏️ 고치기</button>'+
+    '<button class="btn" data-review-del="'+r.id+'" type="button">🗑 지우기</button></div>':"")+"</div>").join("")
+   :'<p class="sheet-note">아직 후기가 없어요.</p>')+"</div>");
  const markMode=async mode=>{try{await api("/api/soop",{name:myName,mode});
-   toast(mode==="offline"?"🏠 오프라인 함께로 표시했어요":"💻 온라인 참석으로 표시했어요");
-   openSoopSheet();}catch(e){toast(e.message);}};
+   toast("참석 표시를 바꿨어요 🙋");openSoopSheet();}catch(e){toast(e.message);}};
  document.getElementById("soopOff").addEventListener("click",()=>markMode("offline"));
  document.getElementById("soopOn").addEventListener("click",()=>markMode("online"));
+ let editReviewId=null;
  document.getElementById("reviewSubmit").addEventListener("click",async()=>{
   const text=document.getElementById("reviewText").value.trim();
   if(!text){toast("후기를 적어주세요");return;}
-  try{const r=await api("/api/review",{name:myName,text});
-   applyToday(r);if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
-   toast("🎥 후기 완료! 미팅 참석 "+checkedCount()+"/10"+(r.earned?" · 🪙+"+r.earned:""));
-   if(me)me.say("후기 남겼어요 🎥");closeSheet();fetchBoard();
-  }catch(e){toast(e.message);}});}
-function openCafeSheet(){openSheet("☕ 굿모닝카페",
- '<p class="sheet-note">아침 물 한 잔 + 것모닝으로 하루를 시작해요.<br>매일 아침 8시 굿모닝 인증을 잊지 마세요!</p>'+
- '<div class="row"><button class="btn primary" id="gmBtn" type="button">🌅 굿모닝 인증하기</button></div>');
- document.getElementById("gmBtn").addEventListener("click",async()=>{
-  try{const r=await api("/api/goodmorning",{name:myName});
-   toast(r.already?"오늘은 이미 굿모닝 인증했어요 ☕":"🌅 굿모닝 인증 완료!");
-   if(me)me.say("굿모닝! ☕");closeSheet();
-  }catch(e){toast(e.message);}});}
+  try{if(editReviewId){await api("/api/review_edit",{name:myName,id:editReviewId,text});
+    toast("후기를 고쳤어요 ✏️");}
+   else{const r=await api("/api/review",{name:myName,text});
+    applyToday(r);if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
+    toast("🎥 후기 완료! 미팅 참석 "+checkedCount()+"/10"+(r.earned?" · 🪙+"+r.earned:""));
+    if(me)me.say("후기 남겼어요 🎥");fetchBoard();}
+   openSoopSheet();
+  }catch(e){toast(e.message);}});
+ sheetBody.querySelectorAll("[data-review-edit]").forEach(b=>b.addEventListener("click",()=>{
+  const r=reviews.find(x=>x.id===+b.dataset.reviewEdit);if(!r)return;editReviewId=r.id;
+  document.getElementById("reviewText").value=r.text;
+  document.getElementById("reviewSubmit").textContent="✏️ 수정 저장";}));
+ sheetBody.querySelectorAll("[data-review-del]").forEach(b=>b.addEventListener("click",async()=>{
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
+  try{await api("/api/review_delete",{name:myName,id:+b.dataset.reviewDel});
+   toast("후기를 지웠어요");openSoopSheet();}catch(e){toast(e.message);}}));}
+function openCafeSheet(){openZoneSheet("cafe");}
+/* ===== 존별 시트 (기존 라운지 존 탭 기능 이식) ===== */
+const ZONE_META={
+ cafe:{title:"🌅 것모닝 카페",desc:"것모닝 인증 · 커피 한 잔 · 것모닝 인증을 올리고, 아래에서 같이할 시간도 잡아 보세요.",g:true,presets:[["내일 아침 7시","것모닝 같이 🌅"],["내일 아침 8시","유산균 루틴 인증"],["주말 오전 9시","것모닝 수다 ☕"]],x:-18,z:-10},
+ book:{title:"📖 책읽기존",desc:"타이머 10분 이상 읽고 멈추면 책 읽기 도장 자동 체크",g:true,timer:"book",presets:[["지금 10분","같이 책 읽기 📖"],["오늘 밤 10시","한 챕터 읽기"],["내일 아침 7시","모닝 독서"]],x:-18,z:10},
+ audio:{title:"🎧 음원듣기존",desc:"타이머 20분 이상 들으면 음원듣기 도장 자동 체크",g:true,timer:"audio",presets:[["지금 20분","음원 같이 듣기 🎧"],["오늘 밤 9시","성공 음원 듣기"],["내일 아침 8시","출근길 음원"]],x:18,z:-10},
+ reflexer:{title:"🦶 리플렉서 발마사지존",desc:"타이머 10분 이상이면 제품 애용 도장 자동 체크",g:true,timer:"massage",presets:[["지금 10분","발마사지 같이 🦶"],["오늘 밤 10시","리플렉서 케어"],["주말 오후 3시","발 피로 풀기"]],x:22,z:0},
+ ride:{title:"🚴‍♀️ 25센트 라이드",desc:"30분 타면 체력단련 도장 자동 체크 · 약속을 올리고 인증샷을 나눠 보세요.",g:true,timer:"ride",presets:[["오늘 밤 9시","같이 타요 🚴‍♀️"],["내일 아침 8시","10분 라이드"],["지금 10분","오프닝 라이드"]],x:-22,z:0},
+ derma:{title:"✨ 더마 아키텍트",desc:"10분 케어 · 피부 기록 존 · 약속을 올리고 인증샷을 나눠 보세요.",g:true,presets:[["오늘 밤 10시","더마 10분 케어 ✨"],["내일 저녁 8시","같이 케어해요"],["주말 오후 3시","피부 기록 같이"]],x:22,z:-8},
+ queen:{title:"🍳 퀸쿡존",desc:"암웨이 퀸 냄비로 한 그릇 · 레시피 보고 같이 요리해요 · 아래에서 같이 요리할 시간도 잡아 보세요.",g:true,presets:[["오늘 밤 7시","저수분 수육 같이 🍳"],["내일 저녁 6시","노오븐 케이크"],["주말 오전 11시","퀸 레시피 한 그릇"]],x:-22,z:8},
+ sofa:{title:"🛋️ 중앙 소파",desc:"중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리 · 약속을 올리고 인증샷을 나눠 보세요.",g:true,presets:[["지금 소파에서","옹기종기 수다 🛋️"],["오늘 밤 9시","10코어 마무리 얘기"],["주말 오후 3시","팀 수다방"]],x:-11,z:-5},
+ wish_tree:{title:"🎄 소원 트리",desc:"2027 삿포로 · 소원을 달고 같이 기도해요",g:true,presets:[["오늘 밤 9시","소원 달고 같이 기도 🙏"],["내일 아침 7시","삿포로 소원 빌기 🎄"],["주말 오후 3시","우리 팀 소원 모으기"]],x:6,z:6},
+ shelf:{title:"🤖 Amway 제품 상담소",desc:"AI 제품 상담 · 제품 존 · 제품·섭취·가격을 편하게 물어보세요.",x:-14.5,z:12},
+ promo:{title:"📋 프로모션 게시판",desc:"매월 · 실시간 자동 업데이트 — 한국암웨이 진행 중 프로모션을 파트너들과 같이 보고, 필요한 건 여기서 약속을 잡아요.",g:true,presets:[["오늘 밤 9시","12월 프로모션 같이 보기"],["내일 오전 10시","CORE 오픈 준비"],["주말 오후 2시","에키네시아 안내 연습"]],x:14.5,z:-12},
+ pv:{title:"📊 내 사업현황 PV",desc:"이번 달 내 PV·후원 실적은 암웨이 LOS MAP에서 확인해요.",x:0,z:-12},
+ soop:{title:"💻 SOOP 미팅존",desc:"월·목 10:30~12:00 · 19:30~21:00 온라인 미팅 · 같이 들어오는 온라인 미팅 시간이에요.",x:18,z:10},
+ album:{title:"📸 WEZEST 사진첩",desc:"우리가 같이 찍은 사진을 모아 두는 게시판 · 함께 찍은 사진을 올리고 같이 봐요.",x:14.5,z:12},
+ event:{title:"💎 이벤트존",desc:"이번달 10코어 1등에게는 한정판 다이아몬드 머리띠를 드려요!",x:0,z:12},
+ board:{title:"📺 전광판",desc:"실시간 리더들의 10코어 현황 중계",x:0,z:5},
+ award:{title:"🏆 명예의 단상",desc:"이번 달 코어·모임·인증샷·댓글·응원 점수",x:-14.5,z:-12},
+ product:{title:"✨ 빅제품 진열",desc:"빅제품을 눌러 한 문장 설명을 들어보세요.",x:-22,z:-8},
+ explain:{title:"📈 사업 설명존",desc:"파트너에게 사업을 설명했나요? 완료하면 사업 설명이 체크돼요.",item:"explain",btn:"설명 완료",g:true,presets:[["오늘 밤 9시","플랜 설명 같이 📈"],["내일 오전 11시","오프너 연습"]],x:-8.5,z:-12},
+ trust:{title:"💛 신뢰 쌓기존",desc:"소중한 사람과 마음을 나눴나요? 완료하면 신뢰 쌓기가 체크돼요.",item:"trust",btn:"마음 나눴어요",g:true,presets:[["지금","안부 전화 💛"],["오늘 밤 9시","고민 들어주기"]],x:8.5,z:-12},
+ consult:{title:"💬 상담존",desc:"파트너와 상담을 나눴나요? 완료하면 상담이 체크돼요.",item:"consult",btn:"상담 완료",g:true,presets:[["오늘 밤 9시","스폰서 상담 💬"],["내일 오전 10시","신규 파트너 면담"]],x:-8.5,z:12},
+ consumer:{title:"🤝 소비자 관리존",desc:"소비자에게 안부 인사를 전했나요? 완료하면 소비자 관리가 체크돼요.",item:"consumer",btn:"인사 전했어요",g:true,presets:[["지금","안부 연락 3명 🤝"],["오늘 밤 8시","제품 후기 확인"]],x:8.5,z:12},
+ mind:{title:"🌿 마음 나눔방",desc:"이름 없이 기도하고 응원해요. 마음을 나누면 신뢰 쌓기가 체크돼요.",item:"trust",btn:"응원했어요",g:true,presets:[["지금","같이 기도 🙏"],["오늘 밤 10시","응원 나누기"]],x:22,z:8}};
+const PRODUCT_LINES={
+ air:{emoji:"🌬️",name:"엣모스피어 공기청정기",lines:["공기를 사방에서 빨아들여 방 전체를 다시 숨 쉬게 해요.","필터 하나로 미세먼지부터 냄새까지 한 번에 잡아요.","환승에어 필터로 바꾸면 쓰던 청정기를 그대로 살릴 수 있어요.","잠잘 때도 조용해서 침실에 두기 좋아요.","자동 모드로 켜 두면 알아서 돌아가요.","필터 상태를 알려줘서 갈 때를 놓치지 않아요.","12월엔 환승에어 필터 프로모션으로 더 가벼워져요.","엣모스피어 스카이는 넓은 거실 공기를 한 번에 돌려요.","요리 후 냄새가 남을 때 터보로 잠깐 돌려 보세요.","꽃가루 철에는 창문을 닫고 청정기를 먼저 켜요.","필터 교체 알림이 뜨면 미루지 말고 바로 갈아요.","소비자 집에 둘 때는 벽에서 살짝 띄워 두면 더 잘 돌아요."]},
+ humid:{emoji:"💧",name:"옵티미스트 가습기",lines:["필터를 씻어 쓰는 가습기라 관리가 간단해요.","건조한 겨울밤, 물안개가 방을 촉촉하게 덮어요.","워셔블 필터라 소모품 사는 부담이 적어요.","아이 방에도 두기 좋은 조용한 가습이에요.","물통이 넉넉해서 밤새 한 번만 채우면 돼요.","12월엔 워셔블 필터를 하나 더 주는 프로모션 중이에요.","물은 매일 갈아 주면 물맨 걱정 없어요.","옵티미스트는 초음파가 아니라 기화식이라 하얀 가루 걱정이 적어요.","습도가 오르면 목이 덜 마르고 피부도 덜 당겨요.","필터는 주기적으로 씻어 말려 주면 오래 써요.","겨울철 정전기가 줄면 생활이 훨씬 편해져요.","물통에 이스프링 물을 채우면 더 안심이에요."]},
+ water:{emoji:"🚰",name:"이스프링 정수기",lines:["필터 하나로 물을 다시 깨끗하게 마셔요.","깨끗한 물 한 잔, 제일 쉬운 건강 루틴이에요.","퍼싯형·전환기형 중 집 구조에 맞춰 고를 수 있어요.","설치 기사님이 방문해서 물 길까지 잡아 드려요.","필터 교체 시기를 표시등이 알려줘요.","수도꼭지 하나를 깨끗한 물 수도로 바꾸는 셈이에요.","아이 물병 채울 때도 부담 없는 정수 물이에요.","이스프링은 미네랄은 남기고 불순물을 걸러 줘요.","커피·차 맛이 달라지는 걸 바로 느낄 수 있어요.","것모닝 물 한 잔은 이스프링 물로 시작해 보세요.","필터 수명이 다 되면 표시등이 알려 줘요.","빅제품 중 매일 가장 자주 쓰는 제품이에요."]}};
+const prodLast={};
+function showBigProduct(id){const p=PRODUCT_LINES[id];if(!p){openZoneSheet(id==="derma"?"derma":"reflexer");return;}
+ let idx=Math.floor(Math.random()*p.lines.length);
+ if(idx===prodLast[id])idx=(idx+1)%p.lines.length;prodLast[id]=idx;
+ openSheet(p.emoji+" "+p.name,'<div class="prod-card"><div class="ds" style="font-size:15px">'+esc(p.lines[idx])+"</div></div>"+
+ '<div class="row"><button class="btn" id="prodMore" type="button">다른 설명 듣기</button>'+
+ '<button class="btn primary" id="prodAll" type="button">빅제품 전체 보기</button></div>');
+ document.getElementById("prodMore").addEventListener("click",()=>showBigProduct(id));
+ document.getElementById("prodAll").addEventListener("click",()=>openZoneSheet("product"));}
+function zoneExtrasHtml(zone){return '<div id="zoneExtras"><p class="sheet-note">함께할 시간 불러오는 중…</p></div>';}
+async function loadZoneExtras(zone){
+ const box=document.getElementById("zoneExtras");if(!box)return;
+ const meta=ZONE_META[zone];let data=null;
+ try{data=await api("/api/zones?zone="+encodeURIComponent(zone));}catch(e){}
+ if(!document.getElementById("zoneExtras"))return;
+ const sessions=(data&&data.sessions)||[],photos=(data&&data.photos)||[];
+ const photoLabel=zone==="cafe"?"것모닝 인증 모음":"존 인증샷";
+ box.innerHTML='<div class="sec-title">🤝 함께할 시간 <small style="color:#a08a6c">'+sessions.length+"개</small></div>"+
+  (sessions.length?sessions.slice(0,6).map(s=>
+   '<div class="wish-item"><b>'+esc(s.time)+"</b> · "+esc(s.title)+
+   '<div style="font-size:12px;color:#8a755c;margin:3px 0">'+esc(s.name)+" 님이 열었어요 · "+s.join_count+"명 함께"+
+   (s.joins.length?" · "+s.joins.map(n=>esc(n)+"님").join(", "):"")+"</div>"+
+   '<div class="row" style="justify-content:flex-start;margin-top:6px">'+
+   '<button class="btn" data-join="'+s.id+'" type="button">'+(s.joins.includes(myName)?"✓ 참여 중":"🙋 참여")+"</button>"+
+   (s.name===myName?'<button class="btn" data-edit-session="'+s.id+'" type="button">✏️ 고치기</button>'+
+    '<button class="btn" data-del-session="'+s.id+'" type="button">🗑 지우기</button>':"")+"</div></div>").join("")
+   :'<p class="sheet-note">아직 약속이 없어요. 첫 약속을 올려보세요!</p>')+
+  '<div class="chip-row" style="margin-top:10px">'+(meta.presets||[]).map((p,i)=>
+   '<button class="chip" data-preset="'+i+'" type="button">'+esc(p[0])+" · "+esc(p[1])+"</button>").join("")+"</div>"+
+  '<input type="text" id="zsTime" maxlength="20" placeholder="오늘 밤 9시">'+
+  '<input type="text" id="zsTitle" maxlength="40" placeholder="같이 타요 🚴‍♀️">'+
+  '<div class="row" style="margin:0 0 6px"><button class="btn primary" id="zsSubmit" type="button">약속 올리기</button></div>'+
+  '<div class="sec-title">📷 '+photoLabel+' <small style="color:#a08a6c">'+((data&&data.photo_count)||0)+"장</small></div>"+
+  (photos.length?'<div class="album-grid">'+photos.map(p=>
+   '<figure><img src="'+p.photo+'" alt=""><figcaption>'+esc(p.name)+"님"+(p.caption?" · "+esc(p.caption):"")+"</figcaption></figure>").join("")+"</div>"
+   :'<p class="sheet-note">이번 달 인증샷이 아직 없어요.</p>')+
+  '<div class="file-row" style="margin-top:10px"><label>📷 인증샷 고르기<input type="file" id="zpFile" accept="image/*"></label>'+
+  '<img id="zpPreview" style="display:none" alt=""></div>'+
+  '<input type="text" id="zpCaption" maxlength="40" placeholder="인증샷 한 마디 (선택)">'+
+  '<div class="row"><button class="btn" id="zpSubmit" type="button">📷 인증샷 올리기</button>'+
+  '<button class="btn" id="zoneGo" type="button">🚶 이 존으로</button></div>'+
+  '<p class="sheet-note">참여·인증샷은 합쳐서 하루 이 존에서 코인 🪙+20 한 번 받아요.</p>';
+ const store={photo:""};bindPhoto("zpFile","zpPreview",store);
+ box.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+  const p=meta.presets[+b.dataset.preset];
+  document.getElementById("zsTime").value=p[0];document.getElementById("zsTitle").value=p[1];}));
+ let editId=null;
+ document.getElementById("zsSubmit").addEventListener("click",async()=>{
+  const time=document.getElementById("zsTime").value.trim(),title=document.getElementById("zsTitle").value.trim();
+  if(!time||!title){toast("시간과 한마디를 적어주세요");return;}
+  try{if(editId)await api("/api/zone_session_edit",{name:myName,id:editId,time,title});
+   else await api("/api/zone_session",{name:myName,zone,time,title});
+   toast(editId?"약속을 고쳤어요 ✏️":"약속을 올렸어요 🤝");loadZoneExtras(zone);
+  }catch(e){toast(e.message);}});
+ box.querySelectorAll("[data-join]").forEach(b=>b.addEventListener("click",async()=>{
+  try{const r=await api("/api/zone_join",{name:myName,id:+b.dataset.join});
+   if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
+   toast(r.joined?"참여했어요 🙋"+(r.earned?" · 🪙+"+r.earned:""):"참여를 취소했어요");
+   loadZoneExtras(zone);}catch(e){toast(e.message);}}));
+ box.querySelectorAll("[data-edit-session]").forEach(b=>b.addEventListener("click",()=>{
+  const s=sessions.find(x=>x.id===+b.dataset.editSession);if(!s)return;editId=s.id;
+  document.getElementById("zsTime").value=s.time;document.getElementById("zsTitle").value=s.title;
+  document.getElementById("zsSubmit").textContent="✏️ 수정 저장";}));
+ box.querySelectorAll("[data-del-session]").forEach(b=>b.addEventListener("click",async()=>{
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
+  try{await api("/api/zone_session_delete",{name:myName,id:+b.dataset.delSession});
+   toast("약속을 지웠어요");loadZoneExtras(zone);}catch(e){toast(e.message);}}));
+ document.getElementById("zpSubmit").addEventListener("click",async()=>{
+  if(!store.photo){toast("인증샷을 골라주세요");return;}
+  try{const r=await api("/api/zone_photo",{name:myName,zone,photo:store.photo,
+    caption:document.getElementById("zpCaption").value.trim()});
+   if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
+   toast("인증샷을 올렸어요 📷"+(r.earned?" · 🪙+"+r.earned:""));loadZoneExtras(zone);
+  }catch(e){toast(e.message);}});
+ document.getElementById("zoneGo").addEventListener("click",()=>{
+  closeSheet();standUp(true);pendingSeat=null;walkTarget={x:meta.x,z:meta.z};});}
+let zoneTimerInt=null;
+function timerBlockHtml(zone){const meta=ZONE_META[zone],t=TIMERS[meta.timer];
+ const label={book:"📖 책 읽기 타이머",audio:"🎧 음원듣기 타이머",massage:"🦶 리플렉서 타이머",ride:"🚴 25센트 라이드"}[meta.timer];
+ return '<div class="core-big"><div class="sec-title" style="margin-top:0">'+label+"</div>"+
+ '<div class="n" id="ztClock" style="font-size:34px;color:#4a3423">0:00</div>'+
+ '<p class="sheet-note" id="ztState"></p>'+
+ '<div style="height:8px;border-radius:999px;background:#f0e4cb;overflow:hidden"><div id="ztBar" style="height:100%;width:0%;background:linear-gradient(90deg,#f5a623,#f07818)"></div></div>'+
+ (meta.timer==="ride"?'<p class="sheet-note" id="ztRideInfo"></p><div class="chip-row" style="justify-content:center">'+
+   [10,20,30].map(m=>'<button class="chip" data-ride-goal="'+m+'" type="button">'+m+"분</button>").join("")+
+   '<button class="chip" data-ride-goal="0" type="button">자유</button></div>':"")+
+ '<div class="row"><button class="btn primary" id="ztToggle" type="button">▶ 시작</button>'+
+ '<button class="btn" id="ztReset" type="button">초기화</button>'+
+ (meta.timer==="ride"?'<button class="btn" id="ztCert" type="button">완료 인증</button>':"")+"</div></div>";}
+function bindTimerBlock(zone){const meta=ZONE_META[zone],t=TIMERS[meta.timer];
+ const clockEl=document.getElementById("ztClock");if(!clockEl)return;
+ let rideGoal=30;
+ const render=()=>{const el=core.timers[meta.timer]||0;
+  clockEl.textContent=fmt(el)+" / "+fmt(t.goal);
+  document.getElementById("ztBar").style.width=Math.min(100,el/t.goal*100)+"%";
+  document.getElementById("ztState").textContent=core.checked[t.item]
+   ?"✅ 오늘 도장이 이미 찍혀 있어요"
+   :el>=t.goal?"🎉 목표 달성! 멈추면 도장이 자동으로 찍혀요"
+   :"목표까지 "+fmt(t.goal-el)+" 남았어요 · 자리에 앉으면 타이머가 흘러요";
+  const seated=currentSeat&&currentSeat.timer===meta.timer;
+  document.getElementById("ztToggle").textContent=seated?"⏸ 멈춤":(el>0?"▶ 계속하기":"▶ 시작");
+  const info=document.getElementById("ztRideInfo");
+  if(info)info.textContent="예상 거리 "+(el/60*.42).toFixed(1)+"km · "+Math.round(el/60*8)+"kcal · 목표 "+(rideGoal?rideGoal+"분":"자유");};
+ render();clearInterval(zoneTimerInt);zoneTimerInt=setInterval(()=>{
+  if(!document.getElementById("ztClock")){clearInterval(zoneTimerInt);return;}render();},500);
+ document.querySelectorAll("[data-ride-goal]").forEach(b=>b.addEventListener("click",()=>{
+  rideGoal=+b.dataset.rideGoal;render();toast(rideGoal?"목표 "+rideGoal+"분":"자유 라이딩");}));
+ document.getElementById("ztToggle").addEventListener("click",()=>{
+  const seated=currentSeat&&currentSeat.timer===meta.timer;
+  if(seated){const el=core.timers[meta.timer]||0;standUp(true);
+   if(el>=t.goal&&!core.checked[t.item])checkItem(t.item);
+   toast("타이머를 멈췄어요 ⏸ "+fmt(el));render();return;}
+  const seat=seats.find(s=>s.timer===meta.timer);
+  if(seat){sitAt(seat);toast("⏱ 타이머 시작! 목표 "+Math.round(t.goal/60)+"분");}
+  render();});
+ document.getElementById("ztReset").addEventListener("click",()=>{
+  if(currentSeat&&currentSeat.timer===meta.timer){toast("실행 중에는 초기화할 수 없어요");return;}
+  core.timers[meta.timer]=0;saveCore();render();toast("타이머를 초기화했어요");});
+ const cert=document.getElementById("ztCert");
+ if(cert)cert.addEventListener("click",()=>{
+  const el=core.timers.ride||0;
+  if(el<1800){toast("30분을 채우면 완료 인증할 수 있어요");return;}
+  openFeedSheet();toast("라운지에서 자전거 "+Math.round(el/60)+"분 완주! 🚴 오늘인증으로 올려보세요");});}
+async function openZoneSheet(zone){
+ const meta=ZONE_META[zone];if(!meta)return;
+ if(zone==="album"){openAlbumSheet();return;}
+ if(zone==="shelf"){openAiSheet();return;}
+ if(zone==="pv"){openPvSheet();return;}
+ if(zone==="soop"){openSoopSheet();return;}
+ if(zone==="board"){openBoardSheet();return;}
+ if(zone==="product"){openProductSheet();return;}
+ let specific="";
+ if(meta.timer)specific+=timerBlockHtml(zone);
+ if(zone==="cafe")specific+='<div class="sec-title">🌅 것모닝 인증</div>'+
+  '<p class="sheet-note">오늘 아침 것모닝(물 한 잔 + 유산균 + 단백질) 사진을 올려 팀원들과 나눠 보세요.</p>'+
+  '<div class="file-row"><label>📷 사진 선택<input type="file" id="gmFile" accept="image/*"></label>'+
+  '<img id="gmPreview" style="display:none" alt=""></div>'+
+  '<input type="text" id="gmMemo" maxlength="40" placeholder="한 줄 메모 (예: 3일째 것모닝 완료!)">'+
+  '<div class="row" style="margin:0 0 8px"><button class="btn primary" id="gmSubmit" type="button">것모닝 인증 올리기</button></div>';
+ if(meta.item)specific+='<div class="row" style="margin:0 0 8px"><button class="btn primary" id="zoneCheckBtn" type="button">'+
+  (core.checked[meta.item]?"✅ 오늘 완료했어요":meta.btn)+"</button></div>";
+ if(zone==="queen")specific+='<div id="queenBox"></div>';
+ if(zone==="promo")specific+='<div id="promoBox"><p class="sheet-note">불러오는 중…</p></div>';
+ if(zone==="award")specific+='<div id="awardBox"><p class="sheet-note">불러오는 중…</p></div>';
+ if(zone==="event")specific+='<div id="eventBox"><p class="sheet-note">불러오는 중…</p></div>';
+ if(zone==="wish_tree")specific+='<div id="wishBox"></div>';
+ openSheet(meta.title,'<p class="sheet-note">'+esc(meta.desc)+"</p>"+specific+
+  (meta.g?zoneExtrasHtml(zone):"")+
+  '<div class="row"><button class="btn" id="zoneGo2" type="button">🚶 이 존으로</button>'+
+  '<button class="btn" id="zoneClose2" type="button">닫기</button></div>');
+ document.getElementById("zoneClose2").addEventListener("click",closeSheet);
+ document.getElementById("zoneGo2").addEventListener("click",()=>{
+  closeSheet();standUp(true);pendingSeat=null;walkTarget={x:meta.x,z:meta.z};});
+ if(meta.timer)bindTimerBlock(zone);
+ if(meta.g)loadZoneExtras(zone);
+ const cb=document.getElementById("zoneCheckBtn");
+ if(cb)cb.addEventListener("click",()=>{
+  if(core.checked[meta.item]){toast("이미 완료한 항목이에요 ✓");return;}
+  checkItem(meta.item);cb.textContent="✅ 오늘 완료했어요";
+  if(me)me.say("완료! 💛");});
+ if(zone==="cafe"){const store={photo:""};bindPhoto("gmFile","gmPreview",store);
+  document.getElementById("gmSubmit").addEventListener("click",async()=>{
+   if(!store.photo){toast("사진을 골라주세요");return;}
+   try{const r=await api("/api/zone_photo",{name:myName,zone:"cafe",photo:store.photo,
+     caption:document.getElementById("gmMemo").value.trim()});
+    if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
+    toast("🌅 것모닝 인증 완료!"+(r.earned?" · 🪙+"+r.earned:""));
+    if(me)me.say("굿모닝! ☕");loadZoneExtras("cafe");
+   }catch(e){toast(e.message);}});}
+ if(zone==="queen")renderQueenBox();
+ if(zone==="promo")loadPromoBox();
+ if(zone==="award")loadAwardBox();
+ if(zone==="event")loadEventBox();
+ if(zone==="wish_tree")renderWishBox();}
+async function loadPromoBox(){const box=document.getElementById("promoBox");if(!box)return;
+ try{const r=await api("/api/promotions");
+  box.innerHTML='<div class="sec-title">'+esc(r.month_label)+' 프로모션</div>'+
+   ((r.items||[]).length?r.items.map(i=>'<div class="prod-card"><div class="nm">'+esc(i.title)+
+     '</div><div class="ds">'+esc(i.desc)+"</div></div>").join("")
+    :'<p class="sheet-note">이번 달 내장 목록이 없어요. 암웨이 사이트 공지를 확인해 주세요.</p>')+
+   '<p class="sheet-note">'+esc(r.note)+'</p>'+
+   '<div class="row"><a class="btn primary" style="text-decoration:none" href="https://www.amway.co.kr" target="_blank" rel="noopener">🌐 암웨이 사이트 열기</a></div>';
+ }catch(e){box.innerHTML='<p class="sheet-note">프로모션을 불러오지 못했어요.</p>';}}
+async function loadAwardBox(){const box=document.getElementById("awardBox");if(!box)return;
+ try{const r=await api("/api/awards?name="+encodeURIComponent(myName));
+  const scores=r.scores||[],mine=scores.findIndex(s=>s.name===myName);
+  box.innerHTML='<p class="sheet-note">이번 달 '+esc(r.month)+"부터 · 코어×2 + 모임 개설×5 + 참여×3 + 인증샷×3 + 댓글×2 + 응원×1</p>"+
+   (scores.length?scores.slice(0,3).map((s,i)=>
+    '<div class="rank-row"><span class="rk">'+["🥇","🥈","🥉"][i]+'</span><span class="nm">'+esc(s.name)+"님"+
+    (s.name===myName?" (나)":"")+'<div style="font-size:11.5px;color:#a08a6c;font-weight:400">코어 '+s.core+" · 모임 "+s.sessions+
+    " · 참여 "+s.joins+" · 인증 "+s.photos+" · 댓글 "+s.comments+" · 응원 "+s.reactions+"</div></span>"+
+    '<span class="sc">'+s.score+"점</span>"+
+    '<button class="btn" data-cheer="'+esc(s.name)+'" type="button" '+(s.name===myName?"disabled":"")+">👏 "+s.cheers+"</button></div>").join("")
+    :'<p class="sheet-note">아직 기록이 없어요. 도장을 찍으면 단상에 올라가요.</p>')+
+   (mine>=0?'<p class="sheet-note">내 이번 달 점수 '+scores[mine].score+"점 · "+scores.length+"명 중 "+(mine+1)+"위</p>":"");
+  box.querySelectorAll("[data-cheer]").forEach(b=>b.addEventListener("click",async()=>{
+   try{await api("/api/cheer",{name:myName,to:b.dataset.cheer});loadAwardBox();}
+   catch(e){toast(e.message);}}));
+ }catch(e){box.innerHTML='<p class="sheet-note">단상을 불러오지 못했어요.</p>';}}
+async function loadEventBox(){const box=document.getElementById("eventBox");if(!box)return;
+ try{const r=await api("/api/rankings");
+  const best=r.month_best;
+  box.innerHTML='<div class="core-big"><div style="font-size:17px;font-weight:900;color:#4a3423">💎 이번달 10코어 1등에게는<br>한정판 다이아몬드 머리띠를 드려요!</div>'+
+   '<p class="sheet-note">'+(best?"지금 1등은 "+esc(best.name)+"님 ("+best.total+"개)이에요.":"아직 기록이 없어요.")+"</p></div>"+
+   '<div class="sec-title">🏆 오늘의 텐코어 우수자</div>'+rankRows(r.today,"n")+
+   '<div class="sec-title">📅 이번 달 부분별 1등 (매월 리셋)</div>'+
+   (r.categories||[]).map(c=>'<div class="rank-row"><span class="nm">'+esc(c.label)+"</span><span>"+
+    (c.name?esc(c.name)+"님 · "+c.count+"회":"-")+"</span></div>").join("");
+ }catch(e){box.innerHTML='<p class="sheet-note">이벤트 정보를 불러오지 못했어요.</p>';}}
+async function renderWishBox(){const box=document.getElementById("wishBox");if(!box)return;
+ await loadWishes();
+ const prayTotal=wishes.reduce((a,w)=>a+(w.pray_count||0),0);
+ box.innerHTML='<div class="sec-title">🎄 소원 트리 <small style="color:#a08a6c">'+wishes.length+"개 달림 · 기도 "+prayTotal+"번</small></div>"+
+  '<p class="sheet-note">2027 삿포로 비전트립, 우리 팀의 소원을 트리에 달아 보세요. 하나 달면 코인도 드리고, 팀원 소원에 🙏 같이 기도하기를 눌러 마음을 모을 수 있어요.<br>하루 첫 소원엔 코인 10~20 · 첫 기도엔 +5</p>'+
+  '<input type="text" id="wishText2" maxlength="80" placeholder="예: 2027 삿포로 비전트립 꼭 가기!">'+
+  '<div class="row" style="margin:0 0 12px"><button class="btn primary" id="wishSubmit2" type="button">🎄 달기</button></div>'+
+  '<div class="wish-list">'+(wishes.length?wishes.map(w=>
+   '<div class="wish-item">🎁 '+esc(w.text)+'<div style="font-size:12px;color:#8a755c;margin:3px 0">'+esc(w.name)+"님"+
+   (w.name===myName?" · 내 소원":" · 팀 소원")+
+   ((w.prays&&w.prays.length)?" · 함께 기도 중: "+w.prays.map(n=>esc(n)+"님").join(", "):"")+"</div>"+
+   '<div class="row" style="justify-content:flex-start;margin-top:6px">'+
+   '<button class="btn" data-pray="'+w.id+'" type="button">🙏 같이 기도하기 ('+(w.pray_count||0)+"명)</button>"+
+   (w.name===myName?'<button class="btn" data-wish-edit="'+w.id+'" type="button">✏️</button>'+
+    '<button class="btn" data-wish-del="'+w.id+'" type="button">🗑</button>':"")+"</div></div>").join("")
+   :'<p class="sheet-note">아직 소원이 없어요.</p>')+"</div>";
+ document.getElementById("wishSubmit2").addEventListener("click",async()=>{
+  const text=document.getElementById("wishText2").value.trim();
+  if(!text){toast("소원을 적어주세요");return;}
+  try{const r=await api("/api/wishes",{name:myName,text});
+   if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
+   toast("🎄 소원이 트리에 걸렸어요!"+(r.earned?" · 🪙+"+r.earned:""));
+   if(me)me.say("소원 빌었어요 🎄");renderWishBox();
+  }catch(e){toast(e.message);}});
+ box.querySelectorAll("[data-pray]").forEach(b=>b.addEventListener("click",async()=>{
+  try{const r=await api("/api/wish_pray",{name:myName,id:+b.dataset.pray});
+   if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
+   toast(r.praying?"🙏 함께 기도해요"+(r.earned?" · 🪙+"+r.earned:""):"기도를 취소했어요");
+   renderWishBox();}catch(e){toast(e.message);}}));
+ box.querySelectorAll("[data-wish-edit]").forEach(b=>b.addEventListener("click",async()=>{
+  const w=wishes.find(x=>x.id===+b.dataset.wishEdit);if(!w)return;
+  const inp=document.getElementById("wishText2");inp.value=w.text;inp.focus();
+  const btn=document.getElementById("wishSubmit2");btn.textContent="✏️ 수정 저장";
+  btn.onclick=async()=>{try{await api("/api/wish_edit",{name:myName,id:w.id,text:inp.value.trim()});
+   toast("소원을 고쳤어요");renderWishBox();}catch(e){toast(e.message);}};}));
+ box.querySelectorAll("[data-wish-del]").forEach(b=>b.addEventListener("click",async()=>{
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
+  try{await api("/api/wish_delete",{name:myName,id:+b.dataset.wishDel});
+   toast("소원을 지웠어요");renderWishBox();}catch(e){toast(e.message);}}));}
+function renderQueenBox(){const box=document.getElementById("queenBox");if(!box)return;
+ const daySeed=(()=>{const d=new Date();return d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate();})();
+ let comboSeed=daySeed;
+ const pick=(course,seed)=>{const list=QUEEN_RECIPES.filter(r=>r.course===course);
+  return list[seed%list.length];};
+ const card=r=>'<div class="prod-card"><div class="nm">'+r.emoji+" "+esc(r.name)+
+  '</div><div class="ds">'+esc(r.pot)+" · "+esc(r.time)+" · 인덕션 "+esc(r.level)+" · "+esc(r.serve)+"</div>"+
+  '<details><summary style="cursor:pointer;font-weight:800;color:#6b563e;margin-top:6px">재료·만드는 순서</summary>'+
+  '<div class="ds"><b>재료</b>: '+r.ing.map(esc).join(", ")+"<br>"+
+  r.steps.map((s,i)=>(i+1)+". "+esc(s)).join("<br>")+"</div></details></div>";
+ const renderList=q=>{const list=QUEEN_RECIPES.filter(r=>!q||
+   (r.name+" "+r.pot+" "+r.tags.join(" ")+" "+r.ing.join(" ")).toLowerCase().includes(q.toLowerCase()));
+  document.getElementById("queenList").innerHTML=list.length?list.map(card).join("")
+   :'<p class="sheet-note">‘'+esc(q)+'’에 맞는 레시피를 못 찾았어요. 다른 재료나 냄비 이름으로 찾아보세요.</p>';};
+ const renderCombo=()=>{document.getElementById("queenCombo").innerHTML=
+   [["🥗 샐러드","salad"],["🍖 메인","main"],["🍰 디저트","dessert"]]
+   .map((c,i)=>'<div class="sec-title" style="margin:8px 0 4px">'+c[0]+"</div>"+card(pick(c[1],comboSeed+i*7))).join("");};
+ box.innerHTML='<div class="sec-title">🍳 암웨이 퀸 레시피 <small style="color:#a08a6c">28가지</small></div>'+
+  '<p class="sheet-note">퀸 냄비와 인덕션 단수만 알면 바로 되는 레시피예요. 요리명·재료·냄비 이름(프라이팬, 웍, 스튜팟)으로 찾아보세요.</p>'+
+  '<div class="sec-title">🍽️ 오늘의 홈미팅 3종 추천</div><div id="queenCombo"></div>'+
+  '<div class="row" style="margin:0 0 10px"><button class="btn" id="queenShuffle" type="button">🎲 다른 조합 추천받기</button></div>'+
+  '<input type="text" id="queenQ" placeholder="예: 샐러드, 수육, 프라이팬, 웍">'+
+  '<div class="chip-row">'+["샐러드","수육","닭","케이크","떡볶이","국","밥","프라이팬","웍","스튜팟"]
+   .map(c=>'<button class="chip" data-queen-chip="'+c+'" type="button">'+c+"</button>").join("")+"</div>"+
+  '<div id="queenList"></div>';
+ renderCombo();renderList("");
+ document.getElementById("queenShuffle").addEventListener("click",()=>{comboSeed+=13;renderCombo();});
+ document.getElementById("queenQ").addEventListener("input",e=>renderList(e.target.value.trim()));
+ box.querySelectorAll("[data-queen-chip]").forEach(b=>b.addEventListener("click",()=>{
+  document.getElementById("queenQ").value=b.dataset.queenChip;renderList(b.dataset.queenChip);}));}
+
 /* 메뉴 버튼 */
 document.getElementById("stampBtn").addEventListener("click",()=>{if(entered)openStampSheet();});
 document.getElementById("feedBtn").addEventListener("click",()=>{if(entered)openFeedSheet();});

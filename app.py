@@ -52,6 +52,8 @@ PV_GOALS = [
     "빅제품 더마아키텍트 전달하기",
     "빅제품 옵티미스트 전달하기",
     "빅제품 리플렉스1699 전달하기",
+    "신규 소비자에게 제품 체험 약속잡기",
+    "파트너와 함께 PV 점검하기",
 ]
 
 DEFAULT_CLOTH = 0xA8CBE8
@@ -171,6 +173,29 @@ _SCHEMA = [
         PRIMARY KEY(name, day))""",
     """CREATE TABLE IF NOT EXISTS awards(
         month TEXT PRIMARY KEY, name TEXT NOT NULL, ts TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS zone_sessions(
+        id {ID}, zone TEXT NOT NULL, name TEXT NOT NULL,
+        time_text TEXT NOT NULL, title TEXT NOT NULL,
+        day TEXT NOT NULL, month TEXT NOT NULL, ts TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS zone_joins(
+        session_id INTEGER NOT NULL, name TEXT NOT NULL,
+        day TEXT NOT NULL, ts TEXT NOT NULL,
+        PRIMARY KEY(session_id, name))""",
+    """CREATE TABLE IF NOT EXISTS zone_photos(
+        id {ID}, zone TEXT NOT NULL, name TEXT NOT NULL,
+        photo TEXT NOT NULL, caption TEXT NOT NULL DEFAULT '',
+        day TEXT NOT NULL, month TEXT NOT NULL, ts TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS wish_prays(
+        wish_id INTEGER NOT NULL, name TEXT NOT NULL, ts TEXT NOT NULL,
+        PRIMARY KEY(wish_id, name))""",
+    """CREATE TABLE IF NOT EXISTS item_memos(
+        name TEXT NOT NULL, day TEXT NOT NULL, item TEXT NOT NULL,
+        memo TEXT NOT NULL DEFAULT '', ts TEXT NOT NULL,
+        PRIMARY KEY(name, day, item))""",
+    """CREATE TABLE IF NOT EXISTS cheers(
+        month TEXT NOT NULL, from_name TEXT NOT NULL,
+        to_name TEXT NOT NULL, ts TEXT NOT NULL,
+        PRIMARY KEY(month, from_name, to_name))""",
 ]
 
 
@@ -706,7 +731,7 @@ def api_feed_create():
     name = clean_name(data.get("name"))
     if not name:
         return err("이름을 입력해주세요.")
-    text = clean_text(data.get("text"), 1000)
+    text = clean_text(data.get("text"), 100)
     if text is None:
         return err("내용이 올바르지 않아요.")
     photo, photo_err = validate_photo(data.get("photo"))
@@ -800,12 +825,26 @@ def api_album_create():
     return jsonify(result)
 
 
+def _wish_list(conn, month=None):
+    month = month or month_str()
+    rows = conn.all(
+        "SELECT * FROM wishes WHERE ts LIKE ? ORDER BY id DESC LIMIT 100",
+        (month + "-%",))
+    out = []
+    for r in rows:
+        prays = [x["name"] for x in conn.all(
+            "SELECT name FROM wish_prays WHERE wish_id=? ORDER BY ts",
+            (r["id"],))]
+        out.append({"id": int(r["id"]), "name": r["name"],
+                    "text": r["text"], "ts": r["ts"], "prays": prays,
+                    "pray_count": len(prays)})
+    return out
+
+
 @app.route("/api/wishes", methods=["GET"])
 def api_wishes_list():
     with db() as conn:
-        rows = conn.all("SELECT * FROM wishes ORDER BY id DESC LIMIT 100")
-        wishes = [{"id": int(r["id"]), "name": r["name"], "text": r["text"],
-                   "ts": r["ts"]} for r in rows]
+        wishes = _wish_list(conn)
     return jsonify({"ok": True, "wishes": wishes})
 
 
@@ -815,18 +854,29 @@ def api_wishes_create():
     name = clean_name(data.get("name"))
     if not name:
         return err("이름을 입력해주세요.")
-    text = clean_text(data.get("text"), 200)
+    text = clean_text(data.get("text"), 80)
     if not text:
         return err("소원을 입력해주세요.")
     with db() as conn:
         ensure_profile(conn, name)
+        month = month_str()
+        mine = conn.one(
+            "SELECT COUNT(*) AS c FROM wishes WHERE name=? AND ts LIKE ?",
+            (name, month + "-%"))
+        if int(mine["c"]) >= 5:
+            return err("이번 달 소원은 5개까지 달 수 있어요.")
         wish_id = conn.insert_id(
             "INSERT INTO wishes(name, text, ts) VALUES(?,?,?)",
             (name, text, ts_str()))
+        # 하루 첫 소원 코인 10~20 (사람·날짜로 결정되는 값)
+        seed = sum(ord(c) for c in (name + today_str()))
+        earned = award_coins(conn, name, today_str(), "wish",
+                             10 + seed % 11)
         row = conn.one("SELECT * FROM wishes WHERE id=?", (wish_id,))
-        result = {"ok": True, "wish": {
+        result = {"ok": True, "earned": earned,
+                  "coins": get_coins(conn, name), "wish": {
             "id": int(row["id"]), "name": row["name"], "text": row["text"],
-            "ts": row["ts"]}}
+            "ts": row["ts"], "prays": [], "pray_count": 0}}
     return jsonify(result)
 
 
@@ -993,11 +1043,19 @@ def api_soop_create():
         return err("mode는 offline 또는 online이에요.")
     with db() as conn:
         ensure_profile(conn, name)
-        conn.execute(
-            "INSERT INTO soop_attendance(name, day, mode, ts) VALUES(?,?,?,?)"
-            " ON CONFLICT(name, day) DO UPDATE SET mode=excluded.mode,"
-            " ts=excluded.ts",
-            (name, today_str(), mode, ts_str()))
+        cur = conn.one(
+            "SELECT mode FROM soop_attendance WHERE name=? AND day=?",
+            (name, today_str()))
+        if cur and cur["mode"] == mode:
+            conn.execute(
+                "DELETE FROM soop_attendance WHERE name=? AND day=?",
+                (name, today_str()))
+        else:
+            conn.execute(
+                "INSERT INTO soop_attendance(name, day, mode, ts)"
+                " VALUES(?,?,?,?) ON CONFLICT(name, day)"
+                " DO UPDATE SET mode=excluded.mode, ts=excluded.ts",
+                (name, today_str(), mode, ts_str()))
         result = {"ok": True, "attendance": _attendance(conn, today_str())}
     return jsonify(result)
 
@@ -1008,7 +1066,7 @@ def api_review():
     name = clean_name(data.get("name"))
     if not name:
         return err("이름을 입력해주세요.")
-    text = clean_text(data.get("text"), 1000)
+    text = clean_text(data.get("text"), 100)
     if not text:
         return err("후기를 입력해주세요.")
     with db() as conn:
@@ -1055,9 +1113,13 @@ _ASK_RULES = [
      "더마아키텍트를 추천해요. 집에서 피부 탄력과 결 관리를 돕는 홈케어 "
      "기기예요. 사용 빈도와 함께 쓰는 스킨케어 제품을 같이 점검하면 "
      "좋아요."),
-    (("옵티미스트", "눈", "시력", "안구", "눈피로"),
-     "옵티미스트를 추천해요. 눈 주변을 따뜻하게 감싸 피로감을 풀어주는 "
-     "아이 케어 기기라 화면을 오래 보는 분께 잘 맞아요."),
+    (("옵티미스트", "가습", "건조", "습도"),
+     "옵티미스트 가습기를 추천해요. 필터를 씻어 쓰는 기화식이라 하얀 "
+     "가루 걱정이 적고, 건조한 겨울밤 방을 촉촉하게 해줘요. 물은 매일 "
+     "갈아 주세요."),
+    (("눈", "시력", "안구", "눈피로", "루테인"),
+     "눈 건강은 루테인 제품을 살펴보세요. 화면을 오래 보는 분께 "
+     "추천해요."),
     (("리플렉서", "리플렉스", "1699", "발마사지", "발바닥", "다리피로"),
      "리플렉서 1699 발마사지기를 추천해요. 발바닥과 종아리를 주물러 "
      "하루 피로를 푸는 데 좋아요. 라운지 리플렉서존에서 10분 체험하면 "
@@ -1088,6 +1150,30 @@ _ASK_RULES = [
     (("세제", "청소", "주방", "세탁"),
      "홈케어 제품으로는 농축 세제를 추천해요. 소량으로 오래 쓰고 "
      "환경 부담도 줄일 수 있어요."),
+    (("에키네시아", "면역", "감기"),
+     "이뮤니티 에키네시아를 추천해요. 면역 건강이 신경 쓰이는 계절에 "
+     "많이 찾으세요."),
+    (("밀크씨슬", "간", "숙취"),
+     "밀크씨슬 이엑스를 살펴보세요. 간 건강 관리에 도움을 주는 "
+     "제품이에요."),
+    (("칼맥", "칼슘", "마그네슘"),
+     "칼맥 디를 추천해요. 칼슘·마그네슘·비타민D를 함께 챙길 수 있어요."),
+    (("오메가", "혈행", "epa", "dha"),
+     "오메가-3를 추천해요. 혈행과 눈 건강 관리에 많이 드세요."),
+    (("아티스트리", "스킨", "화장품", "스킨케어"),
+     "아티스트리 스킨 뉴트리션을 살펴보세요. 피부 고민에 맞는 라인을 "
+     "고르면 좋아요."),
+    (("퀸", "냄비", "프라이팬", "웍", "요리"),
+     "암웨이 퀸 냄비를 추천해요. 저수분·저유분 요리가 가능해요. "
+     "라운지 퀸쿡존에서 레시피 28가지를 볼 수 있어요."),
+    (("엘오씨", "l.o.c", "다목적"),
+     "L.O.C. 다목적 세정제는 희석해서 쓰는 농축 세정제예요. "
+     "용도별 희석 비율을 확인해 쓰세요."),
+    (("디쉬드랍스", "주방세제", "설거지"),
+     "디쉬드랍스 주방세제를 살펴보세요. 소량으로 거품이 잘 나요."),
+    (("가격", "pv", "얼마"),
+     "가격·PV는 주문 화면에서 한 번 더 확인해 주세요. 프로모션 "
+     "게시판에서 이번 달 혜택도 같이 보세요."),
 ]
 
 
@@ -1109,6 +1195,487 @@ def api_ask():
                   "굿모닝 단백질, 더블엑스까지 안내해드릴 수 있어요.")
     answer += " (제품 안내는 참고용이며, 건강 고민은 전문가와 상담하세요.)"
     return jsonify({"ok": True, "answer": answer})
+
+
+
+# ---------------------------------------------------------------- 존 함께할시간·인증샷 (기존 라운지 G 기능)
+ZONE_IDS = {"wish_tree", "ride", "derma", "cafe", "queen", "sofa",
+            "book", "audio", "reflexer", "promo", "shelf", "soop",
+            "album", "board", "event", "pv", "explain", "trust",
+            "consult", "consumer", "mind", "product"}
+
+
+def _zone_coin(conn, name, zone):
+    """참여·인증샷 합쳐 하루·존당 +20 한 번."""
+    return award_coins(conn, name, today_str(), "zone:" + zone, 20)
+
+
+def _session_dict(conn, row):
+    joins = [r["name"] for r in conn.all(
+        "SELECT name FROM zone_joins WHERE session_id=? ORDER BY ts",
+        (row["id"],))]
+    return {"id": int(row["id"]), "zone": row["zone"], "name": row["name"],
+            "time": row["time_text"], "title": row["title"],
+            "joins": joins, "join_count": len(joins), "ts": row["ts"]}
+
+
+@app.route("/api/zones")
+def api_zones():
+    zone = request.args.get("zone", "")
+    with db() as conn:
+        if zone:
+            if zone not in ZONE_IDS:
+                return err("알 수 없는 존이에요.", 404)
+            sessions = [_session_dict(conn, r) for r in conn.all(
+                "SELECT * FROM zone_sessions WHERE zone=?"
+                " ORDER BY id DESC LIMIT 30", (zone,))]
+            photos = [{"id": int(r["id"]), "name": r["name"],
+                       "photo": r["photo"], "caption": r["caption"],
+                       "ts": r["ts"]} for r in conn.all(
+                "SELECT * FROM zone_photos WHERE zone=? AND month=?"
+                " ORDER BY id DESC LIMIT 6", (zone, month_str()))]
+            photo_count = conn.one(
+                "SELECT COUNT(*) AS c FROM zone_photos"
+                " WHERE zone=? AND month=?", (zone, month_str()))
+            result = {"ok": True, "zone": zone, "sessions": sessions,
+                      "photos": photos,
+                      "photo_count": int(photo_count["c"])}
+        else:
+            result = {"ok": True, "board": build_board(conn)}
+    return jsonify(result)
+
+
+@app.route("/api/zone_session", methods=["POST"])
+def api_zone_session():
+    data = body()
+    name = clean_name(data.get("name"))
+    zone = data.get("zone")
+    time_text = clean_text(data.get("time"), 20)
+    title = clean_text(data.get("title"), 40)
+    if not name:
+        return err("이름을 입력해주세요.")
+    if zone not in ZONE_IDS:
+        return err("알 수 없는 존이에요.", 404)
+    if not time_text or not title:
+        return err("시간과 한마디를 적어주세요.")
+    with db() as conn:
+        ensure_profile(conn, name)
+        sid = conn.insert_id(
+            "INSERT INTO zone_sessions(zone, name, time_text, title,"
+            " day, month, ts) VALUES(?,?,?,?,?,?,?)",
+            (zone, name, time_text, title, today_str(), month_str(),
+             ts_str()))
+        row = conn.one("SELECT * FROM zone_sessions WHERE id=?", (sid,))
+        result = {"ok": True, "session": _session_dict(conn, row)}
+    return jsonify(result)
+
+
+@app.route("/api/zone_session_edit", methods=["POST"])
+def api_zone_session_edit():
+    data = body()
+    name = clean_name(data.get("name"))
+    sid = data.get("id")
+    time_text = clean_text(data.get("time"), 20)
+    title = clean_text(data.get("title"), 40)
+    if not name or not isinstance(sid, int):
+        return err("요청이 올바르지 않아요.")
+    if not time_text or not title:
+        return err("시간과 한마디를 적어주세요.")
+    with db() as conn:
+        row = conn.one("SELECT * FROM zone_sessions WHERE id=?", (sid,))
+        if not row:
+            return err("약속을 찾을 수 없어요.", 404)
+        if row["name"] != name:
+            return err("내 약속만 고칠 수 있어요.", 403)
+        conn.execute(
+            "UPDATE zone_sessions SET time_text=?, title=? WHERE id=?",
+            (time_text, title, sid))
+        row = conn.one("SELECT * FROM zone_sessions WHERE id=?", (sid,))
+        result = {"ok": True, "session": _session_dict(conn, row)}
+    return jsonify(result)
+
+
+@app.route("/api/zone_session_delete", methods=["POST"])
+def api_zone_session_delete():
+    data = body()
+    name = clean_name(data.get("name"))
+    sid = data.get("id")
+    if not name or not isinstance(sid, int):
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        row = conn.one("SELECT * FROM zone_sessions WHERE id=?", (sid,))
+        if not row:
+            return err("약속을 찾을 수 없어요.", 404)
+        if row["name"] != name:
+            return err("내 약속만 지울 수 있어요.", 403)
+        conn.execute("DELETE FROM zone_joins WHERE session_id=?", (sid,))
+        conn.execute("DELETE FROM zone_sessions WHERE id=?", (sid,))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/zone_join", methods=["POST"])
+def api_zone_join():
+    data = body()
+    name = clean_name(data.get("name"))
+    sid = data.get("id")
+    if not name or not isinstance(sid, int):
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        ensure_profile(conn, name)
+        row = conn.one("SELECT * FROM zone_sessions WHERE id=?", (sid,))
+        if not row:
+            return err("약속을 찾을 수 없어요.", 404)
+        joined = conn.one(
+            "SELECT name FROM zone_joins WHERE session_id=? AND name=?",
+            (sid, name))
+        earned = 0
+        if joined:
+            conn.execute(
+                "DELETE FROM zone_joins WHERE session_id=? AND name=?",
+                (sid, name))
+            now_joined = False
+        else:
+            count = conn.one(
+                "SELECT COUNT(*) AS c FROM zone_joins WHERE session_id=?",
+                (sid,))
+            if int(count["c"]) >= 30:
+                return err("참여자가 가득 찼어요.")
+            conn.execute(
+                "INSERT INTO zone_joins(session_id, name, day, ts)"
+                " VALUES(?,?,?,?)", (sid, name, today_str(), ts_str()))
+            now_joined = True
+            earned = _zone_coin(conn, name, row["zone"])
+        result = {"ok": True, "joined": now_joined, "earned": earned,
+                  "coins": get_coins(conn, name),
+                  "session": _session_dict(conn, row)}
+    return jsonify(result)
+
+
+@app.route("/api/zone_photo", methods=["POST"])
+def api_zone_photo():
+    data = body()
+    name = clean_name(data.get("name"))
+    zone = data.get("zone")
+    if not name:
+        return err("이름을 입력해주세요.")
+    if zone not in ZONE_IDS:
+        return err("알 수 없는 존이에요.", 404)
+    photo, photo_err = validate_photo(data.get("photo"), required=True)
+    if photo_err:
+        return err(photo_err)
+    caption = clean_text(data.get("caption"), 40)
+    if caption is None:
+        return err("설명이 올바르지 않아요.")
+    with db() as conn:
+        ensure_profile(conn, name)
+        pid = conn.insert_id(
+            "INSERT INTO zone_photos(zone, name, photo, caption, day,"
+            " month, ts) VALUES(?,?,?,?,?,?,?)",
+            (zone, name, photo, caption, today_str(), month_str(),
+             ts_str()))
+        earned = _zone_coin(conn, name, zone)
+        if zone == "cafe":
+            conn.try_execute(
+                "INSERT INTO goodmorning(name, day, ts) VALUES(?,?,?)",
+                (name, today_str(), ts_str()))
+        result = {"ok": True, "id": pid, "earned": earned,
+                  "coins": get_coins(conn, name)}
+    return jsonify(result)
+
+
+# ---------------------------------------------------------------- 소원 기도/수정, 후기 목록, 사진첩 수정
+@app.route("/api/wish_pray", methods=["POST"])
+def api_wish_pray():
+    data = body()
+    name = clean_name(data.get("name"))
+    wid = data.get("id")
+    if not name or not isinstance(wid, int):
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        ensure_profile(conn, name)
+        if not conn.one("SELECT id FROM wishes WHERE id=?", (wid,)):
+            return err("소원을 찾을 수 없어요.", 404)
+        cur = conn.one(
+            "SELECT name FROM wish_prays WHERE wish_id=? AND name=?",
+            (wid, name))
+        earned = 0
+        if cur:
+            conn.execute(
+                "DELETE FROM wish_prays WHERE wish_id=? AND name=?",
+                (wid, name))
+            praying = False
+        else:
+            conn.execute(
+                "INSERT INTO wish_prays(wish_id, name, ts) VALUES(?,?,?)",
+                (wid, name, ts_str()))
+            praying = True
+            earned = award_coins(conn, name, today_str(), "pray", 5)
+        result = {"ok": True, "praying": praying, "earned": earned,
+                  "coins": get_coins(conn, name),
+                  "wishes": _wish_list(conn)}
+    return jsonify(result)
+
+
+@app.route("/api/wish_edit", methods=["POST"])
+def api_wish_edit():
+    data = body()
+    name = clean_name(data.get("name"))
+    wid = data.get("id")
+    text = clean_text(data.get("text"), 80)
+    if not name or not isinstance(wid, int) or not text:
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        row = conn.one("SELECT * FROM wishes WHERE id=?", (wid,))
+        if not row:
+            return err("소원을 찾을 수 없어요.", 404)
+        if row["name"] != name:
+            return err("내 소원만 고칠 수 있어요.", 403)
+        conn.execute("UPDATE wishes SET text=? WHERE id=?", (text, wid))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/wish_delete", methods=["POST"])
+def api_wish_delete():
+    data = body()
+    name = clean_name(data.get("name"))
+    wid = data.get("id")
+    if not name or not isinstance(wid, int):
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        row = conn.one("SELECT * FROM wishes WHERE id=?", (wid,))
+        if not row:
+            return err("소원을 찾을 수 없어요.", 404)
+        if row["name"] != name:
+            return err("내 소원만 지울 수 있어요.", 403)
+        conn.execute("DELETE FROM wish_prays WHERE wish_id=?", (wid,))
+        conn.execute("DELETE FROM wishes WHERE id=?", (wid,))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/reviews")
+def api_reviews():
+    with db() as conn:
+        rows = conn.all(
+            "SELECT * FROM reviews ORDER BY id DESC LIMIT 60")
+        reviews = [{"id": int(r["id"]), "name": r["name"],
+                    "text": r["text"], "day": r["day"], "ts": r["ts"]}
+                   for r in rows]
+        today_count = sum(1 for r in reviews if r["day"] == today_str())
+    return jsonify({"ok": True, "reviews": reviews,
+                    "today_count": today_count})
+
+
+@app.route("/api/review_edit", methods=["POST"])
+def api_review_edit():
+    data = body()
+    name = clean_name(data.get("name"))
+    rid = data.get("id")
+    text = clean_text(data.get("text"), 100)
+    if not name or not isinstance(rid, int) or not text:
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        row = conn.one("SELECT * FROM reviews WHERE id=?", (rid,))
+        if not row:
+            return err("후기를 찾을 수 없어요.", 404)
+        if row["name"] != name:
+            return err("내 후기만 고칠 수 있어요.", 403)
+        conn.execute("UPDATE reviews SET text=? WHERE id=?", (text, rid))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/review_delete", methods=["POST"])
+def api_review_delete():
+    data = body()
+    name = clean_name(data.get("name"))
+    rid = data.get("id")
+    if not name or not isinstance(rid, int):
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        row = conn.one("SELECT * FROM reviews WHERE id=?", (rid,))
+        if not row:
+            return err("후기를 찾을 수 없어요.", 404)
+        if row["name"] != name:
+            return err("내 후기만 지울 수 있어요.", 403)
+        conn.execute("DELETE FROM reviews WHERE id=?", (rid,))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/album_edit", methods=["POST"])
+def api_album_edit():
+    data = body()
+    name = clean_name(data.get("name"))
+    pid = data.get("id")
+    caption = clean_text(data.get("caption"), 40)
+    if not name or not isinstance(pid, int) or caption is None:
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        row = conn.one("SELECT * FROM album WHERE id=?", (pid,))
+        if not row:
+            return err("사진을 찾을 수 없어요.", 404)
+        if row["name"] != name:
+            return err("내 사진만 고칠 수 있어요.", 403)
+        conn.execute("UPDATE album SET caption=? WHERE id=?",
+                     (caption, pid))
+    return jsonify({"ok": True})
+
+
+@app.route("/api/album_delete", methods=["POST"])
+def api_album_delete():
+    data = body()
+    name = clean_name(data.get("name"))
+    pid = data.get("id")
+    if not name or not isinstance(pid, int):
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        row = conn.one("SELECT * FROM album WHERE id=?", (pid,))
+        if not row:
+            return err("사진을 찾을 수 없어요.", 404)
+        if row["name"] != name:
+            return err("내 사진만 지울 수 있어요.", 403)
+        conn.execute("DELETE FROM album WHERE id=?", (pid,))
+    return jsonify({"ok": True})
+
+
+# ---------------------------------------------------------------- 도장 메모·프로모션·명예의 단상
+@app.route("/api/item_memo", methods=["GET", "POST"])
+def api_item_memo():
+    if request.method == "GET":
+        name = clean_name(request.args.get("name"))
+        if not name:
+            return err("이름을 입력해주세요.")
+        with db() as conn:
+            rows = conn.all(
+                "SELECT item, memo FROM item_memos"
+                " WHERE name=? AND day=?", (name, today_str()))
+            memos = {r["item"]: r["memo"] for r in rows}
+        return jsonify({"ok": True, "memos": memos})
+    data = body()
+    name = clean_name(data.get("name"))
+    item = data.get("item")
+    memo = clean_text(data.get("memo"), 60)
+    if not name or item not in ITEM_IDS or memo is None:
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        ensure_profile(conn, name)
+        if memo:
+            conn.execute(
+                "INSERT INTO item_memos(name, day, item, memo, ts)"
+                " VALUES(?,?,?,?,?) ON CONFLICT(name, day, item)"
+                " DO UPDATE SET memo=excluded.memo, ts=excluded.ts",
+                (name, today_str(), item, memo, ts_str()))
+        else:
+            conn.execute(
+                "DELETE FROM item_memos WHERE name=? AND day=? AND item=?",
+                (name, today_str(), item))
+    return jsonify({"ok": True})
+
+
+PROMOTIONS = [
+    ("이뮤니티 에키네시아", "면역 건강 프로모션"),
+    ("CORE 프로모션", "CORE 관련 혜택"),
+    ("CORE 챌린지", "도전하고 혜택 받기"),
+    ("환승에어 필터", "쓰던 청정기 필터 교체 혜택"),
+    ("옵티미스트 안심촉촉", "가습기 프로모션"),
+    ("밀크씨슬 이엑스", "간 건강 프로모션"),
+    ("현대카드 이벤트", "카드 혜택 이벤트"),
+]
+
+
+@app.route("/api/promotions")
+def api_promotions():
+    now = now_seoul()
+    items = [{"title": t, "desc": d} for t, d in PROMOTIONS] \
+        if (now.year, now.month) == (2026, 12) else []
+    return jsonify({"ok": True, "month_label": "%d월" % now.month,
+                    "items": items,
+                    "note": "가격·PV·기간은 암웨이 사이트 공지에서"
+                            " 한 번 더 확인해 주세요."})
+
+
+def _award_scores(conn, month):
+    names = [r["name"] for r in conn.all("SELECT name FROM profiles")]
+    scores = {n: {"name": n, "core": 0, "sessions": 0, "joins": 0,
+                  "photos": 0, "comments": 0, "reactions": 0}
+              for n in names}
+
+    def bump(name, key):
+        if name in scores:
+            scores[name][key] += 1
+
+    for r in conn.all("SELECT name FROM checks WHERE day LIKE ?",
+                      (month + "-%",)):
+        bump(r["name"], "core")
+    for r in conn.all("SELECT name FROM zone_sessions WHERE month=?",
+                      (month,)):
+        bump(r["name"], "sessions")
+    for r in conn.all("SELECT name FROM zone_joins WHERE day LIKE ?",
+                      (month + "-%",)):
+        bump(r["name"], "joins")
+    for r in conn.all("SELECT name FROM zone_photos WHERE month=?",
+                      (month,)):
+        bump(r["name"], "photos")
+    for r in conn.all("SELECT name FROM reviews WHERE day LIKE ?",
+                      (month + "-%",)):
+        bump(r["name"], "comments")
+    for r in conn.all(
+            "SELECT p.name AS name FROM feed_likes l"
+            " JOIN feed_posts p ON p.id=l.post_id WHERE p.month=?",
+            (month,)):
+        bump(r["name"], "reactions")
+    out = []
+    for s in scores.values():
+        s["score"] = (s["core"] * 2 + s["sessions"] * 5 + s["joins"] * 3
+                      + s["photos"] * 3 + s["comments"] * 2
+                      + s["reactions"])
+        cheers = conn.one(
+            "SELECT COUNT(*) AS c FROM cheers"
+            " WHERE month=? AND to_name=?", (month, s["name"]))
+        s["cheers"] = int(cheers["c"])
+        out.append(s)
+    out.sort(key=lambda s: (-s["score"], s["name"]))
+    return out
+
+
+@app.route("/api/awards")
+def api_awards():
+    name = clean_name(request.args.get("name")) or ""
+    month = month_str()
+    with db() as conn:
+        scores = _award_scores(conn, month)
+        my_cheers = [r["to_name"] for r in conn.all(
+            "SELECT to_name FROM cheers WHERE month=? AND from_name=?",
+            (month, name))] if name else []
+    return jsonify({"ok": True, "month": month, "scores": scores,
+                    "my_cheers": my_cheers})
+
+
+@app.route("/api/cheer", methods=["POST"])
+def api_cheer():
+    data = body()
+    name = clean_name(data.get("name"))
+    to_name = clean_name(data.get("to"))
+    if not name or not to_name:
+        return err("요청이 올바르지 않아요.")
+    if name == to_name:
+        return err("자기 자신은 축하할 수 없어요.")
+    month = month_str()
+    with db() as conn:
+        ensure_profile(conn, name)
+        cur = conn.one(
+            "SELECT to_name FROM cheers WHERE month=? AND from_name=?"
+            " AND to_name=?", (month, name, to_name))
+        if cur:
+            conn.execute(
+                "DELETE FROM cheers WHERE month=? AND from_name=?"
+                " AND to_name=?", (month, name, to_name))
+            cheering = False
+        else:
+            conn.execute(
+                "INSERT INTO cheers(month, from_name, to_name, ts)"
+                " VALUES(?,?,?,?)", (month, name, to_name, ts_str()))
+            cheering = True
+        scores = _award_scores(conn, month)
+    return jsonify({"ok": True, "cheering": cheering, "scores": scores})
 
 
 # ---------------------------------------------------------------- 오류 처리
