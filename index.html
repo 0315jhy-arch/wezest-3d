@@ -1319,7 +1319,7 @@ function animate(){requestAnimationFrame(animate);
   const p=me.group.position;
   if(ix||iz){walkTarget=null;pendingSeat=null;
    const sin=Math.sin(camYaw),cos=Math.cos(camYaw);
-   const wx=ix*cos-iz*sin,wz=-ix*sin-iz*cos;
+   const wx=ix*cos+iz*sin,wz=-ix*sin+iz*cos;
    const len=Math.hypot(wx,wz)||1,speed=6.2;
    p.x+=wx/len*speed*dt;p.z+=wz/len*speed*dt;collide(p);
    me.group.rotation.y=Math.atan2(wx/len,wz/len);moving=true;}
