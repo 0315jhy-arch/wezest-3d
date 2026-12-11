@@ -779,10 +779,47 @@ function makeCharacter(opts){
  const bubble=bubbleSprite();bubble.position.y=3.95;g.add(bubble);
  let bubbleUntil=0;
  return {group:g,body,headG,armL,armR,legL,legR,tag,bubble,cloth,hair,accessory,name,
-  phase:Math.random()*6,sitting:false,bike:false,
+  phase:Math.random()*6,sitting:false,bike:false,emote:"",emoteUntil:0,emoteStart:0,
   say(text,sec=3.4){bubble.userData.set(text);bubbleUntil=performance.now()+sec*1000;},
+  playEmote(em){this.emote=em;this.emoteStart=performance.now();this.emoteUntil=this.emoteStart+2600;},
   update(dt,moving,speed=1){
    if(bubble.visible&&performance.now()>bubbleUntil)bubble.visible=false;
+   if(this.emote&&performance.now()<this.emoteUntil){
+    const t=(performance.now()-this.emoteStart)/1000,baseY=this.sitting?-.42:0;
+    const jump=this.sitting?0:Math.abs(Math.sin(t*6))*.28;
+    body.rotation.y=0;
+    if(this.emote==="😊"){ /* 방긋 + 손 흔들기 */
+     body.position.y=baseY+jump*.5;body.rotation.z=Math.sin(t*6)*.06;
+     armR.rotation.z=2.5;armR.rotation.x=Math.sin(t*14)*.5;
+     armL.rotation.z=-.4;armL.rotation.x=0;headG.rotation.z=Math.sin(t*6)*.12;}
+    else if(this.emote==="👏"){ /* 박수 */
+     body.position.y=baseY+jump*.4;body.rotation.z=0;headG.rotation.z=0;
+     const c=Math.sin(t*16)*.45;
+     armL.rotation.x=-1.25;armR.rotation.x=-1.25;
+     armL.rotation.z=-.55+c;armR.rotation.z=.55-c;}
+    else if(this.emote==="💛"){ /* 머리 위 하트 + 흔들흔들 */
+     body.position.y=baseY+jump*.6;body.rotation.z=Math.sin(t*4)*.1;
+     armL.rotation.z=-2.75;armR.rotation.z=2.75;
+     armL.rotation.x=armR.rotation.x=-.35;headG.rotation.z=Math.sin(t*4)*.14;}
+    else if(this.emote==="🙏"){ /* 두 손 모아 인사 */
+     body.position.y=baseY;body.rotation.z=0;headG.rotation.z=0;
+     const bow=Math.max(0,Math.sin(t*3.2))*.45;
+     body.rotation.x=bow;headG.rotation.x=bow*.5;
+     armL.rotation.x=armR.rotation.x=-1.05;
+     armL.rotation.z=-.28;armR.rotation.z=.28;}
+    else if(this.emote==="🎉"){ /* 만세 점프 + 빙글 */
+     body.position.y=baseY+(this.sitting?0:Math.abs(Math.sin(t*7))*.45);
+     body.rotation.y=this.sitting?0:t*4.8;body.rotation.z=0;headG.rotation.z=0;
+     armL.rotation.z=-2.9+Math.sin(t*14)*.3;armR.rotation.z=2.9-Math.sin(t*14)*.3;
+     armL.rotation.x=armR.rotation.x=0;}
+    else if(this.emote==="💪"){ /* 힘자랑 */
+     body.position.y=baseY+jump*.35;body.rotation.z=Math.sin(t*8)*.05;headG.rotation.z=0;
+     armL.rotation.z=-2.2;armR.rotation.z=2.2;
+     armL.rotation.x=armR.rotation.x=-.5+Math.sin(t*8)*.18;}
+    if(this.sitting){legL.rotation.x=legR.rotation.x=-1.35;}
+    return;}
+   if(this.emote){this.emote="";body.rotation.y=0;body.rotation.x=0;body.rotation.z=0;
+    headG.rotation.z=0;headG.rotation.x=0;armL.rotation.z=-.18;armR.rotation.z=.18;}
    if(this.sitting){
     body.position.y=-.42;legL.rotation.x=legR.rotation.x=-1.35;
     if(this.bike){this.phase+=dt*7;
@@ -1049,9 +1086,10 @@ function syncRemotes(others){const seen=new Set();
    remotePlayers.set(o.name,rp);}
   rp.tx=o.x;rp.tz=o.z;rp.try_=o.ry;
   rp.ch.sitting=!!o.sitting;rp.ch.bike=!!o.bike;
-  const say=o.emote||o.bubble;
-  if(say&&say!==rp.lastBubble){rp.ch.say(say,4);rp.lastBubble=say;}
-  if(!say)rp.lastBubble="";}
+  if(o.emote&&o.emote!==rp.lastEmote){rp.ch.playEmote(o.emote);rp.lastEmote=o.emote;}
+  if(!o.emote)rp.lastEmote="";
+  if(o.bubble&&o.bubble!==rp.lastBubble){rp.ch.say(o.bubble,4);rp.lastBubble=o.bubble;}
+  if(!o.bubble)rp.lastBubble="";}
  for(const [name,rp] of remotePlayers)if(!seen.has(name)){
   scene.remove(rp.ch.group);remotePlayers.delete(name);}}
 setInterval(()=>{for(const rp of remotePlayers.values()){
@@ -1077,7 +1115,7 @@ document.getElementById("stampGrid").addEventListener("click",e=>{
  ["😊","👏","💛","🙏","🎉","💪"].forEach(em=>{
   const b=document.createElement("button");b.type="button";b.textContent=em;
   b.addEventListener("click",()=>{if(!entered)return;
-   myEmote=em;myEmoteTs=Date.now();if(me)me.say(em,3.4);sendPresence();});
+   myEmote=em;myEmoteTs=Date.now();if(me)me.playEmote(em);sendPresence();});
   bar.appendChild(b);});})();
 /* ===== 시트 공통 ===== */
 const sheetScrim=document.getElementById("sheetScrim"),sheetBody=document.getElementById("sheetBody");
