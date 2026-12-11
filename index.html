@@ -1883,8 +1883,6 @@ snow.visible=false;scene.add(snow);
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,15.6,14),gold);
  beam.rotation.z=Math.PI/2;beam.position.set(0,8.6,-3.4);
  beam.userData.noSpread=true;scene.add(beam);
- const stageSign=signPlane("WEZEST SEMINAR",6.4,.95,"#fff8ec","#8a6a3a",54);
- stageSign.position.set(0,7.55,-3.35);stageSign.userData.noSpread=true;scene.add(stageSign);
  /* 벽 골드 트림 라인 */
  [[0,-32.6,0,96],[0,32.6,0,96]].forEach(t=>{
   const line=new THREE.Mesh(new THREE.BoxGeometry(t[3],.09,.06),gold);
@@ -1914,6 +1912,29 @@ scene.children.slice().forEach(o=>{
  o.scale.multiplyScalar(OBJ_SCALE);});
 seats.forEach(s2=>{s2.seatY*=OBJ_SCALE;});
 obstacles.forEach(o=>{o.r*=OBJ_SCALE;});
+/* ===== 소비자관리존 뒤 통유리창 (실시간 날씨 풍경) ===== */
+(function(){
+ const cx=8.5*SPREAD,cz=ROOM.d/2-.25,W=13.5,H=10.2;
+ const g=new THREE.Group();g.position.set(cx,0,cz);g.userData.noSpread=true;scene.add(g);
+ /* 날씨 풍경 (기존 weatherTex 공유: 비/눈/햇빛/밤 야경 실시간 반영) */
+ const view=new THREE.Mesh(new THREE.PlaneGeometry(W,H),
+  new THREE.MeshBasicMaterial({map:weatherTex}));
+ view.rotation.y=Math.PI;view.position.y=H/2+.15;g.add(view);
+ /* 유리 반사층 */
+ const glass=new THREE.Mesh(new THREE.PlaneGeometry(W,H),
+  new THREE.MeshStandardMaterial({color:0xcfe8f2,roughness:.08,metalness:.15,
+   transparent:true,opacity:.14,side:THREE.DoubleSide}));
+ glass.rotation.y=Math.PI;glass.position.set(0,H/2+.15,-.06);glass.castShadow=false;g.add(glass);
+ /* 프레임 + 세로 멀리언 (통유리 느낌, 얇게) */
+ const frameM=M(0xa89880,.5);
+ const top=mesh(new THREE.BoxGeometry(W+.4,.35,.3),frameM,0,H+.32,0,g);top.castShadow=false;
+ const sill=mesh(new THREE.BoxGeometry(W+.4,.3,.42),frameM,0,.15,0,g);sill.castShadow=false;
+ [-W/2,W/2].forEach(x=>{
+  const post=mesh(new THREE.BoxGeometry(.32,H+.4,.3),frameM,x,H/2+.15,0,g);post.castShadow=false;});
+ for(let i=-2;i<=2;i++){if(i===0)continue;
+  const m=mesh(new THREE.BoxGeometry(.12,H,.14),frameM,i*W/6,H/2+.15,-.05,g);m.castShadow=false;}
+ const mid=mesh(new THREE.BoxGeometry(W,.1,.12),frameM,0,H*.62,-.05,g);mid.castShadow=false;
+})();
 
 /* ===== 캐릭터 ===== */
 function nameSprite(name){
