@@ -128,6 +128,35 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 .chip-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:11px}
 .chip{border:1px solid #e0cda6;background:#fffaf0;color:#6b563e;font-weight:700;font-size:12.5px;padding:7px 13px;border-radius:999px;cursor:pointer;font-family:inherit}
 .answer-box{background:#f6fbf2;border:1px solid #dcead0;border-radius:16px;padding:13px 15px;font-size:13.5px;line-height:1.7;color:#4a5a3e;white-space:pre-wrap;display:none}
+
+/* 반투명 버튼 통일 + 디자인 정돈 + 미니 도장판 제거 */
+#stampGrid,#stampToggle{display:none!important}
+#stampPanel,#moreBtn{background:rgba(255,253,248,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#menuList{background:rgba(255,253,248,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#menuList button{background:rgba(250,243,227,.55)}
+#hud{background:rgba(255,253,248,.66);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#hudActions button{background:rgba(250,243,227,.45)}
+#seatBtn{background:rgba(90,70,50,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#emoteBar button{background:rgba(255,255,255,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#timerChip{background:rgba(74,58,44,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#timerSub{background:rgba(74,58,44,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#toast{background:rgba(255,246,230,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#sheet{background:rgba(255,253,247,.9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.card{background:rgba(255,253,247,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.btn{background:rgba(255,255,255,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.btn.primary{background:rgba(90,70,50,.85);color:#fff6e6}
+.chip{background:rgba(255,250,240,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.chip.sel{background:rgba(74,52,35,.88);color:#fff6e6}
+.shop-btn{background:rgba(90,70,50,.85)}
+.shop-btn.wearing{background:rgba(111,154,94,.9)}
+.like-btn{background:rgba(255,250,240,.6)}
+.file-row label{background:rgba(255,250,240,.55)}
+#sheetClose{background:rgba(243,232,210,.65)}
+#hint{background:rgba(255,255,255,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#coinBadge{background:rgba(255,243,214,.75)}
+.feed-card,.prod-card,.shop-row,.core-big{background:rgba(255,255,255,.72)}
+.stamp-row{background:rgba(255,255,255,.65)}
+.stamp-row.done{background:rgba(238,244,230,.8)}
 @media(max-width:560px){#hint{display:none}#stampPanel{max-width:166px}.stamp{font-size:10px}#hud{padding:11px 14px 12px}}
 </style></head><body>
 <div id="scene"></div>
@@ -188,27 +217,28 @@ const ITEMS=[
 {id:"online",label:"온라인 소통",title:"온라인 소통 (e-communication)",tag:"본인 체크",desc:"한마디를 남기거나 온라인으로 소통했다면 체크"}];
 const TIMERS={ride:{goal:1800,label:"자전거 타기",item:"ride",doneMsg:"30분 운동 완료!"},book:{goal:600,label:"책 읽기",item:"book",doneMsg:"책 읽기 완료!"},audio:{goal:1200,label:"음원 듣기",item:"audio",doneMsg:"음원 듣기 완료!"},massage:{goal:600,label:"발마사지",item:"product",doneMsg:"제품애용 완료!"}};
 /* 오늘의 음원 영상 (매일 로테이션) */
+/* 전부 20분 이상만 추천 (mins=확인된 최소 길이). 재생 시 getDuration<1200초면 자동 다음 영상 */
 const AUDIO_VIDEOS=[
- {id:"yx2VpK68mHg",title:"팀 추천 음원 1"},{id:"yr9n823chD4",title:"팀 추천 음원 2"},
- {id:"JOuVBR9qubc",title:"팀 추천 음원 3"},{id:"X14-giwThbo",title:"팀 추천 음원 4"},
- {id:"rnw7HnA9Brs",title:"팀 추천 음원 5"},{id:"uA-QSMRb7C0",title:"팀 추천 음원 6"},
- {id:"JzURTguBeNo",title:"팀 추천 음원 7"},{id:"NpjWQF-nMAY",title:"팀 추천 음원 8"},
- {id:"p2r1IL5v7Ko",title:"[18분 수익 구조] 암웨이가 왜 사업이 되는가?"},
- {id:"vVUv_L5H_8E",title:"플랜시트 설명 (손재모 EDC)"},
- {id:"-99fdQwF7vw",title:"알기 쉽게 설명하는 암웨이 사업 소득의 원리"},
- {id:"mE7ucDX1LLA",title:"초기 사업자를 위한 사업설명 & 기초 마케팅 원리"},
- {id:"wrDEOyoq6fI",title:"[OM] 전 설계사 현 암웨이 인생 설계사"},
- {id:"mgWBM6fqFSQ",title:"암웨이 비즈니스의 99%는 온기 (박용 리더)"},
- {id:"VhftLjIEIVU",title:"A60 Cruise! 암웨이 사업설명 음원"},
- {id:"dQvJl8IAtQo",title:"암웨이 제품 강좌"},
- {id:"6bkWGTMzmo4",title:"생활습관 성형의 시작 것모닝"},
- {id:"0PY5NPvGiaw",title:"뉴트리라이트 더블엑스"},
- {id:"XffMdhq1rog",title:"건강의 밸런스, 승부의 베이스가 되다 (팀 뉴트리라이트)"},
- {id:"IKnTSSgX8EE",title:"우리 아이 성장의 비밀 (그로잉랩)"},
- {id:"PmqrwqkNQyY",title:"This is Amway"},
- {id:"TlB0V5w0gVQ",title:"암웨이 퀸 건강한 단호박스프"},
- {id:"91B6Ht27AyY",title:"퀸쿡 초간편 요거트 만들기"},
- {id:"frRKBeWXtXk",title:"퀸쿡 쑥떡 만들기"}];
+ {id:"yx2VpK68mHg",title:"[New Triple Dia] 수학 입시강사에서 내 인생의 주인이 되는 법",mins:71},
+ {id:"yr9n823chD4",title:"헛수고 같은 수고 - 박철웅 F.Diamond"},
+ {id:"JOuVBR9qubc",title:"암웨이 사업으로 안전한 미래를 준비하길 바랍니다"},
+ {id:"X14-giwThbo",title:"암웨이 이주연 FTDIA 성공의 3원칙"},
+ {id:"rnw7HnA9Brs",title:"챗GPT가 알려주는 암웨이 (송희정 DIA)"},
+ {id:"uA-QSMRb7C0",title:"위너스 라방 · 비전과 가치 · 손혜진 FCA"},
+ {id:"JzURTguBeNo",title:"2026 AMWAY SPRING CONVENTION 손재모 EDC"},
+ {id:"NpjWQF-nMAY",title:"암웨이 8STEP - 이동영"},
+ {id:"vVUv_L5H_8E",title:"플랜시트 설명 (손재모 EDC)",mins:30},
+ {id:"mgWBM6fqFSQ",title:"암웨이 비즈니스의 99%는 온기 (박용 리더)",mins:59},
+ {id:"2svqKf1l0K0",title:"[암웨이 오디오] 윤영미 FCA - 다이아몬드를 준비하는 9개월",mins:73},
+ {id:"jguf0je5WHM",title:"[암웨이 오디오] 이주연 리더 - 암웨이 사업의 원칙 3가지",mins:69},
+ {id:"4hLX3B4i5qk",title:"[암웨이 오디오] 김종화 D.DIA - 극복할 수 없는 고난은 없다",mins:66},
+ {id:"3VP94sK5Nrg",title:"[암웨이 오디오] 박수미 EDC - 진짜 목표를 가지는 순간",mins:65},
+ {id:"X51k1Z4s7Mw",title:"녹슬지 않는 삶, 진정한 노후 준비 - 박건희 F.Dia 기초사업설명",mins:68},
+ {id:"2TgUEN0nFpw",title:"2025년 7월 Just A 세미나 (최한욱 뉴 다이아몬드)",mins:100},
+ {id:"QtrzkA-nhsM",title:"김동영 리더 - AI 대전환기, 암웨이 비즈니스의 진짜 가치",mins:63},
+ {id:"juIMfSAQjBk",title:"왜 시작하지 못할까? 현실 점검이 필요한 시대",mins:20},
+ {id:"1uDW-npYeNo",title:"리치 디보스 - 긍정적인 사람이 되기 위한 10가지 말",mins:20},
+ {id:"VhftLjIEIVU",title:"A60 Cruise! 암웨이 사업설명 음원"}];
 function todayVideoIdx(){const d=new Date();
  const days=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
  return ((days%AUDIO_VIDEOS.length)+AUDIO_VIDEOS.length)%AUDIO_VIDEOS.length;}
@@ -424,39 +454,38 @@ function boardClock(){const d=new Date();
  return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
 function updateBoard(){if(!boardCtx)return;const ctx=boardCtx;
  const F="'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
- ctx.fillStyle="#191512";ctx.fillRect(0,0,512,512);
- ctx.strokeStyle="rgba(240,192,120,.95)";ctx.lineWidth=4;rr(ctx,10,10,492,492,22);ctx.stroke();
- /* 헤더 */
+ ctx.fillStyle="#161210";ctx.fillRect(0,0,1024,576);
+ ctx.strokeStyle="rgba(240,192,120,.95)";ctx.lineWidth=5;rr(ctx,12,12,1000,552,26);ctx.stroke();
  ctx.textAlign="left";ctx.fillStyle="#e8b96e";
- ctx.font="800 24px "+F;ctx.fillText("WEZEST 10 CORE LOUNGE",34,52);
+ ctx.font="800 34px "+F;ctx.fillText("WEZEST 10 CORE LOUNGE",44,62);
  ctx.textAlign="right";ctx.fillStyle="#fff6e6";
- ctx.font="800 27px "+F;ctx.fillText(boardClock(),478,52);
- ctx.strokeStyle="rgba(232,185,110,.4)";ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(34,70);ctx.lineTo(478,70);ctx.stroke();
+ ctx.font="800 38px "+F;ctx.fillText(boardClock(),980,62);
+ ctx.strokeStyle="rgba(232,185,110,.45)";ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(44,84);ctx.lineTo(980,84);ctx.stroke();
  const list=(boardData&&boardData.today_status)||[];
- const statusPages=Math.max(1,Math.ceil(list.length/5));
- const totalPages=2+statusPages,page=((boardPage%totalPages)+totalPages)%totalPages;
+ const statusPages=Math.max(1,Math.ceil(list.length/4));
+ const totalPages=3+statusPages,page=((boardPage%totalPages)+totalPages)%totalPages;
  const teamTotal=(boardData&&boardData.team_total!=null)?boardData.team_total
   :list.reduce((a,p)=>a+(p.n||0),0);
  if(page===0){ /* ① 오늘의 10코어 순위 */
   ctx.textAlign="center";ctx.fillStyle="#f0c078";
-  ctx.font="900 37px "+F;ctx.fillText("오늘의 10코어 순위",256,126);
-  const top=list.slice(0,5);
-  if(top.length)top.forEach((p,i)=>{const y=176+i*62;
-   ctx.fillStyle=i===0?"rgba(255,246,230,.13)":"rgba(255,246,230,.05)";
-   rr(ctx,40,y-34,432,50,12);ctx.fill();
-   ctx.beginPath();ctx.arc(74,y-9,17,0,7);
+  ctx.font="900 52px "+F;ctx.fillText("오늘의 10코어 순위",512,152);
+  const top=list.slice(0,4);
+  if(top.length)top.forEach((p,i)=>{const y=228+i*86;
+   ctx.fillStyle=i===0?"rgba(255,246,230,.14)":"rgba(255,246,230,.05)";
+   rr(ctx,90,y-52,844,72,16);ctx.fill();
+   ctx.beginPath();ctx.arc(150,y-16,26,0,7);
    ctx.fillStyle=["#f5c542","#c9ccd4","#d99a63"][i]||"#5a5148";ctx.fill();
-   ctx.fillStyle=i<3?"#4a3423":"#cfc4b2";ctx.font="900 19px "+F;ctx.textAlign="center";
-   ctx.fillText(String(i+1),74,y-2);
-   ctx.textAlign="left";ctx.fillStyle=i===0?"#fff6e6":"#d8ccb8";
-   ctx.font="800 27px "+F;ctx.fillText((i+1)+"위  "+p.name+"님",108,y);
+   ctx.fillStyle=i<3?"#4a3423":"#cfc4b2";ctx.font="900 28px "+F;ctx.textAlign="center";
+   ctx.fillText(String(i+1),150,y-6);
+   ctx.textAlign="left";ctx.fillStyle=i===0?"#fff6e6":"#e2d6c0";
+   ctx.font="800 42px "+F;ctx.fillText((i+1)+"위  "+p.name+"님",205,y);
    ctx.textAlign="right";ctx.fillStyle="#a8d69a";
-   ctx.fillText(p.n+"개",452,y);ctx.textAlign="left";});
-  else{ctx.fillStyle="#fff6e6";ctx.font="800 30px "+F;
-   ctx.fillText("아직 오늘 기록이 없어요",256,240);
-   ctx.fillStyle="#a89880";ctx.font="700 24px "+F;
-   ctx.fillText("첫 도장을 찍어 보세요!",256,288);}
+   ctx.fillText(p.n+"개",880,y);ctx.textAlign="left";});
+  else{ctx.fillStyle="#fff6e6";ctx.font="800 46px "+F;
+   ctx.fillText("아직 오늘 기록이 없어요",512,300);
+   ctx.fillStyle="#a89880";ctx.font="700 34px "+F;
+   ctx.fillText("첫 도장을 찍어 보세요!",512,362);}
  }else if(page===1){ /* ② 최근 완료 축하 */
   const ev=boardData&&boardData.events&&boardData.events[0];
   const m=ev&&ev.match(/^(.+?)님이 (.+?)(?:를|을) 완료하였어요 \((\d+)\/10\)$/);
@@ -465,56 +494,79 @@ function updateBoard(){if(!boardCtx)return;const ctx=boardCtx;
    const idx=ITEMS.findIndex(i=>i.label===label);
    const person=list.find(p=>p.name===who);
    const doneIds=(person&&person.item_ids)||ITEMS.slice(0,n).map(i=>i.id);
-   ctx.fillStyle="#fff6e6";ctx.font="900 44px "+F;
+   ctx.fillStyle="#fff6e6";ctx.font="900 68px "+F;
    const title=who+"님 "+label.replace(/\s/g,"")+" 완료!";
-   ctx.fillText(title.length>15?title.slice(0,15)+"…":title,256,196);
-   if(idx>=0){ctx.fillStyle="#d8ccb8";ctx.font="700 27px "+F;
-    ctx.fillText((idx+1)+". "+label.replace(/\s/g,""),256,248);}
-   ctx.fillStyle="#f0c078";ctx.font="800 25px "+F;
-   ctx.fillText("🤲 오늘 우리팀이 채운 10코어 "+teamTotal+"칸",256,302);
-   ITEMS.forEach((it,i)=>{const x=66+i*42.5,y=362;
-    ctx.beginPath();ctx.arc(x,y,17,0,7);
+   ctx.fillText(title.length>16?title.slice(0,16)+"…":title,512,232);
+   if(idx>=0){ctx.fillStyle="#d8ccb8";ctx.font="700 38px "+F;
+    ctx.fillText((idx+1)+". "+label.replace(/\s/g,""),512,298);}
+   ctx.fillStyle="#f0c078";ctx.font="800 36px "+F;
+   ctx.fillText("🤲 오늘 우리팀이 채운 10코어 "+teamTotal+"칸",512,362);
+   ITEMS.forEach((it,i)=>{const x=157+i*79,y=442;
+    ctx.beginPath();ctx.arc(x,y,30,0,7);
     ctx.fillStyle=doneIds.includes(it.id)?"#a8d69a":"#4a4238";ctx.fill();
     ctx.fillStyle=doneIds.includes(it.id)?"#33502a":"#a89880";
-    ctx.font="900 17px "+F;ctx.fillText(String(i+1),x,y+6);});
-   ctx.textAlign="right";ctx.fillStyle="#e8b96e";ctx.font="800 25px "+F;
-   ctx.fillText("오늘 "+n+" / 10",478,446);
-  }else{ctx.fillStyle="#fff6e6";ctx.font="900 38px "+F;
-   ctx.fillText("오늘도 함께 10코어!",256,220);
-   ctx.fillStyle="#f0c078";ctx.font="800 25px "+F;
-   ctx.fillText("🤲 오늘 우리팀이 채운 10코어 "+teamTotal+"칸",256,282);}
- }else{ /* ③ 전원 현황 */
-  const sp=page-2;
+    ctx.font="900 28px "+F;ctx.fillText(String(i+1),x,y+10);});
+   ctx.textAlign="right";ctx.fillStyle="#e8b96e";ctx.font="800 34px "+F;
+   ctx.fillText("오늘 "+n+" / 10",980,536);
+  }else{ctx.fillStyle="#fff6e6";ctx.font="900 60px "+F;
+   ctx.fillText("오늘도 함께 10코어!",512,280);
+   ctx.fillStyle="#f0c078";ctx.font="800 38px "+F;
+   ctx.fillText("🤲 오늘 우리팀이 채운 10코어 "+teamTotal+"칸",512,358);}
+ }else if(page===2){ /* ③ 오늘의 상 */
+  const aw=(boardData&&boardData.awards)||{};
   ctx.textAlign="center";ctx.fillStyle="#f0c078";
-  ctx.font="900 33px "+F;ctx.fillText("📺 리더들의 10코어 현황",256,122);
-  if(list.length){ctx.textAlign="left";ctx.font="800 28px "+F;
-   list.slice(sp*5,sp*5+5).forEach((p,i)=>{const y=182+i*58;
-    ctx.fillStyle="#f0c078";ctx.fillText((sp*5+i+1)+".",44,y);
-    ctx.fillStyle="#fff6e6";ctx.fillText(p.name+"님",100,y);
-    ctx.font="700 22px sans-serif";ctx.fillStyle="#a8d69a";
-    ctx.fillText("●".repeat(p.n)+"○".repeat(10-p.n),246,y);
-    ctx.font="800 28px "+F;ctx.fillStyle="#ffb35c";ctx.textAlign="right";
-    ctx.fillText(p.n+"/10",472,y);ctx.textAlign="left";});
+  ctx.font="900 52px "+F;ctx.fillText("🏆 오늘의 상",512,152);
+  const rows=[["🥇 오늘의 10코어 1등",aw.first,aw.first?aw.first.n+"개":""],
+   ["🌱 꾸준상",aw.steady,aw.steady?"이번 달 "+aw.steady.days+"일 참여":""],
+   ["🎧 음원듣기상",aw.audio,aw.audio?"이번 달 "+aw.audio.days+"일":""]];
+  rows.forEach((r,i)=>{const y=240+i*108;
+   ctx.fillStyle="rgba(255,246,230,.06)";rr(ctx,90,y-62,844,92,18);ctx.fill();
+   ctx.textAlign="left";ctx.fillStyle="#f0c078";ctx.font="800 34px "+F;
+   ctx.fillText(r[0],130,y-18);
+   ctx.textAlign="right";
+   if(r[1]){ctx.fillStyle="#fff6e6";ctx.font="900 52px "+F;
+    ctx.fillText(r[1].name+"님",894,y+8);
+    ctx.fillStyle="#a8d69a";ctx.font="700 26px "+F;
+    ctx.fillText(r[2],894,y+42);}
+   else{ctx.fillStyle="#a89880";ctx.font="800 34px "+F;
+    ctx.fillText("아직 주인공을 기다리는 중",894,y);}});
+ }else{ /* ④ 전원 현황 */
+  const sp=page-3;
+  ctx.textAlign="center";ctx.fillStyle="#f0c078";
+  ctx.font="900 48px "+F;ctx.fillText("📺 리더들의 10코어 현황",512,150);
+  if(list.length){ctx.textAlign="left";
+   list.slice(sp*4,sp*4+4).forEach((p,i)=>{const y=238+i*84;
+    ctx.font="800 42px "+F;ctx.fillStyle="#f0c078";
+    ctx.fillText((sp*4+i+1)+".",90,y);
+    ctx.fillStyle="#fff6e6";ctx.fillText(p.name+"님",160,y);
+    ctx.font="700 34px sans-serif";ctx.fillStyle="#a8d69a";
+    ctx.fillText("●".repeat(p.n)+"○".repeat(10-p.n),430,y);
+    ctx.font="800 42px "+F;ctx.fillStyle="#ffb35c";ctx.textAlign="right";
+    ctx.fillText(p.n+"/10",934,y);ctx.textAlign="left";});
    if(statusPages>1){ctx.textAlign="center";ctx.fillStyle="#8a7a68";
-    ctx.font="700 20px sans-serif";ctx.fillText((sp+1)+" / "+statusPages,256,472);}
-  }else{ctx.fillStyle="#fff6e6";ctx.font="800 32px "+F;
-   ctx.fillText((myName?myName+"님 ":"")+checkedCount()+" / 10",256,190);
-   ctx.font="700 26px "+F;ctx.textAlign="left";
-   ITEMS.forEach((it,i)=>{const x=i<5?60:290,y=252+(i%5)*50;
+    ctx.font="700 26px sans-serif";ctx.fillText((sp+1)+" / "+statusPages,512,540);}
+  }else{ctx.fillStyle="#fff6e6";ctx.font="800 48px "+F;
+   ctx.fillText((myName?myName+"님 ":"")+checkedCount()+" / 10",512,230);
+   ctx.font="700 36px "+F;ctx.textAlign="left";
+   ITEMS.forEach((it,i)=>{const x=i<5?180:580,y=320+(i%5)*58;
     ctx.fillStyle=core.checked[it.id]?"#a8d69a":"#8a7a68";
     ctx.fillText((core.checked[it.id]?"● ":"○ ")+it.label,x,y);});}
  }
  boardTexture.needsUpdate=true;}
 const cube=new THREE.Group();cube.position.set(0,0,0);scene.add(cube);
-CY(1.9,2.2,.5,PAL.woodD,0,.25,0,cube,8);
-const cubeBody=RB(3.1,3.1,3.1,0x55483c,0,2.35,0,cube,.18);
-for(let i=0;i<4;i++){const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.7,2.7),
+/* 원형 화분 + 기둥 + 넓은 가로형 전광판(앞/뒤) */
+CY(3.1,3.4,.55,PAL.woodD,0,.28,0,cube,24);
+CY(2.9,2.9,.18,0x6b5a44,0,.6,0,cube,24);
+for(let i=0;i<14;i++){const a=i/14*Math.PI*2;
+ SP(.42,i%2?0x7fae6d:0x5f8f52,Math.cos(a)*2.45,.95,Math.sin(a)*2.45,cube);}
+RB(1.1,2.6,1.1,0x8a7a66,0,1.7,0,cube,.1);
+RB(11,6.2,.5,0x3a332c,0,5.6,0,cube,.14);
+RB(11.3,.35,.8,PAL.woodL,0,8.85,0,cube,.08);
+[1,-1].forEach(side=>{const scr=new THREE.Mesh(new THREE.PlaneGeometry(10.4,5.85),
   new THREE.MeshBasicMaterial({map:boardTexture}));
- const a=i*Math.PI/2;scr.position.set(Math.sin(a)*1.57,2.35,Math.cos(a)*1.57);scr.rotation.y=a;cube.add(scr);}
-const cubeCap=signPlane("WEZEST 10 CORE",3.3,.62,"#26211d","#ffd98a",54);
-cubeCap.position.y=4.25;cube.add(cubeCap);
+ scr.position.set(0,5.6,side*.27);if(side<0)scr.rotation.y=Math.PI;cube.add(scr);});
 mark(cube,{type:"board"});
-obstacle(0,0,2.5);
+obstacle(0,0,3.6);
 /* 광장 벤치 */
 function bench(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
  RB(2.4,.18,.75,PAL.woodL,0,.62,0,g,.08);
@@ -637,16 +689,34 @@ chair(15.6,10.6,.25,0xb7c3bd,null,"SOOP 미팅존");chair(20.4,10.6,-.25,0xb7c3b
 /* 🚴 라이드 W */
 zoneRug("ride",-24.5,0,3.4,0xf6e8d8,1.3);zoneSignTap("🚴‍♀️ 25센트 라이드",-27.6,0,Math.PI/2,"ride");
 function bike(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.PI/2;scene.add(g);
- const wheel=(dz)=>{mesh(new THREE.TorusGeometry(.52,.06,10,28),M(PAL.dark,.6),0,.55,dz,g);
-  for(let i=0;i<3;i++){const sp=CY(.02,.02,1.0,0xb8c0c8,0,.55,dz,g,6);sp.rotation.z=i*Math.PI/3;}};
- wheel(-.85);wheel(.85);
- const bar=(y1,z1,y2,z2)=>{const len=Math.hypot(y2-y1,z2-z1);
-  const b=CY(.045,.045,len,0x5a7a9c,0,(y1+y2)/2,(z1+z2)/2,g,8);
-  b.rotation.x=Math.atan2(z2-z1,y2-y1);};
- bar(.55,-.85,1.25,-.35);bar(1.25,-.35,.62,.05);bar(.62,.05,1.3,.55);bar(1.3,.55,.55,.85);bar(.62,.05,.55,-.85);
- RB(.42,.14,.5,PAL.dark,0,1.38,-.42,g,.06);
- const hb=CY(.04,.04,.85,0x8a8f96,0,1.48,.62,g,8);hb.rotation.z=Math.PI/2;
- const seat={x,z,ry:Math.PI/2,timer:"ride",zone:"25센트 라이드",seatY:1.45,group:g,bike:true};
+ const BK=0x1e2023,BK2=0x2c2f33;
+ [.95,-.95].forEach(dz=>{const bar2=CY(.06,.06,1.15,BK,0,.09,dz,g,10);bar2.rotation.z=Math.PI/2;
+  [-.55,.55].forEach(dx=>SP(.075,BK2,dx,.07,dz,g));});
+ const fly=CY(.62,.62,.24,BK,0,.68,.72,g,28);fly.rotation.z=Math.PI/2;
+ const flyCap=CY(.2,.2,.27,BK2,0,.68,.72,g,20);flyCap.rotation.z=Math.PI/2;
+ const frame=RB(.2,.34,1.5,BK,0,.95,-.05,g,.08);frame.rotation.x=.42;
+ const logo=signPlane("25 CENT RIDE",1.15,.2,"#1e2023","#7ed957",40);
+ logo.position.set(.12,1.02,-.02);logo.rotation.y=Math.PI/2;logo.rotation.z=-.42;g.add(logo);
+ const logo2=logo.clone();logo2.position.x=-.12;logo2.rotation.y=-Math.PI/2;g.add(logo2);
+ const post=CY(.05,.05,.75,BK2,0,1.15,-.62,g,10);post.rotation.x=.25;
+ RB(.34,.13,.55,BK,0,1.52,-.72,g,.06);
+ const hpost=CY(.05,.05,.95,BK2,0,1.35,.62,g,10);hpost.rotation.x=-.3;
+ [-.34,.34].forEach(dx=>{const hb=mesh(new THREE.TorusGeometry(.2,.035,8,16,Math.PI),M(BK2,.5),dx,1.86,.78,g);
+  hb.rotation.y=Math.PI/2;});
+ const hbBar=CY(.035,.035,.72,BK2,0,1.86,.6,g,8);hbBar.rotation.z=Math.PI/2;
+ const tab=RB(.62,.45,.05,BK,0,1.95,.55,g,.03);tab.rotation.x=-.35;
+ const tscr=new THREE.Mesh(new THREE.PlaneGeometry(.54,.37),
+  new THREE.MeshBasicMaterial({map:canvasTex(200,140,(ctx,w,h)=>{
+   ctx.fillStyle="#0e2a1a";ctx.fillRect(0,0,w,h);ctx.textAlign="center";
+   ctx.fillStyle="#7ed957";ctx.font="900 34px sans-serif";
+   ctx.fillText("25 CENT",w/2,58);ctx.fillText("RIDE",w/2,102);})}));
+ tscr.position.set(0,1.97,.51);tscr.rotation.x=-.35;tscr.rotation.y=Math.PI;g.add(tscr);
+ CY(.09,.09,.3,BK2,0,.62,-.12,g,12).rotation.z=Math.PI/2;
+ [.2,-.2].forEach((dx,i)=>{const arm=RB(.05,.5,.08,BK2,dx,.62,-.12,g,.02);
+  arm.rotation.x=i?0.9:-0.9;
+  RB(.2,.05,.3,BK,dx,.62+(i?.2:-.2),-.12+(i?-.18:.18),g,.02);});
+ for(let i=0;i<5;i++)SP(.03,0x7ed957,.13,.72+i*.13,.35-i*.16,g);
+ const seat={x,z,ry:Math.PI/2,timer:"ride",zone:"25센트 라이드",seatY:1.58,group:g,bike:true};
  seats.push(seat);mark(g,{type:"seat",seat});obstacle(x,z,.9);return seat;}
 bike(-24.5,-3);bike(-24.5,0);bike(-24.5,3);
 /* 🦶 리플렉서 E */
@@ -750,7 +820,46 @@ zoneRug("product",-24.5,-8,3.2,0xf2e8f6,1.1);zoneSignTap("✨ 빅제품 진열",
  prods.forEach((p,i)=>{const x=-2.2+i*1.1;
   RB(.95,.09,.7,PAL.woodL,x,.75,.15,g,.03);
   const item=new THREE.Group();item.position.set(x,0,.15);g.add(item);
-  RB(.62,1.05,.5,p[1],0,1.32,0,item,.14);CY(.16,.16,.22,PAL.white,0,1.95,0,item,14);
+  const W=0xf6f4ef;
+  if(p[2]==="air"){
+   RB(.66,1.25,.52,W,0,1.42,0,item,.16);
+   RB(.09,.78,.04,0x2a2a2c,0,1.32,.27,item,.03);
+   const disp=CY(.2,.2,.05,0x1c1e22,.12,2.06,.05,item,20);disp.scale.z=.72;
+   const logo=signPlane("SKY",.34,.16,"#f6f4ef","#3a3f45",52);
+   logo.position.set(.17,1.82,.27);item.add(logo);
+  }else if(p[2]==="water"){
+   RB(.6,1.05,.48,W,-.12,1.32,0,item,.15);
+   const panel=RB(.34,.8,.04,0xe9e6de,-.12,1.4,.25,item,.03);panel.rotation.z=.18;
+   const uv=signPlane("UV",.2,.14,"#e9e6de","#7a8a92",52);
+   uv.position.set(-.2,1.62,.28);item.add(uv);
+   const el=signPlane("e",.18,.18,"#f6f4ef","#5a7a8c",64);
+   el.position.set(-.12,1.02,.26);item.add(el);
+   RB(.62,.14,.5,0xb9bec4,-.12,.86,0,item,.04);
+   CY(.07,.09,.5,0xc9ced4,.34,1.05,0,item,12);
+   const neck=mesh(new THREE.TorusGeometry(.2,.035,8,18,Math.PI),M(0xd8dce2,.35),.34,1.3,0,item);
+   CY(.035,.035,.22,0xd8dce2,.54,1.2,0,item,8);
+  }else if(p[2]==="humid"){
+   CY(.34,.38,1.15,W,0,1.38,0,item,24);
+   CY(.36,.36,.1,0x2a2c30,0,1.98,0,item,24);
+   for(let k=0;k<8;k++){const a2=k/8*Math.PI*2;
+    const rib=RB(.05,.05,.3,0x3c3f45,Math.cos(a2)*.18,2.04,Math.sin(a2)*.18,item,.02);
+    rib.rotation.y=-a2;}
+   CY(.13,.13,.05,0x16222e,0,2.05,0,item,20);
+   const num=signPlane("50",.2,.14,"#16222e","#8fd0ff",56);
+   num.rotation.x=-Math.PI/2;num.position.set(0,2.09,0);item.add(num);
+   RB(.1,.72,.04,0x9aa4ac,0,1.35,.36,item,.03);
+   const logo=signPlane("OPTIMIST",.5,.15,"#f6f4ef","#5a6470",44);
+   logo.position.set(0,1.78,.37);item.add(logo);
+  }else if(p[2]==="reflexer"){
+   RB(.62,.95,.5,W,0,1.28,0,item,.22);RB(.66,.2,.54,0xb8bcc2,0,.88,0,item,.08);
+   [-.16,.16].forEach(dx=>{const hole=CY(.13,.13,.06,0x2e2a26,dx,1.78,.05,item,16);
+    hole.scale.z=1.3;});
+  }else{
+   RB(.5,1.1,.42,0xf3e4da,0,1.35,0,item,.12);
+   CY(.14,.17,.3,0xe8c9b8,0,2.02,0,item,16);
+   const logo=signPlane("DERMA",.42,.15,"#f3e4da","#a8765e",44);
+   logo.position.set(0,1.6,.22);item.add(logo);
+  }
   const s=signPlane(p[0],.95,.5,"#fffaf0","#5a4230",44);s.position.set(0,.38,.28);item.add(s);
   mark(item,{type:"bigProduct",id:p[2]});});
  obstacle(-27.4,-8,2);})();
@@ -799,18 +908,25 @@ zoneRug("shelf",-14.5,13.8,2.6,0xe4eef6,.85);zoneSignTap("🤖 Amway 제품 상�
  scr.position.set(0,2.0,-.19);g.add(scr);obstacle(-14.5,15.4,1.4);zoneTap(g,"shelf");})();
 chair(-14.5,12.6,0,PAL.sky,null,"Amway 제품 상담소");
 /* 📋 프로모션 게시판 */
-zoneRug("promo",14.5,-13.8,2.6,0xf6ecd8,.85);zoneSignTap("📋 프로모션 게시판",14.5,-16.6,0,"promo");
-(function(){const g=new THREE.Group();g.position.set(14.5,0,-15.6);scene.add(g);
+zoneRug("promo",-14.5,-13.8,2.6,0xf6ecd8,.85);zoneSignTap("📋 프로모션 게시판",-14.5,-16.6,0,"promo");
+let promoRedraw=null;
+(function(){const g=new THREE.Group();g.position.set(-14.5,0,-15.6);scene.add(g);
  RB(3.6,2.7,.22,PAL.woodL,0,2.0,0,g,.08);
+ const pc=document.createElement("canvas");pc.width=512;pc.height=368;
+ const pctx=pc.getContext("2d");
+ promoRedraw=(titles)=>{pctx.fillStyle="#fffaf0";pctx.fillRect(0,0,512,368);
+  pctx.textAlign="center";pctx.fillStyle="#5a4230";
+  pctx.font="900 52px sans-serif";pctx.fillText("📋 프로모션",256,78);
+  pctx.font="700 33px sans-serif";pctx.fillStyle="#8a6a4a";
+  titles.slice(0,4).forEach((t,i)=>pctx.fillText("· "+(t.length>16?t.slice(0,16)+"…":t),256,152+i*54));};
+ promoRedraw(["이뮤니티 에키네시아 면역 케어","CORE 프로모션","환승에어 필터 패키지","옵티미스트 안심촉촉"]);
+ const ptex=new THREE.CanvasTexture(pc);ptex.colorSpace=THREE.SRGBColorSpace;
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.35),
-  new THREE.MeshBasicMaterial({map:canvasTex(384,280,(ctx,w,h)=>{
-   ctx.fillStyle="#fffaf0";ctx.fillRect(0,0,w,h);ctx.textAlign="center";
-   ctx.fillStyle="#5a4230";ctx.font="900 42px sans-serif";ctx.fillText("📋 프로모션",w/2,70);
-   ctx.font="700 30px sans-serif";ctx.fillStyle="#8a6a4a";
-   ["이뮤니티 에키네시아","CORE 프로모션","환승에어 필터","옵티미스트 안심촉촉"].forEach((t,i)=>ctx.fillText("· "+t,w/2,132+i*42));})}));
+  new THREE.MeshBasicMaterial({map:ptex}));
+ const _pr=promoRedraw;promoRedraw=(t)=>{_pr(t);ptex.needsUpdate=true;};
  scr.position.set(0,2.0,.13);g.add(scr);
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
- obstacle(14.5,-15.6,1.4);zoneTap(g,"promo");})();
+ obstacle(-14.5,-15.6,1.4);zoneTap(g,"promo");})();
 /* 📸 사진첩 게시판 */
 zoneRug("album",14.5,13.8,2.6,0xe8f0e4,.85);zoneSignTap("📸 WEZEST 사진첩",14.5,16.6,Math.PI,"album");
 (function(){const g=new THREE.Group();g.position.set(14.5,0,15.6);g.rotation.y=Math.PI;scene.add(g);
@@ -825,27 +941,36 @@ zoneRug("album",14.5,13.8,2.6,0xe8f0e4,.85);zoneSignTap("📸 WEZEST 사진첩",
  scr.position.set(0,2.0,.13);g.add(scr);
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
  obstacle(14.5,15.6,1.4);zoneTap(g,"album");})();
-/* 🏆 명예의 단상 */
-zoneRug("award",-14.5,-13.8,2.8,0xf6ecd0,.85);zoneSignTap("🏆 명예의 단상",-14.5,-16.6,0,"award");
-(function(){const g=new THREE.Group();g.position.set(-14.5,0,-14.8);scene.add(g);
- [[-1.5,.55,0xc0c6ce],[0,.9,0xf2d38a],[1.5,.35,0xd9a878]].forEach(p=>{
-  RB(1.35,p[1],1.35,p[2],p[0],p[1]/2,0,g,.1);});
- const cup=SP(.34,0xf2d38a,0,1.55,0,g);cup.scale.y=1.15;
- CY(.07,.1,.35,0xd9a45c,0,1.12,0,g,10);CY(.26,.3,.08,0xd9a45c,0,.95,0,g,14);
- obstacle(-14.5,-14.8,1.7);zoneTap(g,"award");})();
-/* 📊 PV + 💎 이벤트 */
-zoneRug("pv",0,-14,3.0,0xdcecf6,.85);zoneSignTap("📊 내 사업현황 PV",0,-17.2,0,"pv");
-(function(){const g=new THREE.Group();g.position.set(0,0,-16);scene.add(g);
- RB(3.6,2.6,.25,PAL.dark,0,2.1,0,g,.1);
- const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.3),
-  new THREE.MeshBasicMaterial({map:canvasTex(384,272,(ctx,w,h)=>{
-   ctx.fillStyle="#1d2a3a";ctx.fillRect(0,0,w,h);ctx.textAlign="center";
-   ctx.fillStyle="#8fd0ff";ctx.font="900 44px sans-serif";ctx.fillText("📊 내 사업 현황",w/2,66);
-   ctx.fillStyle="#fff";ctx.font="800 34px sans-serif";ctx.fillText("이번 달 목표",w/2,132);
-   ctx.fillStyle="#ffd98a";ctx.font="900 38px sans-serif";
-   ctx.fillText(["OPV 없애기","신규소비자 제품전달","뉴핀 달성하기"][new Date().getMonth()%3],w/2,196);})}));
- scr.position.set(0,2.1,.15);g.add(scr);obstacle(0,-16,1.6);zoneTap(g,"pv");})();
-chair(-1.4,-12.8,Math.PI,PAL.sky,null,"PV존");chair(1.4,-12.8,Math.PI,PAL.sky,null,"PV존");
+/* 💻 컴퓨터실 · 내 사업현황 */
+zoneRug("pv",0,-14,3.6,0xdce8f0,.8);zoneSignTap("💻 컴퓨터실 · 내 사업현황",0,-17.4,0,"pv");
+(function(){const goal=["OPV 없애기","신규소비자 제품전달","뉴핀 달성하기"][new Date().getMonth()%3];
+ const screenTex=()=>canvasTex(384,256,(ctx,w,h)=>{
+  ctx.fillStyle="#16222e";ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="#22374a";ctx.fillRect(0,0,w,44);
+  ctx.fillStyle="#8fd0ff";ctx.textAlign="left";ctx.font="900 27px sans-serif";
+  ctx.fillText("📊 내 사업 현황",18,32);
+  ctx.fillStyle="#ffd98a";ctx.font="800 25px sans-serif";
+  ctx.fillText("이번 달 목표 · "+goal,18,82);
+  const bars=[.35,.5,.42,.68,.8,1];
+  bars.forEach((v,i)=>{ctx.fillStyle=i===5?"#a8d69a":"#5a9ec4";
+   rr(ctx,34+i*56,216-v*96,36,v*96,6);ctx.fill();});
+  ctx.fillStyle="#cfe4f2";ctx.font="700 20px sans-serif";
+  ctx.fillText("PV 그래프 ↗",18,244);});
+ [-15.9,-13.5].forEach((dz,row)=>{
+  const desk=new THREE.Group();desk.position.set(0,0,dz);scene.add(desk);
+  RB(6.4,.14,1.15,PAL.woodL,0,.95,0,desk,.04);
+  [-3,3].forEach(dx=>RB(.14,.9,1.0,PAL.woodD,dx,.45,0,desk,.03));
+  [-2.1,0,2.1].forEach(dx=>{
+   RB(1.25,.82,.09,PAL.dark,dx,1.62,-.28,desk,.04);
+   const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.12,.7),
+    new THREE.MeshBasicMaterial({map:screenTex()}));
+   scr.position.set(dx,1.62,-.23);desk.add(scr);
+   CY(.05,.07,.32,PAL.dark,dx,1.1,-.28,desk,8);
+   RB(.95,.05,.34,0xe8e2d4,dx,1.05,.18,desk,.02);
+   RB(.22,.05,.34,0xd8d2c4,dx+.62,1.05,.18,desk,.02);});
+  obstacle(0,dz,2.4);zoneTap(desk,"pv");
+  [-2.1,0,2.1].forEach(dx=>chair(dx,dz+1.15,Math.PI,0x9db4c4,null,"컴퓨터실 · 내 사업현황"));});
+})();
 zoneRug("event",0,14,3.2,0xf2e2ee,.85);zoneSignTap("💎 이벤트존",0,17.2,Math.PI,"event");
 (function(){const g=new THREE.Group();g.position.set(0,0,15.9);g.rotation.y=Math.PI;scene.add(g);
  RB(4.6,2.2,.25,0x4a3560,0,2.2,0,g,.1);
@@ -1324,9 +1449,9 @@ const ZONES=[{name:"것모닝 카페",x:-18,z:-12},{name:"책읽기존",x:-18,z:
  {name:"빅제품 진열",x:-24.5,z:-8},{name:"더마 아키텍트",x:24.5,z:-8},
  {name:"사업 설명존",x:-8.5,z:-13.5},{name:"신뢰 쌓기존",x:8.5,z:-13.5},
  {name:"상담존",x:-8.5,z:13.5},{name:"소비자 관리존",x:8.5,z:13.5},
- {name:"Amway 제품 상담소",x:-14.5,z:13.8},{name:"프로모션 게시판",x:14.5,z:-13.8},
- {name:"WEZEST 사진첩",x:14.5,z:13.8},{name:"명예의 단상",x:-14.5,z:-13.8},
- {name:"PV존",x:0,z:-14},{name:"이벤트존",x:0,z:14},
+ {name:"Amway 제품 상담소",x:-14.5,z:13.8},{name:"프로모션 게시판",x:-14.5,z:-13.8},
+ {name:"WEZEST 사진첩",x:14.5,z:13.8},
+ {name:"컴퓨터실 · 내 사업현황",x:0,z:-14},{name:"이벤트존",x:0,z:14},
  {name:"중앙 소파",x:-12.5,z:-5.5},{name:"중앙 소파",x:12.5,z:5.5},
  {name:"중앙 소파",x:-12.5,z:5.5},{name:"중앙 소파",x:12.5,z:-5.5}];
 function currentZoneName(){if(currentSeat)return currentSeat.zone;if(!me)return "중앙 광장";
@@ -1740,7 +1865,14 @@ function openBoardSheet(){const list=(boardData&&boardData.today_status)||[];
   esc((p.items||[]).join(" · "))+'</span><span class="sc">'+p.n+"/10</span></div>").join("")
   :"<p class='sheet-note'>아직 오늘 기록이 없어요.</p>";
  const evs=(boardData&&boardData.events)||[];
- openSheet("📺 리더들의 10코어 현황",rows+
+ const aw=(boardData&&boardData.awards)||{};
+ const awRow=(label,a,unit)=>'<div class="rank-row"><span class="nm">'+label+'</span><span>'+
+  (a?esc(a.name)+"님 · "+unit:"아직 주인공을 기다리는 중")+"</span></div>";
+ const awardsHtml='<div class="sec-title">🏆 오늘의 상</div>'+
+  awRow("🥇 오늘의 10코어 1등",aw.first,aw.first?aw.first.n+"개":"")+
+  awRow("🌱 꾸준상",aw.steady,aw.steady?"이번 달 "+aw.steady.days+"일 참여":"")+
+  awRow("🎧 음원듣기상",aw.audio,aw.audio?"이번 달 "+aw.audio.days+"일":"");
+ openSheet("📺 리더들의 10코어 현황",awardsHtml+'<div class="sec-title">전원 현황</div>'+rows+
   (evs.length?'<div class="sec-title">최근 소식</div>'+evs.map(e=>
    '<div class="wish-item">'+esc(e)+"</div>").join(""):""));
  fetchBoard();}
@@ -1787,7 +1919,7 @@ const PV_GOALS=["opv없애기","신규소비자에게 제품전달하기","뉴�
  "빅제품 엣모스피어스카이 전달하기","빅제품 더마아키텍트 전달하기","빅제품 옵티미스트 전달하기","빅제품 리플렉스1699 전달하기","신규 소비자에게 제품 체험 약속잡기","파트너와 함께 PV 점검하기"];
 async function openPvSheet(){await fetchBoard();
  const goal=(boardData&&boardData.pv_goal)||PV_GOALS[new Date().getMonth()%PV_GOALS.length];
- openSheet("📊 내 사업현황 PV",
+ openSheet("💻 컴퓨터실 · 내 사업현황",
   '<p class="sheet-note">이번 달 내 PV·후원 실적은 암웨이 LOS MAP에서 확인해요. 아래 버튼으로 바로 들어가 로그인하면 돼요.</p>'+
   '<div class="core-big"><div style="font-weight:900;color:#4a3423">암웨이 LOS MAP</div>'+
   '<p class="sheet-note">내 사업현황 · 이번 달 PV · 후원 라인을 한눈에</p>'+
@@ -1900,13 +2032,12 @@ const ZONE_META={
  sofa:{title:"🛋️ 중앙 소파",desc:"중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리",g:true,presets:[["지금 소파에서","옹기종기 수다 🛋️"],["오늘 밤 9시","10코어 마무리 얘기"],["주말 오후 3시","팀 수다방"]],x:-11,z:-5},
  wish_tree:{title:"🎄 소원 트리",desc:"2027 삿포로 · 소원을 달고 같이 기도해요",g:true,presets:[["오늘 밤 9시","소원 달고 같이 기도 🙏"],["내일 아침 7시","삿포로 소원 빌기 🎄"],["주말 오후 3시","우리 팀 소원 모으기"]],x:6,z:6},
  shelf:{title:"🤖 Amway 제품 상담소",desc:"AI 제품 상담 · 제품 존 · 제품·섭취·가격을 편하게 물어보세요.",x:-14.5,z:12},
- promo:{title:"📋 프로모션 게시판",desc:"매월 · 한국암웨이 진행 중 프로모션을 파트너들과 같이 봐요.",g:true,presets:[["오늘 밤 9시","12월 프로모션 같이 보기"],["내일 오전 10시","CORE 오픈 준비"],["주말 오후 2시","에키네시아 안내 연습"]],x:14.5,z:-12},
- pv:{title:"📊 내 사업현황 PV",desc:"이번 달 내 PV·후원 실적은 암웨이 LOS MAP에서 확인해요.",x:0,z:-12},
+ promo:{title:"📋 프로모션 게시판",desc:"매월 · 한국암웨이 진행 중 프로모션을 파트너들과 같이 봐요.",g:true,presets:[["오늘 밤 9시","12월 프로모션 같이 보기"],["내일 오전 10시","CORE 오픈 준비"],["주말 오후 2시","에키네시아 안내 연습"]],x:-14.5,z:-12},
+ pv:{title:"💻 컴퓨터실 · 내 사업현황",desc:"책상에 앉아 이번 달 PV·후원 실적을 LOS MAP에서 확인해요.",x:0,z:-12},
  soop:{title:"💻 SOOP 미팅존",desc:"월·목 10:30~12:00 · 19:30~21:00 온라인 미팅 · 같이 들어오는 온라인 미팅 시간이에요.",x:18,z:10},
  album:{title:"📸 WEZEST 사진첩",desc:"우리가 같이 찍은 사진을 모아 두는 게시판 · 함께 찍은 사진을 올리고 같이 봐요.",x:14.5,z:12},
  event:{title:"💎 이벤트존",desc:"이번달 10코어 1등에게는 한정판 다이아몬드 머리띠를 드려요!",x:0,z:12},
  board:{title:"📺 전광판",desc:"실시간 리더들의 10코어 현황 중계",x:0,z:5},
- award:{title:"🏆 명예의 단상",desc:"이번 달 코어·모임·인증샷·댓글·응원 점수",x:-14.5,z:-12},
  product:{title:"✨ 빅제품 진열",desc:"빅제품을 눌러 한 문장 설명을 들어보세요.",x:-22,z:-8},
  explain:{title:"📈 사업 설명존",desc:"파트너에게 사업을 설명했나요? 완료하면 사업 설명이 체크돼요.",item:"explain",btn:"설명 완료",g:true,presets:[["오늘 밤 9시","플랜 설명 같이 📈"],["내일 오전 11시","오프너 연습"]],x:-8.5,z:-12},
  trust:{title:"💛 신뢰 쌓기존",desc:"소중한 사람과 마음을 나눴나요? 완료하면 신뢰 쌓기가 체크돼요.",item:"trust",btn:"마음 나눴어요",g:true,presets:[["지금","안부 전화 💛"],["오늘 밤 9시","고민 들어주기"]],x:8.5,z:-12},
@@ -2069,7 +2200,7 @@ async function loadGmList(){const box=document.getElementById("gmList");if(!box)
     :'<p class="sheet-note">이번 달 것모닝 인증이 아직 없어요.</p>');
  }catch(e){}}
 /* 📺 오늘의 음원 플레이어 */
-let ytPlayer=null,ytIdx=todayVideoIdx(),ytHeardSeated=false,ytErrCount=0,ytApiReady=null;
+let ytPlayer=null,ytIdx=todayVideoIdx(),ytHeardSeated=false,ytErrCount=0,ytApiReady=null,ytSkipCount=0;
 function ytLoadApi(){if(ytApiReady)return ytApiReady;
  ytApiReady=new Promise(res=>{if(window.YT&&YT.Player){res();return;}
   const prev=window.onYouTubeIframeAPIReady;
@@ -2081,7 +2212,7 @@ function audioVideoHtml(){const v=AUDIO_VIDEOS[ytIdx];
  return '<div class="sec-title">📺 오늘의 음원 <small style="color:#a08a6c">매일 다른 영상</small></div>'+
  '<div style="position:relative;width:100%;aspect-ratio:16/9;background:#191512;border-radius:16px;overflow:hidden">'+
  '<div id="ytPlayer" style="position:absolute;inset:0"></div></div>'+
- '<p class="sheet-note" id="ytTitle" style="font-weight:700;color:#5a4230;margin:8px 0 2px">'+esc(v.title)+'</p>'+
+ '<p class="sheet-note" id="ytTitle" style="font-weight:700;color:#5a4230;margin:8px 0 2px">'+esc(v.title)+(v.mins?' · 약 '+v.mins+'분':'')+'</p>'+
  '<p class="sheet-note">자리에 앉아서 끝까지 들으면 음원듣기 도장이 자동으로 찍혀요 🎧</p>'+
  '<div class="row" style="margin:0 0 10px"><button class="btn" id="ytNext" type="button">⏭ 다른 영상</button>'+
  '<a class="btn" id="ytOpen" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+v.id+'">유튜브에서 열기</a></div>';}
@@ -2098,6 +2229,14 @@ async function bindAudioVideo(){const box=document.getElementById("ytPlayer");if
     if(t)document.getElementById("ytTitle").textContent=t;}catch(err){}},
    onStateChange:e=>{
     if(e.data===YT.PlayerState.PLAYING){
+     try{const dur=e.target.getDuration();
+      if(dur>0&&dur<1200){ytSkipCount++;
+       if(ytSkipCount<=AUDIO_VIDEOS.length){
+        toast("20분 미만 영상이라 다음 영상으로 넘어가요");
+        setTimeout(()=>ytPlay((ytIdx+1)%AUDIO_VIDEOS.length),600);return;}}
+      const tEl=document.getElementById("ytTitle");
+      if(tEl&&dur>0&&!tEl.dataset.dur){tEl.dataset.dur="1";
+       tEl.textContent+=" · "+Math.round(dur/60)+"분";}}catch(err){}
      if(currentSeat&&currentSeat.timer==="audio")ytHeardSeated=true;
      try{const t=e.target.getVideoData().title;
       if(t)document.getElementById("ytTitle").textContent=t;}catch(err){}}
@@ -2112,7 +2251,8 @@ async function bindAudioVideo(){const box=document.getElementById("ytPlayer");if
     else toast("재생이 어려워요. 유튜브에서 열기를 눌러보세요");}}});}
 function ytPlay(idx){ytIdx=idx;ytHeardSeated=false;
  const v=AUDIO_VIDEOS[ytIdx];
- const t=document.getElementById("ytTitle");if(t)t.textContent=v.title;
+ const t=document.getElementById("ytTitle");
+ if(t){t.textContent=v.title+(v.mins?" · 약 "+v.mins+"분":"");delete t.dataset.dur;}
  const o=document.getElementById("ytOpen");if(o)o.href="https://www.youtube.com/watch?v="+v.id;
  if(ytPlayer&&ytPlayer.loadVideoById)ytPlayer.loadVideoById(v.id);
  else bindAudioVideo();}
@@ -2138,7 +2278,6 @@ async function openZoneSheet(zone){
   (core.checked[meta.item]?"✅ 오늘 완료했어요":meta.btn)+"</button></div>";
  if(zone==="queen")specific+='<div id="queenBox"></div>';
  if(zone==="promo")specific+='<div id="promoBox"><p class="sheet-note">불러오는 중…</p></div>';
- if(zone==="award")specific+='<div id="awardBox"><p class="sheet-note">불러오는 중…</p></div>';
  if(zone==="event")specific+='<div id="eventBox"><p class="sheet-note">불러오는 중…</p></div>';
  if(zone==="wish_tree")specific+='<div id="wishBox"></div>';
  openSheet(meta.title,'<p class="sheet-note">'+esc(meta.desc)+"</p>"+specific+
@@ -2169,7 +2308,6 @@ async function openZoneSheet(zone){
  if(zone==="cafe")loadGmList();
  if(zone==="queen")renderQueenBox();
  if(zone==="promo")loadPromoBox();
- if(zone==="award")loadAwardBox();
  if(zone==="event")loadEventBox();
  if(zone==="wish_tree")renderWishBox();}
 async function loadPromoBox(){const box=document.getElementById("promoBox");if(!box)return;
@@ -2178,25 +2316,9 @@ async function loadPromoBox(){const box=document.getElementById("promoBox");if(!
    ((r.items||[]).length?r.items.map(i=>'<div class="prod-card"><div class="nm">'+esc(i.title)+
      '</div><div class="ds">'+esc(i.desc)+"</div></div>").join("")
     :'<p class="sheet-note">이번 달 내장 목록이 없어요. 암웨이 사이트 공지를 확인해 주세요.</p>')+
-   '<p class="sheet-note">'+esc(r.note)+'</p>'+
-   '<div class="row"><a class="btn primary" style="text-decoration:none" href="https://www.amway.co.kr" target="_blank" rel="noopener">🌐 암웨이 사이트 열기</a></div>';
+   '<p class="sheet-note">'+esc(r.note)+'<br>업데이트: '+esc(r.updated||'')+(r.live?' (자동 수집)':'')+'</p>'+
+   '<div class="row"><a class="btn primary" style="text-decoration:none" href="'+esc(r.url||"https://www.amway.co.kr")+'" target="_blank" rel="noopener">🌐 암웨이 사이트에서 보기</a></div>';
  }catch(e){box.innerHTML='<p class="sheet-note">프로모션을 불러오지 못했어요.</p>';}}
-async function loadAwardBox(){const box=document.getElementById("awardBox");if(!box)return;
- try{const r=await api("/api/awards?name="+encodeURIComponent(myName));
-  const scores=r.scores||[],mine=scores.findIndex(s=>s.name===myName);
-  box.innerHTML='<p class="sheet-note">이번 달 '+esc(r.month)+"부터 · 코어×2 + 모임 개설×5 + 참여×3 + 인증샷×3 + 댓글×2 + 응원×1</p>"+
-   (scores.length?scores.slice(0,3).map((s,i)=>
-    '<div class="rank-row"><span class="rk">'+["🥇","🥈","🥉"][i]+'</span><span class="nm">'+esc(s.name)+"님"+
-    (s.name===myName?" (나)":"")+'<div style="font-size:11.5px;color:#a08a6c;font-weight:400">코어 '+s.core+" · 모임 "+s.sessions+
-    " · 참여 "+s.joins+" · 인증 "+s.photos+" · 댓글 "+s.comments+" · 응원 "+s.reactions+"</div></span>"+
-    '<span class="sc">'+s.score+"점</span>"+
-    '<button class="btn" data-cheer="'+esc(s.name)+'" type="button" '+(s.name===myName?"disabled":"")+">👏 "+s.cheers+"</button></div>").join("")
-    :'<p class="sheet-note">아직 기록이 없어요. 도장을 찍으면 단상에 올라가요.</p>')+
-   (mine>=0?'<p class="sheet-note">내 이번 달 점수 '+scores[mine].score+"점 · "+scores.length+"명 중 "+(mine+1)+"위</p>":"");
-  box.querySelectorAll("[data-cheer]").forEach(b=>b.addEventListener("click",async()=>{
-   try{await api("/api/cheer",{name:myName,to:b.dataset.cheer});loadAwardBox();}
-   catch(e){toast(e.message);}}));
- }catch(e){box.innerHTML='<p class="sheet-note">단상을 불러오지 못했어요.</p>';}}
 async function loadEventBox(){const box=document.getElementById("eventBox");if(!box)return;
  try{const r=await api("/api/rankings");
   const best=r.month_best;
@@ -2430,6 +2552,7 @@ function animate(){requestAnimationFrame(animate);
  if(ceilingGroup)ceilingGroup.visible=camera.position.y<8.4;
  renderer.render(scene,camera);}
 animate();
+api("/api/promotions").then(r=>{if(promoRedraw&&(r.items||[]).length)promoRedraw(r.items.map(i=>i.title));}).catch(()=>{});
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script></body></html>

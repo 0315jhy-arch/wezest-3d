@@ -13,6 +13,8 @@ import calendar
 import json
 import math
 import os
+import re
+import urllib.request
 import sqlite3
 import time
 from datetime import datetime, timedelta
@@ -583,12 +585,53 @@ def build_board(conn):
     events = [r["text"] for r in conn.all(
         "SELECT text FROM board_events ORDER BY id DESC LIMIT 8")]
     pv_index = (now.year * 12 + (now.month - 1)) % len(PV_GOALS)
+    # 오늘의 상: 10코어 1등 / 꾸준상 / 음원듣기상
+    month = day[:7]
+    rows = conn.all(
+        "SELECT name, day, item, created_at FROM checks WHERE day LIKE ?",
+        (month + "%",))
+    by_name = {}
+    for r in rows:
+        d = by_name.setdefault(r["name"], {"days": set(), "audio_days": set(),
+                                           "audio_first": None})
+        d["days"].add(r["day"])
+        if r["item"] == "audio":
+            d["audio_days"].add(r["day"])
+            if r["day"] == day and (d["audio_first"] is None
+                                    or r["created_at"] < d["audio_first"]):
+                d["audio_first"] = r["created_at"]
+    today_first = {}
+    for r in rows:
+        if r["day"] == day:
+            cur = today_first.get(r["name"])
+            if cur is None or r["created_at"] > cur:
+                today_first[r["name"]] = r["created_at"]
+    first = None
+    cand = [x for x in status if x["n"] > 0]
+    if cand:
+        top_n = cand[0]["n"]
+        tied = [x for x in cand if x["n"] == top_n]
+        tied.sort(key=lambda x: today_first.get(x["name"], "9999"))
+        first = {"name": tied[0]["name"], "n": top_n}
+    steady = None
+    if by_name:
+        name, d = max(by_name.items(),
+                      key=lambda kv: (len(kv[1]["days"]), kv[0]))
+        if d["days"]:
+            steady = {"name": name, "days": len(d["days"])}
+    audio = None
+    acand = [(n, d) for n, d in by_name.items() if d["audio_days"]]
+    if acand:
+        acand.sort(key=lambda kv: (-len(kv[1]["audio_days"]),
+                                   kv[1]["audio_first"] or "9999", kv[0]))
+        audio = {"name": acand[0][0], "days": len(acand[0][1]["audio_days"])}
     return {
         "team_total": sum(x["n"] for x in status),
         "today_status": status,
         "events": events,
         "pv_goal": PV_GOALS[pv_index],
         "month_label": "%d월" % now.month,
+        "awards": {"first": first, "steady": steady, "audio": audio},
     }
 
 
@@ -1577,25 +1620,75 @@ def api_item_memo():
 
 
 PROMOTIONS = [
-    ("이뮤니티 에키네시아", "면역 건강 프로모션"),
-    ("CORE 프로모션", "CORE 관련 혜택"),
-    ("CORE 챌린지", "도전하고 혜택 받기"),
-    ("환승에어 필터", "쓰던 청정기 필터 교체 혜택"),
-    ("옵티미스트 안심촉촉", "가습기 프로모션"),
-    ("밀크씨슬 이엑스", "간 건강 프로모션"),
-    ("현대카드 이벤트", "카드 혜택 이벤트"),
+    ("고! 삿포로 신규 ABO 프로모션 (ABC Only)", "기간 : 2026년 12월 1일 ~ 12월 31일"),
+    ("암웨이 현대카드 12월 연회비 이벤트", "기간 : 12월 1일 ~ 12월 31일"),
+    ("CORE 프로모션", "기간 : 2026년 12월 15일 오전 9시 ~ 한정수량"),
+    ("이뮤니티 에키네시아 면역 케어 프로모션", "기간 : 2026년 12월 3일 오전 9시 ~ 한정수량"),
+    ("원포원 더 좋은 생활 프로모션", "기간 : 11월 3일 오전 9시 ~ 한정수량"),
+    ("종가 김치 프로모션", "기간 : 11월 1일 ~ 12월 31일"),
+    ("밀크씨슬 이엑스 프로모션", "기간 : 11월 4일 오전 9시 ~ 한정수량"),
+    ("옵티미스트 안심촉촉 프로모션", "기간 : 11월 2일 ~ 12월 31일"),
+    ("환승에어 필터 패키지 프로모션", "기간 : 11월 2일 ~ 12월 31일"),
 ]
+PROMO_URL = "https://api.amway.co.kr/notifications/promotion"
+_promo_cache = {"ts": 0.0, "items": None, "updated": ""}
+
+
+def _fetch_promotions():
+    """한국암웨이 공개 프로모션 목록을 가져와 파싱한다(6시간 캐시)."""
+    now_ts = time.time()
+    if _promo_cache["items"] and now_ts - _promo_cache["ts"] < 6 * 3600:
+        return _promo_cache["items"], _promo_cache["updated"]
+    try:
+        req = urllib.request.Request(
+            PROMO_URL, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                          "AppleWebKit/537.36 (KHTML, like Gecko) "
+                          "Chrome/126.0 Safari/537.36",
+                 "Accept": "text/html,application/xhtml+xml",
+                 "Accept-Language": "ko-KR,ko;q=0.9"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            html = resp.read().decode("utf-8", "ignore")
+        text = re.sub(r"<script.*?</script>|<style.*?</style>", " ", html,
+                      flags=re.S | re.I)
+        text = re.sub(r"<[^>]+>", "\n", text)
+        text = re.sub(r"&nbsp;|&amp;", " ", text)
+        items = []
+        for line in text.splitlines():
+            line = re.sub(r"\s+", " ", line).strip()
+            m = re.match(r"^\[[^\]]+\]\s*(.+?)\s*기간\s*:\s*(.+)$", line)
+            if m and len(m.group(1)) > 2:
+                items.append({"title": m.group(1).strip(),
+                              "desc": "기간 : " + m.group(2).strip()})
+        # 중복 제거
+        seen, uniq = set(), []
+        for it in items:
+            if it["title"] not in seen:
+                seen.add(it["title"])
+                uniq.append(it)
+        if uniq:
+            _promo_cache.update(
+                ts=now_ts, items=uniq[:12],
+                updated=now_seoul().strftime("%Y-%m-%d %H:%M"))
+            return _promo_cache["items"], _promo_cache["updated"]
+    except Exception:
+        pass
+    return None, ""
 
 
 @app.route("/api/promotions")
 def api_promotions():
     now = now_seoul()
-    items = [{"title": t, "desc": d} for t, d in PROMOTIONS] \
-        if (now.year, now.month) == (2026, 12) else []
+    items, updated = _fetch_promotions()
+    live = items is not None
+    if not live:
+        items = [{"title": t, "desc": d} for t, d in PROMOTIONS]
+        updated = "2026-12-11"
     return jsonify({"ok": True, "month_label": "%d월" % now.month,
-                    "items": items,
-                    "note": "가격·PV·기간은 암웨이 사이트 공지에서"
-                            " 한 번 더 확인해 주세요."})
+                    "items": items, "live": live, "updated": updated,
+                    "url": PROMO_URL,
+                    "note": "한국암웨이 공식 프로모션 페이지에서 "
+                            "자동으로 가져와요. 가격·PV·기간은 암웨이 "
+                            "사이트 공지에서 한 번 더 확인해 주세요."})
 
 
 def _award_scores(conn, month):
