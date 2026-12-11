@@ -141,6 +141,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 .promo-tip{font-size:12.5px;color:#8a7256;border-top:1px dashed #e0d2b2;margin-top:9px;padding-top:8px;line-height:1.55}
 .promo-top{display:flex;align-items:center;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
 .promo-month{font-size:16px;font-weight:900;color:#c0392b}
+.promo-banner{font-size:18px;font-weight:900;color:#4a3423;text-align:center;background:linear-gradient(135deg,rgba(255,243,214,.95),rgba(255,230,200,.9));border:1px solid #e8d2a8;border-radius:16px;padding:14px 12px;margin:2px 0 12px;line-height:1.45}
 .prod-card{border:1px solid #e8dcc2;border-radius:16px;padding:12px 14px;margin-bottom:9px;background:#fff}
 .prod-card .nm{font-weight:900;color:#4a3423;font-size:15px}
 .prod-card .ds{font-size:13px;line-height:1.65;color:#7a6750;margin-top:4px}
@@ -1451,7 +1452,7 @@ zoneRug("shelf",-14.5,14.6,2.6,0xe4eef6,.8);
  obstacle(-14.5,16.3,2.2);obstacle(-10.6,15.6,.6);zoneTap(g,"shelf");})();
 chair(-14.5,14.1,0,PAL.sky,null,"Amway 제품 상담소");
 /* 📋 프로모션 게시판 */
-zoneRug("promo",-11,-18,2.0,0xf6ecd8,.85);/* 큰 글씨 간판 없음 — 게시판 탭으로 열기 */
+zoneRug("promo",-11,-18,2.0,0xf6ecd8,.85);/* 게시판 위 문구 간판 + 게시판 탭으로 열기 */
 let promoRedraw=null;
 (function(){const g=new THREE.Group();g.position.set(-11,0,-19.8);scene.add(g);
  RB(3.6,2.7,.22,PAL.woodL,0,2.0,0,g,.08);
@@ -1466,6 +1467,8 @@ let promoRedraw=null;
   new THREE.MeshBasicMaterial({map:ptex}));
  const _pr=promoRedraw;promoRedraw=(t)=>{_pr(t);ptex.needsUpdate=true;};
  scr.position.set(0,2.0,.13);g.add(scr);
+ const promoSign=signPlane("📣 암웨이 프로모션 소식을\n확인해보세요",5.4,1.7,"#fff3d6","#4a3423",60);
+ promoSign.position.set(0,4.35,.13);g.add(promoSign);
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
  obstacle(-11,-19.8,1.4);zoneTap(g,"promo");})();
 /* 📸 사진첩 게시판 */
@@ -3461,7 +3464,7 @@ async function openZoneSheet(zone){
  if(meta.item)specific+='<div class="row" style="margin:0 0 8px"><button class="btn primary" id="zoneCheckBtn" type="button">'+
   (core.checked[meta.item]?"✅ 오늘 완료했어요":meta.btn)+"</button></div>";
  if(zone==="queen")specific+='<div id="queenBox"></div>';
- if(zone==="promo")specific+='<div id="promoBox"><p class="sheet-note">불러오는 중…</p></div>';
+ if(zone==="promo")specific+='<div class="promo-banner">📣 암웨이 프로모션 소식을 확인해보세요</div><div id="promoBox"><p class="sheet-note">불러오는 중…</p></div>';
  if(zone==="event")specific+='<div id="eventBox"><p class="sheet-note">불러오는 중…</p></div>';
  if(zone==="wish_tree")specific+='<div id="wishBox"></div>';
  openSheet(meta.title,'<p class="sheet-note">'+esc(meta.desc)+"</p>"+specific+
