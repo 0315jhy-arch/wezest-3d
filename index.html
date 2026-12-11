@@ -2069,39 +2069,46 @@ let ledDraw=null,ledLast=0;
  /* 식물 아일랜드 의자 제거 */
  const pillar=new THREE.Group();pillar.position.set(-6.6,0,-9.8);scene.add(pillar);
  RB(1.15,4.7,.55,0xe8e2d6,0,2.35,0,pillar,.06).castShadow=false;
- const ledCv=document.createElement("canvas");ledCv.width=256;ledCv.height=1024;
- const ledTex=new THREE.CanvasTexture(ledCv);ledTex.colorSpace=THREE.SRGBColorSpace;
- const led=new THREE.Mesh(new THREE.PlaneGeometry(.95,4.3),
-  new THREE.MeshBasicMaterial({map:ledTex,toneMapped:false}));
- const ledMsg="WEZEST 화이팅! 💪 오늘도 10코어 완성! ✨ ";
- ledDraw=(t)=>{const ctx=ledCv.getContext("2d"),w=256,h=1024;
-  /* 검정 배경 + 은은한 LED 도트 */
-  ctx.fillStyle="#000000";ctx.fillRect(0,0,w,h);
-  ctx.fillStyle="rgba(255,176,46,.07)";
-  for(let dy=10;dy<h;dy+=20)for(let dx=10;dx<w;dx+=20){
-   ctx.beginPath();ctx.arc(dx,dy,2.2,0,7);ctx.fill();}
-  /* 위에서 아래로 흘러내리는, 불빛처럼 빛나는 문구 */
-  const chars=[...ledMsg],chH=104,total=chars.length*chH;
-  const off=(t*.11)%total;
-  ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.font="900 84px 'Pretendard','Apple SD Gothic Neo',sans-serif";
-  for(let i=0;i<chars.length;i++){
-   const y=((i*chH+off)%total)-chH/2;
-   if(y<-chH||y>h+chH)continue;
-   /* 바깥쪽 따뜻한 빛 번짐 */
-   ctx.shadowColor="#ff9a1f";ctx.shadowBlur=34;
-   ctx.fillStyle="#ffb02e";ctx.fillText(chars[i],w/2,y);
-   ctx.fillText(chars[i],w/2,y);
-   /* 안쪽 밝은 빛 */
-   ctx.shadowColor="#ffd76a";ctx.shadowBlur=18;
-   ctx.fillStyle="#ffe9a8";ctx.fillText(chars[i],w/2,y);
-   /* 글자 중심의 하얀 불빛 */
-   ctx.shadowColor="#ffffff";ctx.shadowBlur=8;
-   ctx.fillStyle="#fffdf2";ctx.fillText(chars[i],w/2,y);}
-  ctx.shadowBlur=0;
-  ledTex.needsUpdate=true;};
- ledDraw(0);
- led.position.set(0,2.4,.3);pillar.add(led);
+ function makeLedFace(ledMsg){
+  const ledCv=document.createElement("canvas");ledCv.width=256;ledCv.height=1024;
+  const ledTex=new THREE.CanvasTexture(ledCv);ledTex.colorSpace=THREE.SRGBColorSpace;
+  const led=new THREE.Mesh(new THREE.PlaneGeometry(.95,4.3),
+   new THREE.MeshBasicMaterial({map:ledTex,toneMapped:false}));
+  const draw=(t)=>{const ctx=ledCv.getContext("2d"),w=256,h=1024;
+   /* 검정 배경 + 은은한 LED 도트 */
+   ctx.fillStyle="#000000";ctx.fillRect(0,0,w,h);
+   ctx.fillStyle="rgba(255,176,46,.07)";
+   for(let dy=10;dy<h;dy+=20)for(let dx=10;dx<w;dx+=20){
+    ctx.beginPath();ctx.arc(dx,dy,2.2,0,7);ctx.fill();}
+   /* 위에서 아래로 흘러내리는, 불빛처럼 빛나는 문구 */
+   const chars=[...ledMsg],chH=104,total=chars.length*chH;
+   const off=(t*.11)%total;
+   ctx.textAlign="center";ctx.textBaseline="middle";
+   ctx.font="900 84px 'Pretendard','Apple SD Gothic Neo',sans-serif";
+   for(let i=0;i<chars.length;i++){
+    const y=((i*chH+off)%total)-chH/2;
+    if(y<-chH||y>h+chH)continue;
+    /* 바깥쪽 따뜻한 빛 번짐 */
+    ctx.shadowColor="#ff9a1f";ctx.shadowBlur=34;
+    ctx.fillStyle="#ffb02e";ctx.fillText(chars[i],w/2,y);
+    ctx.fillText(chars[i],w/2,y);
+    /* 안쪽 밝은 빛 */
+    ctx.shadowColor="#ffd76a";ctx.shadowBlur=18;
+    ctx.fillStyle="#ffe9a8";ctx.fillText(chars[i],w/2,y);
+    /* 글자 중심의 하얀 불빛 */
+    ctx.shadowColor="#ffffff";ctx.shadowBlur=8;
+    ctx.fillStyle="#fffdf2";ctx.fillText(chars[i],w/2,y);}
+   ctx.shadowBlur=0;
+   ledTex.needsUpdate=true;};
+  draw(0);
+  return {mesh:led,draw};}
+ /* 앞면: WEZEST 화이팅 / 반대쪽 면: Welcome (같은 스타일) */
+ const ledFront=makeLedFace("WEZEST 화이팅! 💪 오늘도 10코어 완성! ✨ ");
+ ledFront.mesh.position.set(0,2.4,.3);pillar.add(ledFront.mesh);
+ const ledBack=makeLedFace("Welcome ✨ ");
+ ledBack.mesh.position.set(0,2.4,-.3);ledBack.mesh.rotation.y=Math.PI;
+ pillar.add(ledBack.mesh);
+ ledDraw=(t)=>{ledFront.draw(t);ledBack.draw(t);};
  obstacle(-6.6,-9.8,.85);})();
 
 /* 창밖 눈 */
