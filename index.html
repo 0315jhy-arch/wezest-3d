@@ -1445,11 +1445,9 @@ let promoRedraw=null;
  RB(3.6,2.7,.22,PAL.woodL,0,2.0,0,g,.08);
  const pc=document.createElement("canvas");pc.width=512;pc.height=368;
  const pctx=pc.getContext("2d");
- promoRedraw=(titles)=>{pctx.fillStyle="#fffaf0";pctx.fillRect(0,0,512,368);
-  pctx.textAlign="center";pctx.fillStyle="#5a4230";
-  pctx.font="900 52px sans-serif";pctx.fillText("📋 프로모션",256,78);
-  pctx.font="700 33px sans-serif";pctx.fillStyle="#8a6a4a";
-  titles.slice(0,4).forEach((t,i)=>pctx.fillText("· "+(t.length>16?t.slice(0,16)+"…":t),256,152+i*54));};
+ promoRedraw=()=>{pctx.fillStyle="#fffaf0";pctx.fillRect(0,0,512,368);
+  ["#f2c4ce","#a8cbe8","#f6e3a1","#93b29a"].forEach((c,i)=>{
+   pctx.fillStyle=c;rr(pctx,56,44+i*80,400,58,14);pctx.fill();});};
  promoRedraw(["이뮤니티 에키네시아 면역 케어","CORE 프로모션","환승에어 필터 패키지","옵티미스트 안심촉촉"]);
  const ptex=new THREE.CanvasTexture(pc);ptex.colorSpace=THREE.SRGBColorSpace;
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.35),
@@ -1457,8 +1455,6 @@ let promoRedraw=null;
  const _pr=promoRedraw;promoRedraw=(t)=>{_pr(t);ptex.needsUpdate=true;};
  scr.position.set(0,2.0,.13);g.add(scr);
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
- const promoHead=signPlane("이달의 암웨이 프로모션을\n확인해보세요",5.6,1.5,"#fff3d6","#8a5a1e",52);
- promoHead.position.set(0,4.75,.1);g.add(promoHead);
  obstacle(-11,-19.8,1.4);zoneTap(g,"promo");})();
 /* 📸 사진첩 게시판 */
 zoneRug("album",12.9,16.2,1.5,0xe8f0e4,.85);
