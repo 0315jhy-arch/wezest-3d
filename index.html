@@ -233,6 +233,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <div id="stampPanel"><h1>10코어</h1><div class="count"><span id="stampCount">0</span><small>/10</small></div><span id="coinBadge">🪙 0</span><button id="stampToggle" type="button" aria-label="도장판 접기/펴기">▲</button><div id="stampGrid"></div></div>
 <div id="timerWrap"><div id="timerChip"></div><div id="timerSub"></div></div>
 <div id="menu">
+<button id="pushBtn" type="button" aria-label="알림 켜기" title="알림 켜기"><span class="push-ic">🔕</span><span class="push-lbl">알림</span></button>
 <button id="moreBtn" type="button">☰ 더보기</button>
 <div id="menuList">
 <button id="stampBtn" type="button">📋 10코어 판</button>
@@ -243,7 +244,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <button id="shopBtn" type="button">🛍️ 옷장</button>
 <button id="talkBtn" type="button">💬 한마디</button>
 <button id="bgmBtn" type="button">🎵 BGM</button>
-<button id="switchBtn" type="button">🔁 아이디 바꾸기</button>
+<button id="switchBtn" type="button">🔄 다른 이름으로 시작</button>
 </div></div>
 <div id="emoteBar"></div>
 <div id="sheetScrim"><div id="sheet">
@@ -268,10 +269,11 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <input id="nameInput" maxlength="10" placeholder="이름을 입력하세요">
 <div class="row" style="margin-top:10px"><button class="gbtn sel" id="genderF" type="button">👩 여자</button><button class="gbtn" id="genderM" type="button">👨 남자</button></div>
 <button id="enterBtn" type="button">입장하기</button>
-<div class="foot">이름과 성별만 적으면 바로 입장해요 · 옷은 안에서 옷장에서 바꿀 수 있어요</div>
+<div class="foot">이름만 적으면 바로 입장해요 · 다음부터는 이 기기에서 자동으로 들어와요</div>
 </div></div>
 <div id="toast"></div>
 <div id="photoFlash"></div>
+<script src="/push-client.js" defer></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from "three";
@@ -2960,6 +2962,16 @@ function cookieGet(k){try{const m=document.cookie.match(new RegExp("(?:^|; )"+k+
 function cookieSet(k,v){try{document.cookie=k+"="+encodeURIComponent(v)+
  "; max-age=31536000; path=/; SameSite=Lax";}catch(e){}}
 function cookieDel(k){try{document.cookie=k+"=; max-age=0; path=/; SameSite=Lax";}catch(e){}}
+/* ===== 기기 토큰 (아이디 없이 자동 로그인) =====
+   처음 한 번 이름(닉네임)으로 입장하면 서버가 이 기기용 토큰을 만들어 준다.
+   그 토큰을 localStorage 와 쿠키(약 1년)에 함께 남겨 두면, 다음부터는 입장
+   화면 없이 그 캐릭터(외형·코인·도장·마지막 위치) 그대로 바로 들어온다. */
+const TOKEN_KEY="wezest3d.token";
+function storedToken(){try{return localStorage.getItem(TOKEN_KEY)||cookieGet("wezest3d_token")||"";}catch(e){return "";}}
+function saveToken(t){if(!t)return;try{localStorage.setItem(TOKEN_KEY,t);}catch(e){}
+ cookieSet("wezest3d_token",t);}
+function forgetToken(){try{localStorage.removeItem(TOKEN_KEY);}catch(e){}
+ cookieDel("wezest3d_token");}
 function rememberId(name,gender){try{localStorage.setItem("wezest3d.name",name);
   localStorage.setItem("wezest3d.gender",gender);}catch(e){}
  cookieSet("wezest3d_name",name);cookieSet("wezest3d_gender",gender);}
@@ -2997,15 +3009,16 @@ function swatches(id,colors,sel,cb){const box=document.getElementById(id);
 let savedName="";
 try{savedName=localStorage.getItem("wezest3d.name")||cookieGet("wezest3d_name")||"";
  if(savedName)document.getElementById("nameInput").value=savedName;}catch(e){}
-document.getElementById("switchBtn").addEventListener("click",()=>{
- forgetId();location.href=location.pathname+"?manual=1";});
+document.getElementById("switchBtn").addEventListener("click",async()=>{
+ try{await api("/api/logout",{token:storedToken()});}catch(e){}
+ forgetId();forgetToken();location.href=location.pathname+"?manual=1";});
 document.getElementById("enterBtn").addEventListener("click",async()=>{playSfx("enter");
  const rawName=document.getElementById("nameInput").value.trim().replace(/\s+/g," ");
  myName=rawName||"게스트";
  if(rawName)rememberId(myName,selGender);
- let restored=false,restoredNote="";
- try{const r=await api("/api/enter",{name:myName,cloth:selCloth,hair:selHair,gender:selGender});
-  if(r&&r.ok){let prof=r.profile,today=r.today;
+ let restored=false,restoredNote="",entryPos=null;
+ try{const r=await api("/api/enter",{name:myName,cloth:selCloth,hair:selHair,gender:selGender,token:storedToken()});
+  if(r&&r.ok){if(r.token)saveToken(r.token);let prof=r.profile,today=r.today;
    const bk=loadBackup(myName);
    const fresh=r.created||((prof.coins||0)===0&&!(today.items||[]).length);
    if(bk&&fresh&&(bk.coins>0||(bk.owned||[]).length>4||
@@ -3015,26 +3028,54 @@ document.getElementById("enterBtn").addEventListener("click",async()=>{playSfx("
       checks:bk.checksByDay||{}});
      if(rr&&rr.ok){prof=rr.profile;today=rr.today;
       restoredNote=" 저장된 기록을 복원했어요 💾";}}catch(e){}}
-   applyProfile(prof);applyToday(today);
+   applyProfile(prof);applyToday(today);entryPos=r.last_pos||null;
    if(r.board){boardData=r.board;updateBoard();}restored=true;}}catch(e){
   const bk=loadBackup(myName);
   if(bk){myCoins=bk.coins||0;myOwned=bk.owned||[];myEquipped=bk.equipped||{};
    const d=new Date(),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
    core.checked={};((bk.checksByDay||{})[day]||[]).forEach(id=>core.checked[id]=true);
    restoredNote=" 기기에 저장된 기록을 불러왔어요 💾";}}
+ enterLounge(entryPos,restoredNote,restored);});
+/* 입장 공통 마무리 — 캐릭터를 (마지막) 자리에 세우고 라운지로 들여보낸다 */
+function enterLounge(sp,note,ok){
+ const num=(v,d)=>{const n=Number(v);return Number.isFinite(n)?n:d;};
+ const sx=Math.max(-46,Math.min(46,num(sp&&sp.x,3)));
+ const sz=Math.max(-29,Math.min(31.5,num(sp&&sp.z,-21)));
+ const sry=num(sp&&sp.ry,-0.146);
  if(me)scene.remove(me.group);
  me=makeCharacter({cloth:selCloth,hair:selHair,name:myName,gender:selGender,dress:selGender!=="m",accessory:myEquipped.accessory||"",hairstyle:myEquipped.hairstyle||"",outfit:myEquipped.outfit||""});
- me.group.position.set(3,0,-21);me.group.rotation.y=-0.146;
- camYaw=2.995;camPitch=.52;camDist=9.5;camTarget.set(3,1.3,-21);startIntro();
+ me.group.position.set(sx,0,sz);me.group.rotation.y=sry;
+ camYaw=2.995;camPitch=.52;camDist=9.5;camTarget.set(sx,1.3,sz);startIntro();
  document.getElementById("startScrim").classList.remove("open");
  joy.style.display="block";document.getElementById("emoteBar").style.display="flex";
  entered=true;renderStamps();updateCoinBadge();
- toast("환영해요, "+myName+"님! 💛"+restoredNote+(restored?"":" (서버 연결 실패, 로컬 모드)"));
- me.say("안녕하세요! 💛",3);startSync();loadWishes();});
+ toast("환영해요, "+myName+"님! 💛"+(note||"")+(ok?"":" (서버 연결 실패, 로컬 모드)"));
+ me.say("안녕하세요! 💛",3);startSync();loadWishes();
+ try{if(window.WezestPush)window.WezestPush.identify(myName);}catch(e){}
+}
+/* 저장된 기기 토큰으로 입장 화면 없이 바로 들어오기 */
+async function autoLogin(){
+ const token=storedToken();
+ if(!token)return false;
+ try{
+  const r=await api("/api/session?token="+encodeURIComponent(token));
+  if(!r||!r.found||!r.profile)return false;
+  myName=r.name||r.profile.name||"";
+  if(!myName||myName==="게스트")return false;
+  if(r.profile.gender){selGender=r.profile.gender==="m"?"m":"f";setGenderUI();}
+  document.getElementById("nameInput").value=myName;
+  rememberId(myName,selGender);
+  saveToken(r.token||token);
+  applyProfile(r.profile);applyToday(r.today);
+  if(r.board){boardData=r.board;updateBoard();}
+  enterLounge(r.last_pos,"",true);
+  return true;
+ }catch(e){return false;}
+}
 const _params=new URLSearchParams(location.search);
 if(_params.get("preview")==="1")document.getElementById("enterBtn").click();
-else if(savedName&&_params.get("manual")!=="1")
- setTimeout(()=>document.getElementById("enterBtn").click(),450);
+else if(_params.get("manual")!=="1")
+ autoLogin().then(ok=>{if(!ok&&savedName)setTimeout(()=>document.getElementById("enterBtn").click(),450);});
 renderStamps();
 /* ===== 서버 연동 기능 (기존 10코어 라운지 접목) ===== */
 let myCoins=0,myOwned=[],myEquipped={},myBubble="",myBubbleTs=0,myEmote="",myEmoteTs=0;

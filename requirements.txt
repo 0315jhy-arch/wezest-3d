@@ -1,3 +1,5 @@
 flask
 gunicorn
 psycopg[binary]
+# 🔔 웹푸시 알림 — VAPID 서명과 알림 암호화에 쓴다 (cryptography·py-vapid 가 같이 설치된다).
+pywebpush>=1.14,<3

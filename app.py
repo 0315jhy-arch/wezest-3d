@@ -14,13 +14,18 @@ import json
 import math
 import os
 import re
+import secrets
 import urllib.request
 import sqlite3
 import time
+import traceback
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from flask import Flask, jsonify, request, send_from_directory
+
+import push_service
+import w3d_schema
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
@@ -262,6 +267,30 @@ _SCHEMA = [
         PRIMARY KEY(month, from_name, to_name))""",
 ]
 
+# 🔔 이 앱만 쓰는 표 — wezest-10core 와 같은 Neon DB 를 쓸 수 있어서 public 에는
+# 만들지 않는다.  w3d_schema.name() 이 정한 자리(wezest3d 스키마, 또는 사정이
+# 있으면 w3d_ 접두 이름)에 만든다.
+_APP_TABLES = [
+    ("push_subscriptions",
+     "CREATE TABLE IF NOT EXISTS {t}("
+     " name TEXT NOT NULL, endpoint TEXT PRIMARY KEY,"
+     " p256dh TEXT NOT NULL DEFAULT '', auth TEXT NOT NULL DEFAULT '',"
+     " ua TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,"
+     " seen_at TEXT NOT NULL DEFAULT '')",
+     "name"),
+    ("push_settings",
+     "CREATE TABLE IF NOT EXISTS {t}("
+     " key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')",
+     None),
+    # 🔑 기기 토큰 — 아이디 없이 "한 번 입장하면 계속 그 캐릭터"로 들어오게 하는 열쇠.
+    ("device_tokens",
+     "CREATE TABLE IF NOT EXISTS {t}("
+     " token TEXT PRIMARY KEY, name TEXT NOT NULL,"
+     " created_at TEXT NOT NULL, seen_at TEXT NOT NULL DEFAULT '',"
+     " ua TEXT NOT NULL DEFAULT '')",
+     "name"),
+]
+
 
 class Conn:
     """sqlite3 / psycopg 연결을 같은 인터페이스로 감싼다."""
@@ -426,6 +455,15 @@ def _init_schema(conn):
               else "INTEGER PRIMARY KEY AUTOINCREMENT")
     for ddl in _SCHEMA:
         conn.execute(ddl.replace("{ID}", id_ddl))
+    # 🔔 이 앱만 쓰는 표(푸시 구독·기기 토큰)는 전용 자리에 만든다
+    for table, create, index_col in _APP_TABLES:
+        full = w3d_schema.name(conn, table)
+        conn.execute(create.format(t=full))
+        if index_col:
+            schema = full.split(".")[0] + "." if "." in full else ""
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS %sidx_%s_%s ON %s(%s)"
+                % (schema, table, index_col, full, index_col))
     # 기존 DB 마이그레이션: 없는 칸 채우기
     for table, columns in _COLUMN_MIGRATIONS.items():
         if conn.kind == "postgres":
@@ -847,11 +885,109 @@ def pwa_icons():
     )
 
 
+@app.route("/sw.js")
+def push_service_worker():
+    """웹푸시 서비스 워커 — 늘 새 파일을 받도록 캐시하지 않는다."""
+    resp = send_from_directory(BASE, "sw.js")
+    resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    resp.headers["Service-Worker-Allowed"] = "/"
+    return resp
+
+
+@app.route("/push-client.js")
+def push_client_script():
+    resp = send_from_directory(BASE, "push-client.js")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 @app.route("/api/health")
 def health():
     return jsonify({"ok": True, "app": "wezest-3d", "db": DB_KIND,
                     "db_error": _DB_ERROR,
                     "last_error": globals().get("_LAST_ERROR", "")})
+
+
+# ------------------------------------------------------- 🔑 기기 토큰(아이디 없이 자동 로그인)
+# 이 앱은 비밀번호가 없다.  처음 한 번 이름(닉네임)만 적으면 서버가 이 기기용
+# 토큰을 만들어 주고, 브라우저는 그것을 localStorage + 쿠키(약 1년)에 보관한다.
+# 다음부터는 그 토큰만 보내면 같은 캐릭터(외형·코인·도장·위치)로 바로 입장한다.
+TOKEN_COOKIE = "wezest3d_token"
+TOKEN_TTL = 400 * 24 * 3600        # 400일 (크롬이 허용하는 최대치) — 사실상 영구
+
+
+def token_from_request(data=None):
+    """요청에서 기기 토큰을 찾는다 (본문 → 주소 파라미터 → 쿠키 순)."""
+    token = ""
+    if isinstance(data, dict):
+        token = data.get("token") or ""
+    if not token:
+        token = request.args.get("token") or ""
+    if not token:
+        token = request.cookies.get(TOKEN_COOKIE) or ""
+    return token.strip()[:200] if isinstance(token, str) else ""
+
+
+def _ua():
+    return (request.headers.get("User-Agent") or "")[:200]
+
+
+def tokens_table(conn):
+    """기기 토큰 표 이름 — 다른 앱과 같은 DB를 써도 부딪히지 않는 자리에 만든다."""
+    return w3d_schema.name(conn, "device_tokens")
+
+
+def issue_token(conn, name, token=""):
+    """이 기기의 토큰을 그대로 쓰거나(있으면) 새로 만든다. 토큰 문자열을 돌려준다."""
+    now = ts_str()
+    tbl = tokens_table(conn)
+    if token:
+        row = conn.one("SELECT name FROM " + tbl + " WHERE token=?", (token,))
+        if row:
+            if row["name"] != name:      # 같은 기기에서 다른 이름으로 다시 들어온 경우
+                conn.execute("UPDATE " + tbl + " SET name=?, seen_at=? WHERE token=?",
+                             (name, now, token))
+            else:
+                conn.execute("UPDATE " + tbl + " SET seen_at=? WHERE token=?", (now, token))
+            conn.commit()
+            return token
+    token = secrets.token_urlsafe(32)
+    conn.execute(
+        "INSERT INTO " + tbl + "(token, name, created_at, seen_at, ua)"
+        " VALUES(?,?,?,?,?)", (token, name, now, now, _ua()))
+    conn.commit()
+    return token
+
+
+def set_token_cookie(resp, token):
+    """브라우저에 토큰을 오래 남긴다 (자바스크립트도 읽을 수 있게 HttpOnly 는 꺼 둔다)."""
+    secure = request.is_secure or (
+        (request.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip() == "https")
+    resp.set_cookie(TOKEN_COOKIE, token, max_age=TOKEN_TTL, path="/",
+                    samesite="Lax", httponly=False, secure=bool(secure))
+    return resp
+
+
+def last_position(conn, name):
+    """이 캐릭터가 마지막으로 있던 자리 (다시 들어오면 그 자리에 서게)."""
+    row = conn.one("SELECT x, z, ry FROM presence WHERE name=?", (name,))
+    if not row:
+        return None
+    return {"x": float(row["x"]), "z": float(row["z"]), "ry": float(row["ry"])}
+
+
+def login_payload(conn, name):
+    """입장/자동 로그인 응답의 공통 부분."""
+    row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
+    if not row:
+        return None
+    items = today_items(conn, name)
+    return {
+        "profile": profile_dict(row),
+        "today": {"day": today_str(), "items": items, "n": len(items)},
+        "board": build_board(conn),
+        "last_pos": last_position(conn, name),
+    }
 
 
 @app.route("/api/enter", methods=["POST"])
@@ -863,18 +999,62 @@ def api_enter():
     cloth = clean_color(data.get("cloth"), DEFAULT_CLOTH)
     hair = clean_color(data.get("hair"), DEFAULT_HAIR)
     gender = data.get("gender") if data.get("gender") in ("f", "m") else "f"
+    token_in = token_from_request(data)
     with db() as conn:
         row, created = ensure_profile(conn, name, cloth, hair, gender)
+        token = issue_token(conn, name, token_in)
         items = today_items(conn, name)
         result = {
             "ok": True,
             "created": bool(created),
             "db": DB_KIND,
+            "token": token,
             "profile": profile_dict(row),
             "today": {"day": today_str(), "items": items, "n": len(items)},
             "board": build_board(conn),
+            "last_pos": last_position(conn, name),
         }
-    return jsonify(result)
+    return set_token_cookie(jsonify(result), token)
+
+
+@app.route("/api/session", methods=["GET", "POST"])
+def api_session():
+    """기기 토큰으로 자동 로그인.  토큰이 없거나 모르는 토큰이면 found=false.
+
+    found=true 면 이 기기는 예전에 입장했던 기기라, 입장 화면 없이 그 캐릭터로
+    바로 들어간다 (외형·코인·도장·마지막 위치까지 그대로).
+    """
+    token = token_from_request(body() if request.method == "POST" else None)
+    if not token:
+        return jsonify(ok=True, found=False)
+    with db() as conn:
+        tbl = tokens_table(conn)
+        row = conn.one("SELECT name FROM " + tbl + " WHERE token=?", (token,))
+        if not row:
+            return jsonify(ok=True, found=False)
+        name = row["name"]
+        payload = login_payload(conn, name)
+        if not payload:                  # 프로필이 사라졌으면 토큰도 정리한다
+            conn.execute("DELETE FROM " + tbl + " WHERE token=?", (token,))
+            return jsonify(ok=True, found=False)
+        conn.execute("UPDATE " + tbl + " SET seen_at=? WHERE token=?",
+                     (ts_str(), token))
+        result = {"ok": True, "found": True, "token": token, "name": name}
+        result.update(payload)
+    return set_token_cookie(jsonify(result), token)
+
+
+@app.route("/api/logout", methods=["POST"])
+def api_logout():
+    """이 기기에서만 로그아웃 — 토큰을 지워 다음 입장은 새 캐릭터로 시작한다."""
+    token = token_from_request(body())
+    with db() as conn:
+        if token:
+            conn.execute("DELETE FROM " + tokens_table(conn) + " WHERE token=?",
+                         (token,))
+    resp = jsonify({"ok": True})
+    resp.delete_cookie(TOKEN_COOKIE, path="/")
+    return resp
 
 
 @app.route("/api/restore", methods=["POST"])
@@ -983,8 +1163,12 @@ def api_presence():
     bubble = clean_text(data.get("bubble"), 100) or ""
     emote = clean_text(data.get("emote"), 20) or ""
     now_epoch = time.time()
+    prev_updated = 0.0
     with db() as conn:
         ensure_profile(conn, name)
+        # 🔔 이번 신호를 넣기 전의 마지막 신호 시각 — 이 간격으로 '새로 들어옴'을 판단한다
+        prev = conn.one("SELECT updated FROM presence WHERE name=?", (name,))
+        prev_updated = float(prev["updated"]) if prev else 0.0
         conn.execute(
             "INSERT INTO presence(name, x, z, ry, sitting, bike, bubble,"
             " emote, updated) VALUES(?,?,?,?,?,?,?,?,?)"
@@ -1024,6 +1208,12 @@ def api_presence():
             (name, now_epoch - 15))
         cheers = [{"id": int(r["id"]), "from": r["from_name"]}
                   for r in cheer_rows]
+    # 🔔 다른 참가자가 라운지에 새로 들어온 순간이면 (본인을 뺀) 다른 기기로 알림.
+    #    하트비트(2.5초)마다는 notify_entry 안에서 걸러진다.
+    try:
+        push_service.notify_entry(name, prev_updated, now_epoch)
+    except Exception:
+        traceback.print_exc()
     return jsonify({"ok": True, "others": others, "cheers": cheers})
 
 
@@ -2126,6 +2316,13 @@ def api_cheer():
             cheering = True
         scores = _award_scores(conn, month)
     return jsonify({"ok": True, "cheering": cheering, "scores": scores})
+
+
+# ---------------------------------------------------------------- 웹푸시 알림
+# push_service.py 에 /api/push/* 라우트를 붙이고, 이 앱의 db()·이름 정리·
+# 서울 시간 함수를 넘겨 준다. (테이블은 위 _SCHEMA 에서 wezest3d 스키마에 만든다)
+push_service.install(db, clean_name, now_seoul)
+push_service.register(app)
 
 
 # ---------------------------------------------------------------- 오류 처리
