@@ -31,7 +31,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-12.1"
+APP_REV = "2026-12-12.2"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -2613,7 +2613,7 @@ def _ask_live_search(term):
         if hit:
             items = hit
     data = {"term": key, "items": items,
-            "checked": time.strftime("%Y-%m-%d %H:%M")} if items else None
+            "checked": datetime.now(SEOUL).strftime("%m/%d %H:%M")} if items else None
     with _ASK_LIVE_LOCK:
         _ASK_LIVE_CACHE[key] = (now, data)
         if len(_ASK_LIVE_CACHE) > 200:
