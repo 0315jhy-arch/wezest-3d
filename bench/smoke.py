@@ -69,6 +69,31 @@ if other:
            and other[0]["gender"] == "m", other[0])
     expect("others B pos", abs(other[0]["x"] - 4.0) < 0.01, other[0])
 
+# 🟢 접속자 수 (본인 포함) — 들어오면 늘고 나가면 준다
+expect("online counts both", d.get("online") == 2, d.get("online"))
+expect("online names", sorted(n["name"] for n in d.get("names", [])) ==
+       sorted([NAME, N2]), d.get("names"))
+
+# 자전거 안장 높이(y)와 탑승 상태가 다른 사람에게 그대로 전달되는지
+r, d, _ = call("POST", "/api/presence", sess2,
+               json={"name": N2, "x": 4.0, "z": -1.0, "y": 1.96, "ry": 1.0,
+                     "sitting": True, "bike": True})
+r, d, _ = call("POST", "/api/presence", json={"name": NAME, "x": 1.5, "z": 2.5,
+                                              "ry": 0.3})
+other = [o for o in d.get("others", []) if o["name"] == N2]
+if other:
+    expect("others B height", abs(other[0]["y"] - 1.96) < 0.01, other[0])
+    expect("others B bike", other[0]["bike"] is True and other[0]["sitting"] is True,
+           other[0])
+
+# 앱을 닫으면(leave) 바로 빠진다
+call("POST", "/api/presence", sess2,
+     json={"name": N2, "leave": True, "x": 4.0, "z": -1.0, "ry": 1.0})
+r, d, _ = call("POST", "/api/presence", json={"name": NAME, "x": 1.5, "z": 2.5,
+                                              "ry": 0.3})
+expect("left removed", not any(o["name"] == N2 for o in d.get("others", [])), d)
+expect("online after leave", d.get("online") == 1, d.get("online"))
+
 r, d, _ = call("POST", "/api/cheer_msg", sess2, json={"name": N2, "to": NAME})
 expect("cheer sent", d.get("ok") is True)
 r, d, _ = call("POST", "/api/presence", json={"name": NAME, "x": 1.5, "z": 2.5,

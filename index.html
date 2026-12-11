@@ -29,6 +29,31 @@
    session:get("/api/session?token="+encodeURIComponent(t)),board:get("/api/board")};
  }catch(e){}
 })();
+/* 📱 '입장하기' 첫 탭이 사라지지 않게.
+   아래 3D 모듈은 장면을 다 만든 뒤에야 입장 버튼에 손을 붙인다(폰에서 2~5초).
+   그 사이에 누른 탭은 그대로 버려져서, 다시 눌러야 들어가졌다 — 안드로이드에서
+   "한 번에 접속이 안 된다"의 큰 몫이었다.  여기서 먼저 받아 두고, 준비가 끝나면
+   모듈이 이어서 입장한다. 키보드도 이때 내려서 화면이 밀리지 않게 한다. */
+window.__w3dEnterReady=false;
+window.__w3dPendingEnter=false;
+(function(){
+ function noteTap(e){
+  var b=e.target&&e.target.closest&&e.target.closest("#enterBtn");
+  if(!b)return;
+  try{var i=document.getElementById("nameInput");if(i)i.blur();}catch(err){}
+  if(window.__w3dEnterReady)return;      /* 준비된 뒤의 탭은 모듈이 처리한다 */
+  window.__w3dPendingEnter=true;
+  var el=document.getElementById("toast");
+  if(el&&!window.__w3dEntry){            /* 이미 들어가는 중이면 건드리지 않는다 */
+   el.textContent="잠시만요, 라운지를 준비하고 있어요…";
+   el.classList.add("show");
+   clearTimeout(window.__w3dNudgeT);
+   window.__w3dNudgeT=setTimeout(function(){el.classList.remove("show");},2600);
+  }
+ }
+ document.addEventListener("pointerdown",noteTap,true);
+ document.addEventListener("click",noteTap,true);
+})();
 </script>
 <meta name="theme-color" content="#2b1e14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -94,8 +119,17 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 #startCard .blocks{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
 #startCard .blocks span{width:34px;height:10px;border-radius:5px}
 #startCard h2{font-size:30px;line-height:1.15;letter-spacing:.01em}
-#enterBtn{width:100%;margin-top:14px;padding:16px 0;border:none;border-radius:16px;background:linear-gradient(180deg,#f59a4c,#e87f2e);color:#fff;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(232,127,46,.35)}
+#enterBtn{width:100%;margin-top:14px;padding:16px 0;min-height:54px;border:none;border-radius:16px;background:linear-gradient(180deg,#f59a4c,#e87f2e);color:#fff;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(232,127,46,.35);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #enterBtn:active{transform:scale(.98)}
+#enterBtn[disabled]{opacity:.72;cursor:default;transform:none}
+/* 🟢 몇 명 접속 중 — 늘 보이는 HUD 안에. 누르면 이름 목록 */
+#onlineBadge{display:none;align-items:center;gap:6px;padding:8px 12px;border:1px solid rgba(120,160,110,.45);border-radius:999px;background:#f3f9ef;color:#33502c;font-family:inherit;font-size:13px;font-weight:900;line-height:1;white-space:nowrap;cursor:pointer;touch-action:manipulation;flex:none}
+#onlineBadge.show{display:inline-flex}
+#onlineBadge .od{width:8px;height:8px;border-radius:50%;background:#4fae5a;box-shadow:0 0 0 3px rgba(79,174,90,.18);flex:none}
+#onlineBadge:active{transform:scale(.97)}
+.online-row{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #f2e7d2;font-size:14.5px;font-weight:700;color:#4a3423}
+.online-row:last-child{border-bottom:0}
+.online-row .me{color:#a98a68;font-weight:800;font-size:12px;margin-left:auto}
 #startCard .foot{margin-top:12px;font-size:11.5px;color:#b09a7c}#startCard .sub{font-size:12px;font-weight:800;letter-spacing:.28em;color:#a98a68;margin-bottom:4px}
 #coinBadge{display:inline-block;margin-left:6px;background:#fff3d6;color:#a86a10;font-size:11.5px;font-weight:900;padding:2px 9px;border-radius:999px}
 #emoteBar{position:fixed;right:12px;bottom:calc(138px + env(safe-area-inset-bottom));z-index:22;display:none;gap:5px;pointer-events:none}
@@ -284,6 +318,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <div id="joy"><div id="joyKnob"></div></div>
 <div id="hud"><div id="hudTop"><div id="hudLeft"><div id="hudTitle">WEZEST 10 CORE LOUNGE</div>
 <div id="hudZone"><span class="dot"></span>중앙 광장</div></div>
+<button id="onlineBadge" type="button" aria-label="지금 접속 중인 사람 보기"><span class="od"></span><span id="onlineText">접속 확인 중…</span></button>
 <button id="seatBtn" type="button" style="display:none">일어나기</button></div>
 <div id="timerBarWrap"><div id="timerBar"></div></div>
 <div id="hudActions"></div></div>
@@ -2905,7 +2940,12 @@ function collide(p){
  for(const o of obstacles){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz);
   if(d<o.r&&d>.001){p.x=o.x+dx/d*o.r;p.z=o.z+dz/d*o.r;}}}
 function standUp(silent){if(!currentSeat)return;currentSeat=null;
- if(me){me.sitting=false;me.bike=false;}
+ if(me){me.sitting=false;me.bike=false;
+  /* 안장 높이에 그대로 남아 하늘을 나는 것처럼 보이던 버그 — 내리면 바로 바닥으로.
+     (자전거 안장은 y≈1.96 이라 안 내리면 캐릭터가 계속 떠 있었다.) */
+  me.group.position.y=0;
+  me.legL.rotation.x=me.legR.rotation.x=0;
+  me.body.rotation.x=0;me.body.position.y=0;}
  document.getElementById("seatBtn").style.display="none";
  document.getElementById("timerWrap").style.display="none";
  document.getElementById("timerBarWrap").style.display="none";
@@ -3126,20 +3166,51 @@ try{savedName=localStorage.getItem("wezest3d.name")||cookieGet("wezest3d_name")|
 document.getElementById("switchBtn").addEventListener("click",async()=>{
  try{await api("/api/logout",{token:storedToken()});}catch(e){}
  forgetId();forgetToken();location.href=location.pathname+"?manual=1";});
-document.getElementById("enterBtn").addEventListener("click",async()=>{playSfx("enter");
+/* 한 번 누르면 반드시 들어가게: 시간 제한 + 자동 재시도 + '입장 중…' 표시.
+   예전에는 응답을 끝없이 기다렸고(잠긴 것처럼 보였다), 실패해도 아무 안내가 없었다.
+   렌더가 잠들어 있으면 첫 응답이 30초 넘게 걸릴 수 있어 첫 시도는 넉넉히 기다린다. */
+async function apiTimeout(path,body,ms){
+ const ctl=typeof AbortController!=="undefined"?new AbortController():null;
+ const timer=setTimeout(()=>{try{if(ctl)ctl.abort();}catch(e){}},ms);
+ try{
+  const opt=body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
+  opt.cache="no-store";if(ctl)opt.signal=ctl.signal;
+  const res=await fetch(path,opt);const data=await res.json().catch(()=>null);
+  if(!res.ok||!data||data.ok===false)throw new Error((data&&data.error)||("요청 실패 "+res.status));
+  return data;
+ }finally{clearTimeout(timer);}
+}
+async function apiRetry(path,body,tries,timeout,onWait){
+ let last=null;
+ for(let i=0;i<tries;i++){
+  try{return await apiTimeout(path,body,i?timeout:Math.max(timeout,45000));}
+  catch(e){last=e;if(i<tries-1&&onWait)onWait(i+1,e);}
+ }
+ throw last||new Error("연결 실패");
+}
+let entering=false;
+async function tryEnter(){
+ if(entered||entering)return;
+ entering=true;window.__w3dEntry=true;
+ const btn=document.getElementById("enterBtn");
+ btn.disabled=true;btn.textContent="입장 중…";
+ playSfx("enter");
  const rawName=document.getElementById("nameInput").value.trim().replace(/\s+/g," ");
  myName=rawName||"게스트";
  if(rawName)rememberId(myName,selGender);
  let restored=false,restoredNote="",entryPos=null;
- try{const r=await api("/api/enter",{name:myName,cloth:selCloth,hair:selHair,gender:selGender,token:storedToken()});
+ try{const r=await apiRetry("/api/enter",{name:myName,cloth:selCloth,hair:selHair,
+   gender:selGender,token:storedToken()},3,15000,(n)=>{
+   btn.textContent="다시 연결 중… ("+n+")";
+   toast("서버를 깨우는 중이에요. 조금만 기다려 주세요…");});
   if(r&&r.ok){if(r.token)saveToken(r.token);let prof=r.profile,today=r.today;
    const bk=loadBackup(myName);
    const fresh=r.created||((prof.coins||0)===0&&!(today.items||[]).length);
    if(bk&&fresh&&(bk.coins>0||(bk.owned||[]).length>4||
        Object.keys(bk.checksByDay||{}).length)){
-    try{const rr=await api("/api/restore",{name:myName,gender:selGender,
+    try{const rr=await apiRetry("/api/restore",{name:myName,gender:selGender,
       coins:bk.coins||0,owned:bk.owned||[],equipped:bk.equipped||{},
-      checks:bk.checksByDay||{}});
+      checks:bk.checksByDay||{}},2,12000);
      if(rr&&rr.ok){prof=rr.profile;today=rr.today;
       restoredNote=" 저장된 기록을 복원했어요 💾";}}catch(e){}}
    applyProfile(prof);applyToday(today);entryPos=r.last_pos||null;
@@ -3148,8 +3219,29 @@ document.getElementById("enterBtn").addEventListener("click",async()=>{playSfx("
   if(bk){myCoins=bk.coins||0;myOwned=bk.owned||[];myEquipped=bk.equipped||{};
    const d=new Date(),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
    core.checked={};((bk.checksByDay||{})[day]||[]).forEach(id=>core.checked[id]=true);
-   restoredNote=" 기기에 저장된 기록을 불러왔어요 💾";}}
- enterLounge(entryPos,restoredNote,restored);});
+   restoredNote=" 기기에 저장된 기록을 불러왔어요 💾";}
+  else toast("서버에 연결하지 못했어요. 전화·와이파이를 확인하고 다시 눌러 주세요");
+ }finally{window.__w3dEntry=false;}
+ enterLounge(entryPos,restoredNote,restored);
+}
+/* 버튼은 pointerup 과 click 둘 다 받는다. 안드로이드에서는 키보드가 내려가며 화면이
+   밀리면 그 탭의 click 이 아예 오지 않아, 첫 탭이 사라지는 일이 있었다. */
+(function(){
+ const btn=document.getElementById("enterBtn");
+ let lastTap=0;
+ const onTap=(e)=>{
+  if(e.type==="pointerup"||e.type==="touchend")lastTap=Date.now();
+  else if(Date.now()-lastTap<900)return;      /* 같은 탭이 만든 click 은 건너뛴다 */
+  tryEnter();};
+ btn.addEventListener("pointerup",onTap);
+ btn.addEventListener("touchend",onTap);
+ btn.addEventListener("click",onTap);
+ document.getElementById("nameInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();tryEnter();}});
+ /* 3D 준비 전에 눌렀던 탭이 있으면 이제 이어서 입장한다 */
+ window.__w3dEnterReady=true;
+ if(window.__w3dPendingEnter){window.__w3dPendingEnter=false;tryEnter();}
+})();
 /* 입장 공통 마무리 — 캐릭터를 (마지막) 자리에 세우고 라운지로 들여보낸다 */
 function enterLounge(sp,note,ok){
  const num=(v,d)=>{const n=Number(v);return Number.isFinite(n)?n:d;};
@@ -3246,14 +3338,21 @@ function openCheerSheet(act){
  openSheet("💛 "+act.name+"님",
   '<p class="sheet-note">'+act.name+'님에게 응원을 보내보세요. 상대 화면에 응원 메시지가 떠요!</p>'+
   '<div class="row"><button class="btn primary" id="cheerSendBtn" type="button" style="flex:1">💛 응원하기</button></div>');
- document.getElementById("cheerSendBtn").addEventListener("click",async()=>{
-  closeSheet();playSfx("stamp");
-  if(act.npc){const n=npcs.find(x=>x.name===act.name);
-   if(n){n.ch.say("응원 고마워요! 💛",3.5);n.ch.playEmote("💛");}
-   toast("💛 "+act.name+"님에게 응원을 보냈어요!");return;}
-  try{await api("/api/cheer_msg",{name:myName,to:act.name});
-   toast("💛 "+act.name+"님에게 응원을 보냈어요!");
-  }catch(e){toast("응원을 보내지 못했어요. 다시 시도해주세요");}});}
+ document.getElementById("cheerSendBtn").addEventListener("click",()=>{
+  closeSheet();sendCheer(act);});}
+/* 응원은 내 화면에서 먼저 바로 반응하고(기다리지 않음), 서버에는 뒤이어 보낸다.
+   서버는 받은 즉시 메모리에 쌓아 두어 상대의 다음 신호(0.2~0.6초)에 도착한다. */
+function sendCheer(act){
+ if(!act)return false;
+ playSfx("stamp");
+ if(act.npc){const n=npcs.find(x=>x.name===act.name);
+  if(n){n.ch.say("응원 고마워요! 💛",3.5);n.ch.playEmote("💛");}
+  toast("💛 "+act.name+"님에게 응원을 보냈어요!");return true;}
+ toast("💛 "+act.name+"님에게 응원을 보냈어요!");
+ if(me){me.playEmote("💛");me.say("응원 보내요! 💛",2.5);}
+ api("/api/cheer_msg",{name:myName,to:act.name})
+  .catch(()=>toast("응원을 보내지 못했어요. 다시 시도해주세요"));
+ return true;}
 async function api(path,body){
  const opt=body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
  const res=await fetch(path,opt);const data=await res.json().catch(()=>null);
@@ -3386,18 +3485,47 @@ async function fetchBoard(){if(boardBusy)return;boardBusy=true;
 /* 앞 요청이 끝나기 전에 다음 요청을 보내지 않는다 — 서버가 느릴 때
    요청이 겹겹이 쌓여 더 느려지던 문제를 막는다. */
 let presenceBusy=false,boardBusy=false;
-async function sendPresence(){if(!entered||!me||presenceBusy||document.hidden)return;
+/* 🟢 접속자 수 — 서버가 presence 응답에 실어 보내는 지금 접속 중인 사람.
+   누가 들어오고 나가면 다음 신호(0.2~0.6초)에 바로 숫자가 바뀌고, 누르면 이름 목록. */
+let onlineCount=0,onlineNames=[];
+function setOnline(n,names){
+ if(Array.isArray(names))onlineNames=names;
+ onlineCount=Math.max(1,Math.round(n||onlineNames.length||1));
+ const t=document.getElementById("onlineText");
+ if(t)t.textContent=onlineCount+"명 접속 중";
+ document.getElementById("onlineBadge").classList.add("show");
+}
+function showOnlineSheet(){
+ const rows=onlineNames.length?onlineNames.map(p=>{
+  const ic=p.bike?"🚴":p.sitting?"🪑":"🧍";
+  return '<div class="online-row"><span>'+ic+' '+esc(p.name)+'</span>'+
+   (p.name===myName?'<span class="me">나</span>':'')+'</div>';}).join("")
+  :'<p class="sheet-note">지금은 나 혼자예요.</p>';
+ openSheet("🟢 지금 "+onlineCount+"명 접속 중",
+  '<p class="sheet-note">같이 라운지에 있는 사람이에요. 캐릭터를 누르면 응원도 보낼 수 있어요.</p>'+rows);
+}
+document.getElementById("onlineBadge").addEventListener("click",()=>{if(entered)showOnlineSheet();});
+/* 내가 움직였는지 — 움직이는 동안에는 신호를 0.2초 간격으로 보낸다 */
+let lastPresSent={x:1e9,z:1e9,y:0,ry:0},lastPresAt=0;
+function angGap(a,b){let d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d<0?-d:d;}
+function presMoved(){if(!me)return false;const p=me.group.position;
+ return Math.hypot(p.x-lastPresSent.x,p.z-lastPresSent.z)>.02||
+  Math.abs(p.y-lastPresSent.y)>.01||angGap(me.group.rotation.y,lastPresSent.ry)>.02;}
+async function sendPresence(){if(!entered||!me||presenceBusy||document.hidden)return false;
  presenceBusy=true;
- try{const p=me.group.position;
-  const r=await api("/api/presence",{name:myName,x:p.x,z:p.z,ry:me.group.rotation.y,
+ const p=me.group.position;
+ lastPresSent={x:p.x,z:p.z,y:p.y,ry:me.group.rotation.y};lastPresAt=Date.now();
+ try{const r=await api("/api/presence",{name:myName,x:p.x,z:p.z,y:p.y,ry:me.group.rotation.y,
    sitting:!!currentSeat,bike:!!(currentSeat&&currentSeat.bike),
    bubble:Date.now()-myBubbleTs<7000?myBubble:"",
    emote:Date.now()-myEmoteTs<5000?myEmote:""});
   syncRemotes(r.others||[]);
+  setOnline(r.online,r.names);
   (r.cheers||[]).forEach(c=>{if(seenCheers.has(c.id))return;seenCheers.add(c.id);
    toast("💛 "+c.from+"님의 응원을 받았습니다!");playSfx("stamp");
    if(me)me.say("응원 고마워요! 💛",3);});
- }catch(e){}finally{presenceBusy=false;}}
+  return true;
+ }catch(e){return false;}finally{presenceBusy=false;}}
 function syncRemotes(others){const seen=new Set();
  for(const o of others){seen.add(o.name);
   const eq=o.equipped||{};
@@ -3406,11 +3534,13 @@ function syncRemotes(others){const seen=new Set();
   if(!rp||rp.key!==key){if(rp){scene.remove(rp.ch.group);unmark(rp.meshes);}
    const ch=makeCharacter({cloth:o.cloth,hair:o.hair,name:o.name,gender:o.gender||"f",dress:o.gender!=="m",
     accessory:eq.accessory||"",hairstyle:eq.hairstyle||"",outfit:eq.outfit||""});
-   ch.group.position.set(o.x,0,o.z);
+   /* y: 자리에 앉은 사람의 높이. 예전에는 늘 0 이라 자전거에 탄 사람이
+      땅에 박힌 것처럼 보였다. */
+   ch.group.position.set(o.x,Number(o.y)||0,o.z);
    const meshes=mark(ch.group,{type:"cheer",name:o.name});
-   rp={ch,key,meshes,name:o.name,tx:o.x,tz:o.z,try_:o.ry,lastBubble:"",lastEmote:""};
+   rp={ch,key,meshes,name:o.name,tx:o.x,tz:o.z,ty:Number(o.y)||0,try_:o.ry,lastBubble:"",lastEmote:""};
    remotePlayers.set(o.name,rp);}
-  rp.tx=o.x;rp.tz=o.z;rp.try_=o.ry;
+  rp.tx=o.x;rp.tz=o.z;rp.ty=Number(o.y)||0;rp.try_=o.ry;
   rp.ch.sitting=!!o.sitting;rp.ch.bike=!!o.bike;
   if(o.emote&&o.emote!==rp.lastEmote){rp.ch.playEmote(o.emote);rp.lastEmote=o.emote;}
   if(!o.emote)rp.lastEmote="";
@@ -3418,23 +3548,44 @@ function syncRemotes(others){const seen=new Set();
   if(!o.bubble)rp.lastBubble="";}
  for(const [name,rp] of remotePlayers)if(!seen.has(name)){
   scene.remove(rp.ch.group);unmark(rp.meshes);remotePlayers.delete(name);}}
+/* 다른 사람 위치 보간 — 0.2초 신호에 맞춰 목표 지점으로 민첩하게 따라붙는다
+   (예전 0.25 는 3초 신호 기준이라, 신호가 빠라져도 아바타가 느리게 미끄러졌다). */
 setInterval(()=>{for(const rp of remotePlayers.values()){
  const p=rp.ch.group.position,dx=rp.tx-p.x,dz=rp.tz-p.z,d=Math.hypot(dx,dz);
- if(d>.05){p.x+=dx*.25;p.z+=dz*.25;}
+ if(d>.03){p.x+=dx*.45;p.z+=dz*.45;}else{p.x=rp.tx;p.z=rp.tz;}
+ const dy=(rp.ty||0)-p.y;                  /* 앉기·자전거 높이도 같이 따라간다 */
+ if(Math.abs(dy)>.004)p.y+=dy*.45;else p.y=rp.ty||0;
  let dr=rp.try_-rp.ch.group.rotation.y;
  while(dr>Math.PI)dr-=Math.PI*2;while(dr<-Math.PI)dr+=Math.PI*2;
- rp.ch.group.rotation.y+=dr*.25;
- rp.ch.update(.08,d>.12,.8);}},80);
-let syncStarted=false;
+ rp.ch.group.rotation.y+=dr*.45;
+ rp.ch.update(.06,d>.06,.9);}},55);
+let syncStarted=false,presTimer=null;
+const PRES_SLOW=500,PRES_FAST=130;   /* 가만히 있을 때 0.5초 · 움직이면 바로(0.13초) */
 function startSync(){if(syncStarted)return;syncStarted=true;
- sendPresence();
  if(!boardAt)fetchBoard();      /* 세션과 함께 이미 받아 둔 전광판이 있으면 또 받지 않는다 */
- setInterval(()=>{if(!document.hidden)sendPresence();},3000);
+ /* ⚡ 응답이 끝난 뒤에 다음 타이머를 잡는다 — 서버가 느리거나 회선이 나빠도
+    요청이 겹겹이 쌓이지 않고, 신호가 밀리면 저절로 간격이 늘어난다. */
+ const tick=async()=>{
+  if(document.hidden){presTimer=setTimeout(tick,PRES_SLOW);return;}
+  await sendPresence();
+  presTimer=setTimeout(tick,PRES_SLOW);};
+ tick();
+ /* 움직임은 따로 자주 살핀다 — 가만히 있을 때의 0.5초 신호만 기다리면
+    내가 움직인 것이 상대 화면에 0.5초 늦게 뜨고, 내 화면도 그만큼 늦게 받는다. */
+ setInterval(()=>{if(document.hidden||presenceBusy)return;
+  if(Date.now()-lastPresAt<PRES_FAST)return;
+  if(presMoved())sendPresence();},PRES_FAST);
  setInterval(()=>{if(!document.hidden)fetchBoard();},15000);
  setInterval(()=>{if(!document.hidden){boardPage++;updateBoard();}},5000);
  /* 폰에서 앱을 다시 열었을 때 바로 최신으로 */
  document.addEventListener("visibilitychange",()=>{
-  if(document.hidden)return;sendPresence();fetchBoard();});}
+  if(document.hidden)return;fetchBoard();
+  clearTimeout(presTimer);presTimer=setTimeout(tick,0);});
+ /* 앱을 닫으면 숫자에서 즉시 빠지게 알린다 */
+ const leave=()=>{try{navigator.sendBeacon("/api/presence",
+  new Blob([JSON.stringify({name:myName,leave:true,x:0,z:0,ry:0})],
+   {type:"application/json"}));}catch(e){}};
+ addEventListener("pagehide",leave);addEventListener("beforeunload",leave);}
 /* 도장판 패널 탭 토글 */
 document.getElementById("stampGrid").addEventListener("click",e=>{
  const el=e.target.closest(".stamp");if(!el||!entered)return;
@@ -5200,6 +5351,9 @@ function updateHud(){const zone=currentZoneName();
 /* ===== 메인 루프 ===== */
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);
+ if(window.__w3dStopped)return;      /* 점검용: 두 화면을 한 브라우저에서 돌릴 때 */
+ stepFrame();}
+function stepFrame(){
  const dt=Math.min(clock.getDelta(),.05),now=performance.now();
  /* 내 이동 */
  let moving=false;
@@ -5264,7 +5418,7 @@ function animate(){requestAnimationFrame(animate);
  if(pf!==lastPendantFade){lastPendantFade=pf;
   pendantGroups.forEach(g=>{g.visible=pf>0;
    if(pf>0)g.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=pf;});});}
- renderer.render(scene,camera);}
+ if(window.__w3dPaint!==false)renderer.render(scene,camera);}
 const camFocus=new THREE.Vector3(),ORIGIN=new THREE.Vector3(0,0,8);
 let lastPendantFade=-1;
 const LED_EVERY=IS_MOBILE?60:33;   /* LED 전광판 글자 갱신 간격(ms) */
@@ -5284,6 +5438,23 @@ window.__w3d={renderer,scene,camera,ready:true,
    return {count:interactives.length,
     hits:hits.slice(0,4).map(h=>({d:+h.distance.toFixed(2),
      act:h.object.userData.act||null,shown:inScene(h.object),vis:h.object.visible}))};},
+  /* 점검용 — bench/realtime.py 가 내 높이·다른 사람 높이·앉기·응원을 읽고 만진다 */
+  mine:()=>me?{x:me.group.position.x,y:me.group.position.y,z:me.group.position.z,
+   sitting:me.sitting,bike:me.bike}:null,
+  remote:(name)=>{const rp=remotePlayers.get(name);if(!rp)return null;
+   return {x:rp.ch.group.position.x,y:rp.ch.group.position.y,z:rp.ch.group.position.z,
+    tx:rp.tx,tz:rp.tz,ty:rp.ty,sitting:!!rp.ch.sitting,bike:!!rp.ch.bike};},
+  count:()=>remotePlayers.size,
+  setCam:(y,p,d)=>{if(y!=null)camYaw=y;if(p!=null)camPitch=p;if(d!=null)camDist=d;},
+  /* 점검용 — 한 브라우저에서 두 화면을 동시에 돌릴 때 CPU 를 아끼려고 그리기만 잠시 멈춘다 */
+  paint:(on)=>{if(on!=null)window.__w3dPaint=!!on;return window.__w3dPaint!==false;},
+  /* 점검용 — 프레임 루프 자체를 쉬게 하고(계측이 흔들리지 않게) 한 장만 그린다 */
+  stop:()=>{window.__w3dStopped=true;},
+  start:()=>{window.__w3dStopped=false;},
+  render:()=>{if(window.__w3dStopped)stepFrame();},
+  /* 점검용 — 내 캐릭터를 잠시 감춰 다른 사람 모습만 찍을 때 (화면 복구는 다시 false) */
+  hideMe:(on)=>{if(me)me.group.visible=!on;return me?!me.group.visible:false;},
+  tp:(x,z)=>{if(me){me.group.position.set(x,0,z);camTarget.set(x,1.3,z);}},
   screenOf:(name,y)=>{const rp=remotePlayers.get(name);if(!rp)return null;
    const g=rp.ch.group;if(g.parent!==scene)return null;
    const v=g.position.clone();v.y=(y==null?1.15:y);v.project(camera);
@@ -5293,7 +5464,13 @@ window.__w3d={renderer,scene,camera,ready:true,
  zone:{open:openZoneSheet,soop:openSoopSheet,feed:openFeedSheet,album:openAlbumSheet,
   rank:openRankSheet,shop:openShopSheet,promise:openPromiseSheet,stamp:openStampSheet,
   board:openBoardSheet,pv:openPvSheet,product:openProductSheet,ai:openAiSheet,
-  close:closeSheet},zc:{get:zcget,drop:zcdrop,clear:zclear}};
+  close:closeSheet},zc:{get:zcget,drop:zcdrop,clear:zclear},
+ /* 점검용 — 자리(자전거 안장 포함) 목록과 앉기/일어나기, 응원 보내기, 접속자 수 */
+ seat:{list:()=>seats.map((s,i)=>({i,zone:s.zone,x:s.x,z:s.z,y:s.seatY,ry:s.ry,
+   bike:!!s.bike,timer:s.timer})),
+  sit:(i)=>sitAt(seats[i]),stand:()=>standUp(true)},
+ cheer:{send:(name)=>sendCheer({name})},
+ online:()=>({n:onlineCount,names:onlineNames.map(p=>p.name)})};
 zload("promo","/api/promotions").then(r=>{if(promoRedraw&&(r.items||[]).length)promoRedraw(r.items.map(i=>i.title));}).catch(()=>{});
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,PIXEL_CAP));

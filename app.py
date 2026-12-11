@@ -31,7 +31,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-12.2"
+APP_REV = "2026-12-12.3"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -1684,6 +1684,30 @@ _CHEER_SEQ = [0]
 _PRES_LOCK = threading.Lock()
 PRES_DB_EVERY = 30.0   # 초 — 이 간격으로만 DB 에 쓴다
 PRES_KEEP = 120.0      # 초 — 이만큼 조용한 사람은 메모리에서 정리
+# 이 시간 안에 신호가 온 사람만 '지금 접속 중'으로 센다. 하트비트가 0.6초(가만히
+# 있을 때)~0.2초(움직일 때)라 10초면 열 번 이상 놓친 셈 — 잠깐 끊겨도 남아 있고,
+# 정말 나간 사람은 몇 초 안에 숫자에서 빠진다. (앱을 닫으면 leave 신호가 와서 즉시 빠진다.)
+PRES_ALIVE = 10.0
+
+
+def _pres_public(who, e, now_epoch):
+    """다른 사람 아바타 하나를 그리는 데 필요한 값 (위치·높이·자세·외형)."""
+    return {"name": who, "x": e["x"], "z": e["z"], "ry": e["ry"],
+            "y": e.get("y", 0.0),
+            "sitting": e["sitting"], "bike": e["bike"],
+            "bubble": e["bubble"], "emote": e["emote"],
+            "cloth": int(e["cloth"]), "hair": int(e["hair"]),
+            "gender": e["gender"], "equipped": e["equipped"],
+            "updated": e["updated"]}
+
+
+def _pres_online(now_epoch):
+    """지금 접속 중인 사람 (본인 포함) 이름 목록 — 부른 쪽이 _PRES_LOCK 을 쥐고 있어야 한다."""
+    alive = [(who, e) for who, e in _PRES.items()
+             if e["updated"] >= now_epoch - PRES_ALIVE]
+    alive.sort(key=lambda we: (not we[1].get("sitting"), we[0]))
+    return [{"name": who, "bike": bool(e["bike"]), "sitting": bool(e["sitting"]),
+             "bubble": e["bubble"]} for who, e in alive]
 
 
 def _pres_look(row):
@@ -1719,9 +1743,24 @@ def api_presence():
         return err("위치 값이 올바르지 않아요.")
     x = max(-200.0, min(200.0, x))
     z = max(-200.0, min(200.0, z))
+    # y: 자리에 앉았을 때(특히 자전거 안장) 몸이 떠 있는 높이. 다른 사람 화면에서
+    # 이 값이 0 으로 고정되면 자전거에 탄 사람이 땅에 박힌 것처럼 보였다.
+    y = num("y")
+    if y is None:
+        y = 0.0
+    y = max(-4.0, min(12.0, y))
     bubble = clean_text(data.get("bubble"), 100) or ""
     emote = clean_text(data.get("emote"), 20) or ""
     now_epoch = time.time()
+
+    # 앱을 닫거나 다른 화면으로 떠날 때 — 숫자에서 바로 빠지게 한다.
+    if data.get("leave"):
+        with _PRES_LOCK:
+            _PRES.pop(name, None)
+            _PRES_SAVED.pop(name, None)
+            alive = _pres_online(now_epoch)
+        return jsonify({"ok": True, "online": len(alive), "names": alive,
+                        "others": [], "cheers": []})
 
     # 이 프로세스에서 이 사람의 첫 신호인가 / DB 에 저장할 때가 됐나
     with _PRES_LOCK:
@@ -1760,7 +1799,7 @@ def api_presence():
     with _PRES_LOCK:
         old = _PRES.get(name) or {}
         info = dict(old)
-        info.update({"x": x, "z": z, "ry": ry,
+        info.update({"x": x, "z": z, "y": y, "ry": ry,
                      "sitting": bool(data.get("sitting")),
                      "bike": bool(data.get("bike")),
                      "bubble": bubble, "emote": emote, "updated": now_epoch})
@@ -1775,15 +1814,10 @@ def api_presence():
             for gone in [k for k, v in _PRES.items()
                          if now_epoch - v["updated"] > PRES_KEEP]:
                 _PRES.pop(gone, None)
-        others = [
-            {"name": who, "x": e["x"], "z": e["z"], "ry": e["ry"],
-             "sitting": e["sitting"], "bike": e["bike"],
-             "bubble": e["bubble"], "emote": e["emote"],
-             "cloth": int(e["cloth"]), "hair": int(e["hair"]),
-             "gender": e["gender"], "equipped": e["equipped"],
-             "updated": e["updated"]}
-            for who, e in _PRES.items()
-            if who != name and e["updated"] >= now_epoch - 20]
+        others = [_pres_public(who, e, now_epoch)
+                  for who, e in _PRES.items()
+                  if who != name and e["updated"] >= now_epoch - PRES_ALIVE]
+        online = _pres_online(now_epoch)
         got = _CHEERS.get(name) or []
         cheers = [{"id": cid, "from": who}
                   for (ts, cid, who) in got if ts >= now_epoch - 15]
@@ -1796,7 +1830,8 @@ def api_presence():
         push_service.notify_entry(name, prev_updated, now_epoch)
     except Exception:
         traceback.print_exc()
-    return jsonify({"ok": True, "others": others, "cheers": cheers})
+    return jsonify({"ok": True, "others": others, "cheers": cheers,
+                    "online": len(online), "names": online})
 
 
 @app.route("/api/cheer_msg", methods=["POST"])
