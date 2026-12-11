@@ -871,7 +871,7 @@ renderWishes();
 mark(tree,{type:"wish"});
 obstacle(7.2,7.2,1.7);
 pendant(-18,-17.15);pendant(-8,-13);pendant(8,-11.6);pendant(18.75,-17.6);
-pendant(-7.5,6);pendant(24.5,15.2);pendant(0,13);pendant(29,8);
+pendant(-27.2,18);pendant(24.5,15.2);pendant(0,13);pendant(29,8);
 pendant(-12,-5);pendant(12,5);
 
 /* ===== 존들 (가장자리에서 안쪽으로 들여 자유롭게 배치) ===== */
@@ -962,14 +962,14 @@ roundTable(-20.4,-16.35,.8);roundTable(-15.6,-16.35,.8);
 chair(-21.6,-16.35,Math.PI/2,PAL.peach,null,"것모닝 카페");chair(-19.2,-16.35,-Math.PI/2,PAL.peach,null,"것모닝 카페");
 chair(-16.8,-16.35,Math.PI/2,PAL.pink,null,"것모닝 카페");chair(-14.4,-16.35,-Math.PI/2,PAL.pink,null,"것모닝 카페");
 stool(-19.4,-18.75,PAL.peach,null,"것모닝 카페");stool(-16.6,-18.75,PAL.peach,null,"것모닝 카페");
-/* 📖 책읽기 SW 안쪽 */
-zoneRug("book",-7.5,6,3.4,0xdcead8,.8);zoneSignTap("📚 독서존",-7.5,9.4,Math.PI,"book");
-/* 책장 2개를 소파(z=7.8) 등받이 바로 뒤에 바짝 붙임 (SPREAD/OBJ_SCALE 보정) */
-zoneTap(bookshelf(-10.5,8.7,Math.PI,4.2),"book");zoneTap(bookshelf(-4.5,8.7,Math.PI,4.2),"book");
-sofa(-7.5,7.8,Math.PI,PAL.sage,"book","책읽기존",3.2);
-chair(-10.9,5.4,Math.PI*.82,0xa9c4ae,"book","책읽기존");
-chair(-4.1,5.4,-Math.PI*.82,0xa9c4ae,"book","책읽기존");
-roundTable(-7.5,5.6,.62,PAL.woodL);
+/* 📖 독서존: 옛 이벤트존 자리(서쪽 벽) — 책장은 서쪽 벽, 소파는 동쪽(광장)을 향함 */
+zoneRug("book",-27.2,18,3.4,0xdcead8,.8).rotation.y=Math.PI/2;zoneSignTap("📚 독서존",-30.6,18,Math.PI/2,"book");
+/* 책장 2개를 소파(x=-29) 등받이 바로 뒤 서쪽 벽에 바짝 붙임 (남쪽 벽 안 넘게 간격 압축) */
+zoneTap(bookshelf(-29.9,15.8,Math.PI/2,4.2),"book");zoneTap(bookshelf(-29.9,20.2,Math.PI/2,4.2),"book");
+sofa(-29,18,Math.PI/2,PAL.sage,"book","책읽기존",3.2);
+chair(-26.6,14.6,Math.PI*.32,0xa9c4ae,"book","책읽기존");
+chair(-26.6,21.4,Math.PI*.68,0xa9c4ae,"book","책읽기존");
+roundTable(-26.8,18,.62,PAL.woodL);
 /* 🎧 음원듣기 NE — 북쪽 벽에 바짝 (진열대·아티스트리 코너와 간격 유지) */
 zoneRug("audio",18.75,-17.6,3.4,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",18.75,-21.9,0,"audio");
 (function(){const g=new THREE.Group();g.position.set(18.75,0,-21.0);scene.add(g);
@@ -1609,8 +1609,8 @@ zoneRug("pv",9.8,-7.8,3.4,0xdce8f0,.8);
   RB(.4,.05,.03,0xc9bda6,.95,.78,.56,k,.01).castShadow=false;
   obstacle(9.6+kx,-8.6,1.05);});
  zoneTap(g,"pv");})();
-zoneRug("event",-27.2,18,3.0,0xf2e2ee,.85);zoneSignTap("💎 이벤트존",-30.9,18,Math.PI/2,"event");
-(function(){const g=new THREE.Group();g.position.set(-30.6,0,18);g.rotation.y=Math.PI/2;scene.add(g);
+zoneRug("event",-7.5,6,3.0,0xf2e2ee,.85).rotation.y=Math.PI/2;zoneSignTap("💎 이벤트존",-7.5,9.7,Math.PI,"event");
+(function(){const g=new THREE.Group();g.position.set(-7.5,0,9.4);g.rotation.y=Math.PI;scene.add(g);
  RB(4.6,2.2,.25,0x4a3560,0,2.2,0,g,.1);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(4.25,1.9),
   new THREE.MeshBasicMaterial({map:canvasTex(512,230,(ctx,w,h)=>{
@@ -1620,9 +1620,9 @@ zoneRug("event",-27.2,18,3.0,0xf2e2ee,.85);zoneSignTap("💎 이벤트존",-30.9
    ctx.fillStyle="#fff";ctx.font="800 33px sans-serif";
    ctx.fillText("10코어 1등에게 다이아몬드 머리띠!",w/2,156);})}));
  scr.position.set(0,2.2,.15);g.add(scr);
- obstacle(-30.6,18,1.7);zoneTap(g,"event");})();
+ obstacle(-7.5,9.4,1.7);zoneTap(g,"event");})();
 /* 💎 이벤트 상품: 다이아몬드 머리띠 유리 전시 케이스 (소파 제거) */
-(function(){const g=new THREE.Group();g.position.set(-27.2,0,18);scene.add(g);
+(function(){const g=new THREE.Group();g.position.set(-7.5,0,6);g.rotation.y=Math.PI/2;scene.add(g);
  const GOLD=new THREE.MeshStandardMaterial({color:0xf2d38a,roughness:.22,metalness:.75});
  const CHROME=new THREE.MeshStandardMaterial({color:0xdfe5ea,roughness:.15,metalness:.9});
  const GLASS=new THREE.MeshStandardMaterial({color:0xcfe8f2,roughness:.06,metalness:.1,
@@ -1670,7 +1670,7 @@ zoneRug("event",-27.2,18,3.0,0xf2e2ee,.85);zoneSignTap("💎 이벤트존",-30.9
     blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
   cone.position.set(q[0]*.72,2.42,q[1]*.72);cone.castShadow=false;g.add(cone);});
  const glow=new THREE.PointLight(0xffe2aa,7,8,1.8);glow.position.set(0,3.2,0);g.add(glow);
- obstacle(-27.2,18,1.35);zoneTap(g,"event");})();
+ obstacle(-7.5,6,1.35);zoneTap(g,"event");})();
 /* 광장 주변 소파 클러스터 제거 — 존 자리만 남김 */
 /* 액자: 2027 SAPPORO는 SOOP 미팅장 뒤 벽, Amway Story는 동쪽 벽 */
 function photoFrame(uri,pw,ph,x,z,act,ry=-Math.PI/2){
@@ -2189,30 +2189,30 @@ snow.visible=false;scene.add(snow);
   [[8.6,.09,0xb08d5a],[7.9,.045,0xcbb086]].forEach(r=>{
    const ring=mesh(new THREE.TorusGeometry(r[0],r[1],8,72),M(r[2],.8),0,.13,0,g);
    ring.rotation.x=Math.PI/2;P(ring);});})();
- section(-18,-17.15,7.9,6.4,0xf0dcc0);section(-7.5,6,8.4,6.4,0xd6e4c8);
+ section(-18,-17.15,7.9,6.4,0xf0dcc0);section(-27.2,18,6.4,8.4,0xd6e4c8);
  section(18.75,-17.6,8.4,6.4,0xcfdfec);section(24.5,15.2,7.8,6.4,0xdbd2ea);
  section(-29,0,5.4,6.8,0xf0dfba);section(28.1,0,5.4,6.8,0xeccfc4);
  section(-4,16.5,9.6,7.6,0xf0e2ba);section(29.5,8,5.4,6.8,0xd8e8cc);
  section(-24.5,-8,5.4,6.8,0xe2d4ec);section(30,-13,5.4,6.8,0xf0d2de);
  section(-10.7,-18.2,5.6,5.4,0xf0e0b2);section(9.8,-7.8,9.4,5.4,0xc8dcea);
  section(-27.2,9.4,7.4,5.8,0xeccdb2);section(8.5,18.5,5.6,5.8,0xd8e8cc);
- section(11,-18.2,7.8,5.2,0xf0e0b2);section(-27.2,18,7.4,6.4,0xecc8da);
+ section(11,-18.2,7.8,5.2,0xf0e0b2);section(-7.5,6,6.4,7.4,0xecc8da);
  section(-16.2,18.75,4.8,4.6,0xcfe0ec);section(-25,-16.5,5.6,5.0,0xead9b4);
  section(12.9,16.2,2.6,3.4,0xd4e6c8);
  /* 카페: 메뉴판 + 테이블 컵/받침 */
- [[-20.4,-16.35],[-15.6,-16.35],[-7.5,5.6]].forEach(t=>{
+ [[-20.4,-16.35],[-15.6,-16.35],[-26.8,18]].forEach(t=>{
   P(CY(.17,.17,.03,0xffffff,t[0]+.22,.85,t[1]+.15,scene,16));
   P(CY(.11,.085,.16,0xffffff,t[0]+.22,.94,t[1]+.15,scene,14));
   P(CY(.095,.095,.02,0x6b4226,t[0]+.22,1.02,t[1]+.15,scene,14));
   const hd=mesh(new THREE.TorusGeometry(.07,.018,8,16,Math.PI),M(0xffffff,.5),t[0]+.34,.94,t[1]+.15,scene);
   hd.rotation.z=-Math.PI/2;P(hd);});
  /* 독서존: 펼친 책 + 스탠드 + 책 쌓기 */
- (function(){const g=new THREE.Group();g.position.set(-7.5,.84,5.6);g.rotation.y=.4;scene.add(g);
+ (function(){const g=new THREE.Group();g.position.set(-26.8,.84,18);g.rotation.y=.4-Math.PI/2;scene.add(g);
   [-1,1].forEach(sd=>{const pg=P(RB(.42,.035,.58,0xfffaf0,.21*sd,.03,0,g,.01));pg.rotation.z=sd*-.1;});
   P(RB(.88,.03,.62,0x93b29a,0,0,0,g,.01));})();
- [[-8.1,5.2,0xc96a52],[-8.05,5.25,0x8fb0a2]].forEach((b,i)=>{
+ [[-26.4,17.4,0xc96a52],[-26.45,17.45,0x8fb0a2]].forEach((b,i)=>{
   P(RB(.5,.09,.68,b[2],b[0],.88+i*.1,b[1],scene,.02)).rotation.y=i*.25;});
- (function(){const g=new THREE.Group();g.position.set(-9.7,0,7.2);scene.add(g);
+ (function(){const g=new THREE.Group();g.position.set(-28.4,0,15.8);scene.add(g);
   P(CY(.3,.36,.07,PAL.woodD,0,.04,0,g,16));P(CY(.035,.035,1.5,PAL.woodD,0,.8,0,g,8));
   const shade=mesh(new THREE.CylinderGeometry(.22,.38,.42,20,1,true),
    new THREE.MeshStandardMaterial({color:0xf6e8c8,roughness:.7,side:THREE.DoubleSide}),0,1.68,0,g);P(shade);
@@ -2623,7 +2623,7 @@ function startIntro(){
 function skipIntro(){if(!intro)return;intro=null;
  if(me)camTarget.set(me.group.position.x,1.3,me.group.position.z);}
 const keys={};let joyVec={x:0,y:0};
-const ZONES=[{name:"것모닝 카페",x:-18,z:-17.15},{name:"책읽기존",x:-7.5,z:6},
+const ZONES=[{name:"것모닝 카페",x:-18,z:-17.15},{name:"책읽기존",x:-27.2,z:18},
  {name:"음원듣기존",x:18.75,z:-17.6},{name:"SOOP 미팅존",x:24.5,z:15.2},
  {name:"25센트 라이드",x:-29,z:0},{name:"리플렉서 발마사지존",x:28.1,z:0},
  {name:"퀸쿡존",x:-4,z:16.5},{name:"마음 나눔방",x:29.5,z:8},
@@ -2632,7 +2632,7 @@ const ZONES=[{name:"것모닝 카페",x:-18,z:-17.15},{name:"책읽기존",x:-7.
  {name:"상담존",x:-27.2,z:9.4},{name:"소비자 관리존",x:8.5,z:18.5},
  {name:"Amway 제품 상담소",x:-15.6,z:18.85},{name:"프로모션 게시판",x:-11,z:-18},
  {name:"WEZEST 사진첩",x:12.9,z:16.2},
- {name:"내 사업현황",x:9.8,z:-7.8},{name:"이벤트존",x:-27.2,z:18},
+ {name:"내 사업현황",x:9.8,z:-7.8},{name:"이벤트존",x:-7.5,z:6},
  ];
 ZONES.forEach(z=>{z.x*=SPREAD;z.z*=SPREAD;
  z.r=/게시판|상담소|사진첩/.test(z.name)?3.4:6.0;});
@@ -3366,7 +3366,7 @@ function openCafeSheet(){openZoneSheet("cafe");}
 /* ===== 존별 시트 (기존 라운지 존 탭 기능 이식) ===== */
 const ZONE_META={
  cafe:{title:"🌅 것모닝 카페",desc:"것모닝 인증 · 커피 한 잔",g:true,presets:[["내일 아침 7시","것모닝 같이 🌅"],["내일 아침 8시","유산균 루틴 인증"],["주말 오전 9시","것모닝 수다 ☕"]],x:-18,z:-15.15},
- book:{title:"📖 책읽기존",desc:"타이머 10분 이상 읽고 멈추면 책 읽기 도장 자동 체크",g:true,timer:"book",presets:[["지금 10분","같이 책 읽기 📖"],["오늘 밤 10시","한 챕터 읽기"],["내일 아침 7시","모닝 독서"]],x:-7.5,z:4},
+ book:{title:"📖 책읽기존",desc:"타이머 10분 이상 읽고 멈추면 책 읽기 도장 자동 체크",g:true,timer:"book",presets:[["지금 10분","같이 책 읽기 📖"],["오늘 밤 10시","한 챕터 읽기"],["내일 아침 7시","모닝 독서"]],x:-23.5,z:18},
  audio:{title:"🎧 음원듣기존",desc:"타이머 20분 이상 들으면 음원듣기 도장 자동 체크",g:true,timer:"audio",presets:[["지금 20분","음원 같이 듣기 🎧"],["오늘 밤 9시","성공 음원 듣기"],["내일 아침 8시","출근길 음원"]],x:18.75,z:-15.6},
  reflexer:{title:"🦶 리플렉서 발마사지존",desc:"타이머 10분 이상이면 제품 애용 도장 자동 체크",g:true,timer:"massage",presets:[["지금 10분","발마사지 같이 🦶"],["오늘 밤 10시","리플렉서 케어"],["주말 오후 3시","발 피로 풀기"] ],x:25.6,z:0},
  ride:{title:"🚴‍♀️ 25센트 라이드",desc:"30분 타면 체력단련 도장 자동 체크",g:true,timer:"ride",presets:[["오늘 밤 9시","같이 타요 🚴‍♀️"],["내일 아침 8시","10분 라이드"],["지금 10분","오프닝 라이드"]],x:-26.5,z:0},
@@ -3379,7 +3379,7 @@ const ZONE_META={
  pv:{title:"📊 내 사업현황",desc:"키오스크 앞에 서서 이번 달 PV·후원 실적을 LOS MAP에서 확인해요.",x:9.8,z:-6.6},
  soop:{title:"💻 SOOP 미팅존",desc:"월·목 10:30~12:00 · 19:30~21:00 온라인 미팅 · 같이 들어오는 온라인 미팅 시간이에요.",x:24.5,z:13.2},
  album:{title:"📸 WEZEST 사진첩",desc:"우리가 같이 찍은 사진을 모아 두는 게시판 · 함께 찍은 사진을 올리고 같이 봐요.",x:12.9,z:14.8},
- event:{title:"💎 이벤트존",desc:"이번달 10코어 1등에게는 한정판 다이아몬드 머리띠를 드려요!",x:-23.5,z:18},
+ event:{title:"💎 이벤트존",desc:"이번달 10코어 1등에게는 한정판 다이아몬드 머리띠를 드려요!",x:-7.5,z:4},
  board:{title:"📺 전광판",desc:"실시간 리더들의 10코어 현황 중계",x:0,z:5},
  product:{title:"✨ 빅제품 진열",desc:"빅제품을 눌러 한 문장 설명을 들어보세요.",x:-22,z:-8},
  explain:{title:"📈 사업 설명존",desc:"파트너에게 사업을 설명했나요? 완료하면 사업 설명이 체크돼요.",item:"explain",btn:"설명 완료",g:true,presets:[["오늘 밤 9시","플랜 설명 같이 📈"],["내일 오전 11시","오프너 연습"]],x:-25,z:-14.5},
