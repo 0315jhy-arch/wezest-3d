@@ -1202,9 +1202,9 @@ zoneRug("shelf",-14.5,14.6,2.6,0xe4eef6,.8);
  obstacle(-14.5,16.3,2.2);obstacle(-10.6,15.6,.6);zoneTap(g,"shelf");})();
 chair(-14.5,14.1,0,PAL.sky,null,"Amway 제품 상담소");
 /* 📋 프로모션 게시판 */
-zoneRug("promo",-13.9,-14.7,2.0,0xf6ecd8,.85);zoneSignTap("📋 프로모션 게시판",-14.5,-16.6,0,"promo");
+zoneRug("promo",-24.2,-15.4,2.0,0xf6ecd8,.85);zoneSignTap("📋 프로모션 게시판",-24.5,-18,0,"promo");
 let promoRedraw=null;
-(function(){const g=new THREE.Group();g.position.set(-14.5,0,-15.6);scene.add(g);
+(function(){const g=new THREE.Group();g.position.set(-24.5,0,-16.2);scene.add(g);
  RB(3.6,2.7,.22,PAL.woodL,0,2.0,0,g,.08);
  const pc=document.createElement("canvas");pc.width=512;pc.height=368;
  const pctx=pc.getContext("2d");
@@ -1220,7 +1220,7 @@ let promoRedraw=null;
  const _pr=promoRedraw;promoRedraw=(t)=>{_pr(t);ptex.needsUpdate=true;};
  scr.position.set(0,2.0,.13);g.add(scr);
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
- obstacle(-14.5,-15.6,1.4);zoneTap(g,"promo");})();
+ obstacle(-24.5,-16.2,1.4);zoneTap(g,"promo");})();
 /* 📸 사진첩 게시판 */
 zoneRug("album",12.2,16.2,2.0,0xe8f0e4,.85);zoneSignTap("📸 WEZEST 사진첩",12.5,14.6,Math.PI,"album");
 (function(){const g=new THREE.Group();g.position.set(12.5,0,16.8);g.rotation.y=Math.PI;scene.add(g);
@@ -1671,7 +1671,7 @@ snow.visible=false;scene.add(snow);
  section(-8.5,-13.5,6.6,5.8);section(8.5,-13.5,6.6,5.8);
  section(-8.5,13.5,6.6,5.8);section(8.5,13.5,6.6,5.8);
  section(0,-14,7.8,6.0);section(0,14,7.8,6.0);
- section(-13.9,14.7,4.8,4.6);section(-13.9,-14.7,4.8,4.6);section(12.2,16.2,4.8,4.6);
+ section(-13.9,14.7,4.8,4.6);section(-24.2,-15.4,4.8,4.6);section(12.2,16.2,4.8,4.6);
  partition(-18,-8.2,7,0);partition(18,-8.2,7,0);
  partition(-18,8.2,7,0);partition(18,8.2,7,0);
  partition(-21,-4,5.6,Math.PI/2);partition(21,4,5.6,Math.PI/2);
@@ -1950,7 +1950,7 @@ const ZONES=[{name:"것모닝 카페",x:-18,z:-12},{name:"책읽기존",x:-18,z:
  {name:"빅제품 진열",x:-24.5,z:-8},{name:"더마 아키텍트",x:24.5,z:-8},
  {name:"사업 설명존",x:-8.5,z:-13.5},{name:"신뢰 쌓기존",x:8.5,z:-13.5},
  {name:"상담존",x:-8.5,z:13.5},{name:"소비자 관리존",x:8.5,z:13.5},
- {name:"Amway 제품 상담소",x:-13.9,z:14.7},{name:"프로모션 게시판",x:-13.9,z:-14.7},
+ {name:"Amway 제품 상담소",x:-13.9,z:14.7},{name:"프로모션 게시판",x:-24.2,z:-15.4},
  {name:"WEZEST 사진첩",x:12.2,z:16.2},
  {name:"내 사업현황",x:0,z:-14},{name:"이벤트존",x:0,z:14},
  ];
@@ -2544,7 +2544,7 @@ const ZONE_META={
  sofa:{title:"🛋️ 중앙 소파",desc:"중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리",g:true,presets:[["지금 소파에서","옹기종기 수다 🛋️"],["오늘 밤 9시","10코어 마무리 얘기"],["주말 오후 3시","팀 수다방"]],x:-11,z:-5},
  wish_tree:{title:"🎄 소원 트리",desc:"2027 삿포로 · 소원을 달고 같이 기도해요",g:true,presets:[["오늘 밤 9시","소원 달고 같이 기도 🙏"],["내일 아침 7시","삿포로 소원 빌기 🎄"],["주말 오후 3시","우리 팀 소원 모으기"]],x:6,z:6},
  shelf:{title:"🤖 Amway 제품 상담소",desc:"AI 제품 상담 · 제품 존 · 제품·섭취·가격을 편하게 물어보세요.",x:-14.5,z:12},
- promo:{title:"📋 프로모션 게시판",desc:"매월 · 한국암웨이 진행 중 프로모션을 파트너들과 같이 봐요.",g:true,presets:[["오늘 밤 9시","12월 프로모션 같이 보기"],["내일 오전 10시","CORE 오픈 준비"],["주말 오후 2시","에키네시아 안내 연습"]],x:-14.5,z:-12},
+ promo:{title:"📋 프로모션 게시판",desc:"매월 · 한국암웨이 진행 중 프로모션을 파트너들과 같이 봐요.",g:true,presets:[["오늘 밤 9시","12월 프로모션 같이 보기"],["내일 오전 10시","CORE 오픈 준비"],["주말 오후 2시","에키네시아 안내 연습"]],x:-24.5,z:-13},
  pv:{title:"📊 내 사업현황",desc:"키오스크 앞에 서서 이번 달 PV·후원 실적을 LOS MAP에서 확인해요.",x:0,z:-12},
  soop:{title:"💻 SOOP 미팅존",desc:"월·목 10:30~12:00 · 19:30~21:00 온라인 미팅 · 같이 들어오는 온라인 미팅 시간이에요.",x:18,z:10},
  album:{title:"📸 WEZEST 사진첩",desc:"우리가 같이 찍은 사진을 모아 두는 게시판 · 함께 찍은 사진을 올리고 같이 봐요.",x:14.5,z:12},
@@ -2826,7 +2826,11 @@ async function loadPromoBox(){const box=document.getElementById("promoBox");if(!
  try{const r=await api("/api/promotions");
   box.innerHTML='<div class="sec-title">'+esc(r.month_label)+' 프로모션</div>'+
    ((r.items||[]).length?r.items.map(i=>'<div class="prod-card"><div class="nm">'+esc(i.title)+
-     '</div><div class="ds">'+esc(i.desc)+"</div></div>").join("")
+     '</div><div class="ds">🗓️ '+esc(i.period||i.desc||'')+
+     (i.detail?'<br>🎁 '+esc(i.detail):'')+
+     '<br>👉 참여 방법: 기간 안에 암웨이 공식 사이트·앱 프로모션 페이지에서 대상·조건을 확인하고 주문하세요.'+
+     ((i.period||'').includes('한정')?' 한정수량은 조기 소진될 수 있어요.':'')+
+     "</div></div>").join("")
     :'<p class="sheet-note">이번 달 내장 목록이 없어요. 암웨이 사이트 공지를 확인해 주세요.</p>')+
    '<p class="sheet-note">'+esc(r.note)+'<br>업데이트: '+esc(r.updated||'')+(r.live?' (자동 수집)':'')+'</p>'+
    '<div class="row"><a class="btn primary" style="text-decoration:none" href="'+esc(r.url||"https://www.amway.co.kr")+'" target="_blank" rel="noopener">🌐 암웨이 사이트에서 보기</a></div>';
