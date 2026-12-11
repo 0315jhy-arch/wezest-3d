@@ -1820,6 +1820,16 @@ scene.children.slice().forEach(o=>{
  o.position.x*=SPREAD;o.position.z*=SPREAD;});
 seats.forEach(s2=>{s2.x*=SPREAD;s2.z*=SPREAD;});
 obstacles.forEach(o=>{o.x*=SPREAD;o.z*=SPREAD;});
+/* ===== 비율 확대: 가구/존 오브젝트를 공간에 맞게 키움 (간격 유지) ===== */
+const OBJ_SCALE=1.16;
+scene.children.slice().forEach(o=>{
+ if(o.userData.noSpread||o===snow||o===ceilingGroup||o===cube)return;
+ if(pendantGroups.includes(o))return;
+ if(Math.abs(o.position.x)<.01&&Math.abs(o.position.z)<.01)return;
+ if(o.position.y>2)return;
+ o.scale.multiplyScalar(OBJ_SCALE);});
+seats.forEach(s2=>{s2.seatY*=OBJ_SCALE;});
+obstacles.forEach(o=>{o.r*=OBJ_SCALE;});
 
 /* ===== 캐릭터 ===== */
 function nameSprite(name){
