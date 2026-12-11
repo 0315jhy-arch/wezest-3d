@@ -4,10 +4,9 @@ wezest-10core 쪽에 이미 돌아가는 구조(push_service.py)를 이 앱(WEZE
 라운지)의 DB 계층과 신원 방식에 맞춘 것.
 
 이 앱에 맞춘 점
-  · 표는 wezest-10core 와 같은 Neon DB 를 함께 쓸 수 있어서 public 에 두지 않는다.
-    w3d_schema.name() 이 정한 자리(wezest3d 전용 스키마, 사정이 있으면 w3d_ 접두
-    이름)에 만들고 조회한다.  (public 에 같은 이름의 표가 이미 있으면
-     CREATE TABLE IF NOT EXISTS 가 그 표를 그대로 두고 지나가 조회가 깨진다.)
+  · 표는 wezest-10core 와 같은 Neon DB(public 스키마)를 함께 쓸 수 있어서 이름을
+    모두 `w3d_` 로 시작하게 지었다 (w3d_push_subscriptions · w3d_push_settings).
+    10코어의 동명 표와 부딪히지 않아 CREATE TABLE 이 기존 표를 지나칠 일이 없다.
   · 신원은 이 앱처럼 '이름'(profiles.name)이다.  비밀번호가 없는 앱이라
     구독도 이름으로 묶는다.
   · 다른 참가자가 라운지에 '새로 들어온' 순간에만 알린다.  하트비트는 2.5초마다
@@ -15,9 +14,9 @@ wezest-10core 쪽에 이미 돌아가는 구조(push_service.py)를 이 앱(WEZE
     만 입장으로 보고, 같은 사람은 NOTIFY_COOLDOWN 안에 한 번만 알린다.
 
 하는 일
-  · VAPID 키(ECDSA P-256)를 처음 쓸 때 만들어 push_settings 에 저장하고,
+  · VAPID 키(ECDSA P-256)를 처음 쓸 때 만들어 w3d_push_settings 에 저장하고,
     그다음부터는 그 키를 계속 쓴다. (Render 환경변수를 따로 넣지 않아도 된다.)
-  · 브라우저 구독(endpoint·p256dh·auth)을 push_subscriptions 에 보관한다.
+  · 브라우저 구독(endpoint·p256dh·auth)을 w3d_push_subscriptions 에 보관한다.
   · 새 소식이 생기면 구독한 '다른' 기기로 백그라운드 스레드에서 알림을 보낸다.
   · 만료된 구독(404·410 Gone)은 DB 에서 지운다.
 """
@@ -81,7 +80,7 @@ def configured():
 
 
 def _tbl(conn, table):
-    """표 이름 (wezest3d 스키마 / w3d_ 접두 / 그대로) — w3d_schema 가 정한다."""
+    """표 이름 — app.py 와 같은 `w3d_` 접두를 쓴다."""
     return w3d_schema.name(conn, table)
 
 
@@ -121,9 +120,9 @@ def ensure_tables(conn):
             try:
                 conn.execute(create.format(t=full))
                 if index_col:
-                    # PostgreSQL 의 CREATE INDEX 는 인덱스 이름에 스키마를 붙일 수 없다
+                    # 인덱스 이름도 w3d_ 를 붙인다 (10코어의 같은 이름 인덱스와 부딪히지 않게)
                     conn.execute("CREATE INDEX IF NOT EXISTS idx_%s_%s ON %s(%s)"
-                                 % (table, index_col, full, index_col))
+                                 % (full, index_col, full, index_col))
                 conn.commit()
             except Exception:              # 다른 워커가 먼저 만든 경우
                 try:

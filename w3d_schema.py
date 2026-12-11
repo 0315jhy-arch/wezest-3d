@@ -1,62 +1,40 @@
-"""이 앱만 쓰는 표(push_subscriptions · push_settings · device_tokens)를 둘 자리.
+"""이 앱(WEZEST 3D 라운지)의 표 이름 — 모두 `w3d_` 접두를 붙인다.
 
-wezest-3d 는 wezest-10core 와 같은 Neon DB 를 함께 쓸 수 있다.  그 DB 의
-public 스키마에는 10코어 앱의 표(profiles·push_subscriptions·settings …)가
-이미 있는 경우가 많아서, 이름이 같은 표를 public 에 또 만들면
-`CREATE TABLE IF NOT EXISTS` 가 기존 표를 그대로 두고 지나가 버리고,
-그다음 조회에서 "column ... does not exist" 로 깨진다.
+wezest-3d 는 wezest-10core 와 **같은 Neon DB(public 스키마)** 를 함께 쓴다.
+그래서 이 앱의 표는 이름 자체를 `w3d_` 로 시작하게 지어, 10코어의 표
+(profiles·push_subscriptions·settings·board_events …)와 절대 부딪히지 않게 했다.
 
-그래서 이 앱만 쓰는 표는 public 에 두지 않는다.
-  · PostgreSQL : wezest3d 전용 스키마에 만들고, 이름에 wezest3d. 를 붙여 쓴다.
-                  (스키마가 없으면 여기서 만든다)
-  · 스키마를 만들 수 없는 권한이면 : 이름 앞에 w3d_ 를 붙여 public 에 만든다.
-  · SQLite     : 그냥 표 이름 그대로.
-어느 쪽이든 app.py 와 push_service.py 가 같은 이름을 쓰도록 name() 하나로 정한다.
+  · 10코어 `profiles`      ↔ 이 앱 `w3d_profiles`
+  · 10코어 `board_events`  ↔ 이 앱 `w3d_board_events`
+  · 10코어 `push_subscriptions` ↔ 이 앱 `w3d_push_subscriptions`
+
+예전에는 `wezest3d` 전용 스키마에 표를 만들고 연결마다 `SET search_path` 로
+가리키는 방식을 썼는데, Render 가 쓰는 PgBouncer(풀러) 환경에서는 그 설정이
+연결 재사용 때 유지되지 않아 다시 public 을 보게 됐다.  표 이름을 바꾸면
+DB 종류와 무관하게 같은 SQL 이 그대로 맞으므로 그런 함정이 없다.
+
+SQL 안에는 `w3d_profiles` 처럼 접두까지 적어 쓴다(눈으로 확인하기 쉽고,
+실수로 다른 앱의 표를 건드릴 일이 없다).  이 모듈은 표 이름을 만드는 곳이
+한 군데로 모이도록 app.py·push_service.py 가 함께 쓰는 접두 정의다.
 """
 
-import threading
-
-PG_SCHEMA = "wezest3d"
 PREFIX = "w3d_"
 
-_LOCK = threading.Lock()
-_MODE = {}          # DB 종류 → "schema" | "prefix" | "plain"
-
-
-def mode(conn):
-    """이 연결에서 표를 어디에 둘지 정한다 (DB 종류마다 한 번)."""
-    kind = getattr(conn, "kind", "sqlite")
-    if kind != "postgres":
-        return "plain"
-    with _LOCK:
-        if kind in _MODE:
-            return _MODE[kind]
-        try:
-            conn.execute("CREATE SCHEMA IF NOT EXISTS " + PG_SCHEMA)
-            conn.commit()
-            _MODE[kind] = "schema"
-        except Exception:                  # 스키마를 만들 권한이 없는 경우
-            try:
-                conn.rollback()
-            except Exception:
-                pass
-            print("[wezest-3d] %s 스키마를 만들 수 없어 %s접두 이름을 씁니다"
-                  % (PG_SCHEMA, PREFIX), flush=True)
-            _MODE[kind] = "prefix"
-        return _MODE[kind]
+# 이 앱이 쓰는 표 (접두를 뗀 이름).  새 표를 더하면 여기에도 적는다.
+TABLES = (
+    "profiles", "checks", "coin_log", "presence", "board_events",
+    "feed_posts", "feed_likes", "album", "wishes", "soop_attendance",
+    "reviews", "goodmorning", "awards", "zone_sessions", "zone_joins",
+    "zone_photos", "wish_prays", "item_memos", "cheer_msgs", "cheers",
+    "push_subscriptions", "push_settings", "device_tokens",
+)
 
 
 def name(conn, table):
-    """SQL 에 넣을 표 이름 (스키마/접두 포함)."""
-    how = mode(conn)
-    if how == "schema":
-        return PG_SCHEMA + "." + table
-    if how == "prefix":
-        return PREFIX + table
-    return table
+    """SQL 에 넣을 표 이름 — DB 종류(SQLite/PostgreSQL)와 상관없이 `w3d_` 접두."""
+    return PREFIX + table
 
 
 def reset():
-    """테스트에서 DB 를 바꿔 끼울 때 결정을 다시 하게 한다."""
-    with _LOCK:
-        _MODE.clear()
+    """예전 인터페이스 호환용.  이제 기억해 둘 상태가 없어 아무 일도 하지 않는다."""
+    return None

@@ -194,82 +194,83 @@ def ts_str(dt=None):
 # ---------------------------------------------------------------- DB 계층
 # SQL은 ? 플레이스홀더로 쓰고 PostgreSQL일 때 %s로 바꾼다.
 _SCHEMA = [
-    """CREATE TABLE IF NOT EXISTS profiles(
+    """CREATE TABLE IF NOT EXISTS w3d_profiles(
         name TEXT PRIMARY KEY, cloth INTEGER NOT NULL, hair INTEGER NOT NULL,
         gender TEXT NOT NULL DEFAULT 'f',
         coins INTEGER NOT NULL DEFAULT 0, owned TEXT NOT NULL DEFAULT '[]',
         equipped TEXT NOT NULL DEFAULT '{}',
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""",
-    """CREATE TABLE IF NOT EXISTS checks(
+    """CREATE TABLE IF NOT EXISTS w3d_checks(
         name TEXT NOT NULL, day TEXT NOT NULL, item TEXT NOT NULL,
         created_at TEXT NOT NULL, PRIMARY KEY(name, day, item))""",
-    """CREATE TABLE IF NOT EXISTS coin_log(
+    """CREATE TABLE IF NOT EXISTS w3d_coin_log(
         name TEXT NOT NULL, day TEXT NOT NULL, reason TEXT NOT NULL,
         amount INTEGER NOT NULL, created_at TEXT NOT NULL,
         PRIMARY KEY(name, day, reason))""",
-    """CREATE TABLE IF NOT EXISTS presence(
+    """CREATE TABLE IF NOT EXISTS w3d_presence(
         name TEXT PRIMARY KEY, x REAL NOT NULL DEFAULT 0,
         z REAL NOT NULL DEFAULT 0, ry REAL NOT NULL DEFAULT 0,
         sitting INTEGER NOT NULL DEFAULT 0, bike INTEGER NOT NULL DEFAULT 0,
         bubble TEXT NOT NULL DEFAULT '', emote TEXT NOT NULL DEFAULT '',
         updated REAL NOT NULL DEFAULT 0)""",
-    """CREATE TABLE IF NOT EXISTS board_events(
+    """CREATE TABLE IF NOT EXISTS w3d_board_events(
         id {ID}, text TEXT NOT NULL, ts TEXT NOT NULL)""",
-    """CREATE TABLE IF NOT EXISTS feed_posts(
+    """CREATE TABLE IF NOT EXISTS w3d_feed_posts(
         id {ID}, name TEXT NOT NULL, text TEXT NOT NULL DEFAULT '',
         photo TEXT, kind TEXT NOT NULL DEFAULT 'feed',
         day TEXT NOT NULL, month TEXT NOT NULL, ts TEXT NOT NULL)""",
-    """CREATE TABLE IF NOT EXISTS feed_likes(
+    """CREATE TABLE IF NOT EXISTS w3d_feed_likes(
         post_id INTEGER NOT NULL, name TEXT NOT NULL,
         PRIMARY KEY(post_id, name))""",
-    """CREATE TABLE IF NOT EXISTS album(
+    """CREATE TABLE IF NOT EXISTS w3d_album(
         id {ID}, name TEXT NOT NULL, photo TEXT NOT NULL,
         caption TEXT NOT NULL DEFAULT '', ts TEXT NOT NULL)""",
-    """CREATE TABLE IF NOT EXISTS wishes(
+    """CREATE TABLE IF NOT EXISTS w3d_wishes(
         id {ID}, name TEXT NOT NULL, text TEXT NOT NULL, ts TEXT NOT NULL)""",
-    """CREATE TABLE IF NOT EXISTS soop_attendance(
+    """CREATE TABLE IF NOT EXISTS w3d_soop_attendance(
         name TEXT NOT NULL, day TEXT NOT NULL, mode TEXT NOT NULL,
         ts TEXT NOT NULL, PRIMARY KEY(name, day))""",
-    """CREATE TABLE IF NOT EXISTS reviews(
+    """CREATE TABLE IF NOT EXISTS w3d_reviews(
         id {ID}, name TEXT NOT NULL, text TEXT NOT NULL,
         day TEXT NOT NULL, ts TEXT NOT NULL)""",
-    """CREATE TABLE IF NOT EXISTS goodmorning(
+    """CREATE TABLE IF NOT EXISTS w3d_goodmorning(
         name TEXT NOT NULL, day TEXT NOT NULL, ts TEXT NOT NULL,
         PRIMARY KEY(name, day))""",
-    """CREATE TABLE IF NOT EXISTS awards(
+    """CREATE TABLE IF NOT EXISTS w3d_awards(
         month TEXT PRIMARY KEY, name TEXT NOT NULL, ts TEXT NOT NULL)""",
-    """CREATE TABLE IF NOT EXISTS zone_sessions(
+    """CREATE TABLE IF NOT EXISTS w3d_zone_sessions(
         id {ID}, zone TEXT NOT NULL, name TEXT NOT NULL,
         time_text TEXT NOT NULL, title TEXT NOT NULL,
         day TEXT NOT NULL, month TEXT NOT NULL, ts TEXT NOT NULL)""",
-    """CREATE TABLE IF NOT EXISTS zone_joins(
+    """CREATE TABLE IF NOT EXISTS w3d_zone_joins(
         session_id INTEGER NOT NULL, name TEXT NOT NULL,
         day TEXT NOT NULL, ts TEXT NOT NULL,
         PRIMARY KEY(session_id, name))""",
-    """CREATE TABLE IF NOT EXISTS zone_photos(
+    """CREATE TABLE IF NOT EXISTS w3d_zone_photos(
         id {ID}, zone TEXT NOT NULL, name TEXT NOT NULL,
         photo TEXT NOT NULL, caption TEXT NOT NULL DEFAULT '',
         day TEXT NOT NULL, month TEXT NOT NULL, ts TEXT NOT NULL)""",
-    """CREATE TABLE IF NOT EXISTS wish_prays(
+    """CREATE TABLE IF NOT EXISTS w3d_wish_prays(
         wish_id INTEGER NOT NULL, name TEXT NOT NULL, ts TEXT NOT NULL,
         PRIMARY KEY(wish_id, name))""",
-    """CREATE TABLE IF NOT EXISTS item_memos(
+    """CREATE TABLE IF NOT EXISTS w3d_item_memos(
         name TEXT NOT NULL, day TEXT NOT NULL, item TEXT NOT NULL,
         memo TEXT NOT NULL DEFAULT '', ts TEXT NOT NULL,
         PRIMARY KEY(name, day, item))""",
-    """CREATE TABLE IF NOT EXISTS cheer_msgs(
+    """CREATE TABLE IF NOT EXISTS w3d_cheer_msgs(
         id {ID},
         from_name TEXT NOT NULL, to_name TEXT NOT NULL,
         ts REAL NOT NULL)""",
-    """CREATE TABLE IF NOT EXISTS cheers(
+    """CREATE TABLE IF NOT EXISTS w3d_cheers(
         month TEXT NOT NULL, from_name TEXT NOT NULL,
         to_name TEXT NOT NULL, ts TEXT NOT NULL,
         PRIMARY KEY(month, from_name, to_name))""",
 ]
 
-# 🔔 이 앱만 쓰는 표 — wezest-10core 와 같은 Neon DB 를 쓸 수 있어서 public 에는
-# 만들지 않는다.  w3d_schema.name() 이 정한 자리(wezest3d 스키마, 또는 사정이
-# 있으면 w3d_ 접두 이름)에 만든다.
+# 🔔 이 앱만 쓰는 표 — wezest-10core 와 같은 Neon DB(public 스키마)를 쓸 수 있어서
+# 앱 표와 똑같이 `w3d_` 접두 이름으로 만든다 (w3d_push_subscriptions 등).
+# 10코어의 동명 표와 겹치지 않아 CREATE TABLE IF NOT EXISTS 가 남의 표를
+# 지나치거나, 남의 표에 칸을 더하는 일이 없다.
 _APP_TABLES = [
     ("push_subscriptions",
      "CREATE TABLE IF NOT EXISTS {t}("
@@ -399,9 +400,9 @@ def _connect_postgres(url):
 
 
 _COLUMN_MIGRATIONS = {
-    # 같은 이름의 표가 이미 있던 DB(Neon 기존 프로젝트 등)에서도
-    # 필요한 칸이 없으면 채워 넣는다.
-    "profiles": {
+    # 이 앱의 표에 필요한 칸이 없으면 채워 넣는다 (예전 표 구조로 만들어진
+    # DB 에서도 그대로 쓸 수 있게).  열쇠는 w3d_ 접두까지 붙인 실제 표 이름이다.
+    "w3d_profiles": {
         "cloth": "INTEGER NOT NULL DEFAULT 0",
         "hair": "INTEGER NOT NULL DEFAULT 0",
         "gender": "TEXT NOT NULL DEFAULT 'f'",
@@ -411,7 +412,7 @@ _COLUMN_MIGRATIONS = {
         "created_at": "TEXT NOT NULL DEFAULT ''",
         "updated_at": "TEXT NOT NULL DEFAULT ''",
     },
-    "presence": {
+    "w3d_presence": {
         "x": "REAL NOT NULL DEFAULT 0", "z": "REAL NOT NULL DEFAULT 0",
         "ry": "REAL NOT NULL DEFAULT 0",
         "sitting": "INTEGER NOT NULL DEFAULT 0",
@@ -420,33 +421,33 @@ _COLUMN_MIGRATIONS = {
         "emote": "TEXT NOT NULL DEFAULT ''",
         "updated": "REAL NOT NULL DEFAULT 0",
     },
-    "feed_posts": {
+    "w3d_feed_posts": {
         "photo": "TEXT", "kind": "TEXT NOT NULL DEFAULT 'feed'",
         "day": "TEXT NOT NULL DEFAULT ''",
         "month": "TEXT NOT NULL DEFAULT ''",
         "ts": "TEXT NOT NULL DEFAULT ''",
     },
-    "album": {"caption": "TEXT NOT NULL DEFAULT ''",
-              "ts": "TEXT NOT NULL DEFAULT ''"},
-    "wishes": {"ts": "TEXT NOT NULL DEFAULT ''"},
-    "reviews": {"day": "TEXT NOT NULL DEFAULT ''",
-                "ts": "TEXT NOT NULL DEFAULT ''"},
-    "zone_sessions": {
+    "w3d_album": {"caption": "TEXT NOT NULL DEFAULT ''",
+                  "ts": "TEXT NOT NULL DEFAULT ''"},
+    "w3d_wishes": {"ts": "TEXT NOT NULL DEFAULT ''"},
+    "w3d_reviews": {"day": "TEXT NOT NULL DEFAULT ''",
+                   "ts": "TEXT NOT NULL DEFAULT ''"},
+    "w3d_zone_sessions": {
         "time_text": "TEXT NOT NULL DEFAULT ''",
         "title": "TEXT NOT NULL DEFAULT ''",
         "day": "TEXT NOT NULL DEFAULT ''",
         "month": "TEXT NOT NULL DEFAULT ''",
         "ts": "TEXT NOT NULL DEFAULT ''",
     },
-    "zone_photos": {
+    "w3d_zone_photos": {
         "caption": "TEXT NOT NULL DEFAULT ''",
         "day": "TEXT NOT NULL DEFAULT ''",
         "month": "TEXT NOT NULL DEFAULT ''",
         "ts": "TEXT NOT NULL DEFAULT ''",
     },
-    "item_memos": {"memo": "TEXT NOT NULL DEFAULT ''",
-                   "ts": "TEXT NOT NULL DEFAULT ''"},
-    "cheer_msgs": {"ts": "REAL NOT NULL DEFAULT 0"},
+    "w3d_item_memos": {"memo": "TEXT NOT NULL DEFAULT ''",
+                       "ts": "TEXT NOT NULL DEFAULT ''"},
+    "w3d_cheer_msgs": {"ts": "REAL NOT NULL DEFAULT 0"},
 }
 
 
@@ -455,10 +456,10 @@ def _init_schema(conn):
               else "INTEGER PRIMARY KEY AUTOINCREMENT")
     for ddl in _SCHEMA:
         conn.execute(ddl.replace("{ID}", id_ddl))
-    # 🔔 이 앱만 쓰는 표(푸시 구독·기기 토큰)는 전용 자리에 만든다.
-    #    (PostgreSQL 의 CREATE INDEX 는 인덱스 이름에 스키마를 붙일 수 없다 —
-    #     표 이름에만 붙인다.  여기서 생긴 오류로 DB 판별 자체가 실패하지 않도록
-    #     문장마다 따로 시도한다.)
+    # 🔔 이 앱만 쓰는 표(푸시 구독·설정·기기 토큰)도 앱 표와 같은 w3d_ 접두 이름으로
+    #    만든다.  (표 이름이 겹치지 않으므로 public 스키마에 그대로 둘 수 있고,
+    #     PgBouncer 풀러에서 search_path 가 유지되지 않는 문제도 없다.)
+    #    문장마다 따로 시도해, 하나가 실패해도 DB 판별 자체가 죽지 않게 한다.
     for table, create, index_col in _APP_TABLES:
         try:
             full = w3d_schema.name(conn, table)
@@ -466,17 +467,19 @@ def _init_schema(conn):
             if index_col:
                 conn.execute(
                     "CREATE INDEX IF NOT EXISTS idx_%s_%s ON %s(%s)"
-                    % (table, index_col, full, index_col))
+                    % (full, index_col, full, index_col))
             conn.commit()
         except Exception as exc:
             conn.rollback()
             print("[wezest-3d] %s 표를 만들지 못했습니다: %s" % (table, exc), flush=True)
     # 기존 DB 마이그레이션: 없는 칸 채우기
+    #   public 스키마의 그 표 하나만 본다. (예전에 모든 스키마를 훑어 다른 앱
+    #   스키마의 동명 표를 보고 ALTER 를 건너뛰던 문제를 되풀이하지 않는다.)
     for table, columns in _COLUMN_MIGRATIONS.items():
         if conn.kind == "postgres":
             cols = [r["column_name"] for r in conn.all(
                 "SELECT column_name FROM information_schema.columns"
-                " WHERE table_name=?", (table,))]
+                " WHERE table_name=? AND table_schema='public'", (table,))]
         else:
             cols = [r["name"] for r in conn.all(
                 "PRAGMA table_info(%s)" % table)]
@@ -620,12 +623,12 @@ def profile_dict(row):
 
 def ensure_profile(conn, name, cloth=DEFAULT_CLOTH, hair=DEFAULT_HAIR, gender=None):
     """프로필이 없으면 만든다. (row, created) 반환."""
-    row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
+    row = conn.one("SELECT * FROM w3d_profiles WHERE name=?", (name,))
     if row:
         if gender in ("f", "m"):
-            conn.execute("UPDATE profiles SET gender=?, updated_at=?"
+            conn.execute("UPDATE w3d_profiles SET gender=?, updated_at=?"
                          " WHERE name=?", (gender, ts_str(), name))
-            row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
+            row = conn.one("SELECT * FROM w3d_profiles WHERE name=?", (name,))
         # 기존 사용자: 기본 헤어/옷 보장 + 성별이 바뀌면 기본으로 되돌림
         g = row["gender"] if row["gender"] in ("f", "m") else "f"
         owned = _loads(row["owned"], [])
@@ -643,10 +646,10 @@ def ensure_profile(conn, name, cloth=DEFAULT_CLOTH, hair=DEFAULT_HAIR, gender=No
                 changed = True
         if changed:
             conn.execute(
-                "UPDATE profiles SET owned=?, equipped=?, updated_at=?"
+                "UPDATE w3d_profiles SET owned=?, equipped=?, updated_at=?"
                 " WHERE name=?",
                 (json.dumps(owned), json.dumps(equipped), ts_str(), name))
-            row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
+            row = conn.one("SELECT * FROM w3d_profiles WHERE name=?", (name,))
         return row, False
     g = gender if gender in ("f", "m") else "f"
     owned = ["cloth_%06x" % cloth, "hair_%06x" % hair,
@@ -655,21 +658,21 @@ def ensure_profile(conn, name, cloth=DEFAULT_CLOTH, hair=DEFAULT_HAIR, gender=No
                 "hairstyle": BASIC_HAIRSTYLE[g], "outfit": BASIC_OUTFIT[g]}
     now = ts_str()
     conn.try_execute(
-        "INSERT INTO profiles(name, cloth, hair, gender, coins, owned,"
+        "INSERT INTO w3d_profiles(name, cloth, hair, gender, coins, owned,"
         " equipped, created_at, updated_at) VALUES(?,?,?,?,0,?,?,?,?)",
         (name, cloth, hair, gender if gender in ("f", "m") else "f",
          json.dumps(owned), json.dumps(equipped), now, now))
-    return conn.one("SELECT * FROM profiles WHERE name=?", (name,)), True
+    return conn.one("SELECT * FROM w3d_profiles WHERE name=?", (name,)), True
 
 
 def save_wardrobe(conn, name, owned=None, equipped=None):
-    row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
+    row = conn.one("SELECT * FROM w3d_profiles WHERE name=?", (name,))
     if owned is None:
         owned = _loads(row["owned"], [])
     if equipped is None:
         equipped = _loads(row["equipped"], {})
     conn.execute(
-        "UPDATE profiles SET owned=?, equipped=?, updated_at=? WHERE name=?",
+        "UPDATE w3d_profiles SET owned=?, equipped=?, updated_at=? WHERE name=?",
         (json.dumps(owned), json.dumps(equipped), ts_str(), name))
     return owned, equipped
 
@@ -677,24 +680,24 @@ def save_wardrobe(conn, name, owned=None, equipped=None):
 def today_items(conn, name, day=None):
     day = day or today_str()
     rows = conn.all(
-        "SELECT item FROM checks WHERE name=? AND day=?", (name, day))
+        "SELECT item FROM w3d_checks WHERE name=? AND day=?", (name, day))
     checked = {r["item"] for r in rows}
     return [i for i in ITEM_IDS if i in checked]
 
 
 def add_event(conn, text):
-    conn.execute("INSERT INTO board_events(text, ts) VALUES(?,?)",
+    conn.execute("INSERT INTO w3d_board_events(text, ts) VALUES(?,?)",
                  (text, ts_str()))
 
 
 def award_coins(conn, name, day, reason, amount):
     """하루·사유당 1회만 지급. 실제 지급액(0 또는 amount)을 반환."""
     inserted = conn.try_execute(
-        "INSERT INTO coin_log(name, day, reason, amount, created_at)"
+        "INSERT INTO w3d_coin_log(name, day, reason, amount, created_at)"
         " VALUES(?,?,?,?,?)", (name, day, reason, amount, ts_str()))
     if not inserted:
         return 0
-    conn.execute("UPDATE profiles SET coins=coins+?, updated_at=?"
+    conn.execute("UPDATE w3d_profiles SET coins=coins+?, updated_at=?"
                  " WHERE name=?", (amount, ts_str(), name))
     return amount
 
@@ -702,23 +705,23 @@ def award_coins(conn, name, day, reason, amount):
 def revoke_coins(conn, name, day, reason):
     """지급 기록이 있으면 회수한다(잔액 0 미만 금지). 회수액 반환(음수)."""
     row = conn.one(
-        "SELECT amount FROM coin_log WHERE name=? AND day=? AND reason=?",
+        "SELECT amount FROM w3d_coin_log WHERE name=? AND day=? AND reason=?",
         (name, day, reason))
     if not row:
         return 0
     amount = int(row["amount"])
     conn.execute(
-        "DELETE FROM coin_log WHERE name=? AND day=? AND reason=?",
+        "DELETE FROM w3d_coin_log WHERE name=? AND day=? AND reason=?",
         (name, day, reason))
     conn.execute(
-        "UPDATE profiles SET coins=CASE WHEN coins-? >= 0 THEN coins-?"
+        "UPDATE w3d_profiles SET coins=CASE WHEN coins-? >= 0 THEN coins-?"
         " ELSE 0 END, updated_at=? WHERE name=?",
         (amount, amount, ts_str(), name))
     return -amount
 
 
 def get_coins(conn, name):
-    row = conn.one("SELECT coins FROM profiles WHERE name=?", (name,))
+    row = conn.one("SELECT coins FROM w3d_profiles WHERE name=?", (name,))
     return int(row["coins"]) if row else 0
 
 
@@ -726,12 +729,12 @@ def apply_check(conn, name, item, checked, day=None):
     """도장 토글 + 코인 규칙. (items, earned) 반환."""
     day = day or today_str()
     existing = conn.one(
-        "SELECT item FROM checks WHERE name=? AND day=? AND item=?",
+        "SELECT item FROM w3d_checks WHERE name=? AND day=? AND item=?",
         (name, day, item))
     earned = 0
     if checked and not existing:
         conn.execute(
-            "INSERT INTO checks(name, day, item, created_at) VALUES(?,?,?,?)",
+            "INSERT INTO w3d_checks(name, day, item, created_at) VALUES(?,?,?,?)",
             (name, day, item, ts_str()))
         earned = award_coins(conn, name, day, "check:" + item, 1)
         items = today_items(conn, name, day)
@@ -740,7 +743,7 @@ def apply_check(conn, name, item, checked, day=None):
         return items, earned
     if not checked and existing:
         conn.execute(
-            "DELETE FROM checks WHERE name=? AND day=? AND item=?",
+            "DELETE FROM w3d_checks WHERE name=? AND day=? AND item=?",
             (name, day, item))
         earned = revoke_coins(conn, name, day, "check:" + item)
     return today_items(conn, name, day), earned
@@ -750,7 +753,7 @@ def apply_check(conn, name, item, checked, day=None):
 def _month_winner(conn, month):
     """해당 월 1위. 동점이면 총점에 먼저 도달한 사람, 그래도 같으면 이름순."""
     rows = conn.all(
-        "SELECT name, created_at FROM checks WHERE day LIKE ?",
+        "SELECT name, created_at FROM w3d_checks WHERE day LIKE ?",
         (month + "-%",))
     totals = {}
     reached = {}
@@ -765,17 +768,17 @@ def _month_winner(conn, month):
 
 
 def _grant_award(conn, month):
-    if conn.one("SELECT month FROM awards WHERE month=?", (month,)):
+    if conn.one("SELECT month FROM w3d_awards WHERE month=?", (month,)):
         return
     winner = _month_winner(conn, month)
     if not winner:
         return
     if not conn.try_execute(
-            "INSERT INTO awards(month, name, ts) VALUES(?,?,?)",
+            "INSERT INTO w3d_awards(month, name, ts) VALUES(?,?,?)",
             (month, winner, ts_str())):
         return
     ensure_profile(conn, winner)
-    row = conn.one("SELECT * FROM profiles WHERE name=?", (winner,))
+    row = conn.one("SELECT * FROM w3d_profiles WHERE name=?", (winner,))
     owned = _loads(row["owned"], [])
     if "diamond_headband" not in owned:
         owned.append("diamond_headband")
@@ -801,7 +804,7 @@ def build_board(conn):
     maybe_grant(conn)
     now = now_seoul()
     day = today_str(now)
-    profiles = conn.all("SELECT name FROM profiles")
+    profiles = conn.all("SELECT name FROM w3d_profiles")
     status = []
     for p in profiles:
         items = today_items(conn, p["name"], day)
@@ -810,12 +813,12 @@ def build_board(conn):
                        "item_ids": items})
     status.sort(key=lambda s: (-s["n"], s["name"]))
     events = [r["text"] for r in conn.all(
-        "SELECT text FROM board_events ORDER BY id DESC LIMIT 8")]
+        "SELECT text FROM w3d_board_events ORDER BY id DESC LIMIT 8")]
     pv_index = (now.year * 12 + (now.month - 1)) % len(PV_GOALS)
     # 오늘의 상: 10코어 1등 / 꾸준상 / 음원듣기상
     month = day[:7]
     rows = conn.all(
-        "SELECT name, day, item, created_at FROM checks WHERE day LIKE ?",
+        "SELECT name, day, item, created_at FROM w3d_checks WHERE day LIKE ?",
         (month + "%",))
     by_name = {}
     for r in rows:
@@ -940,7 +943,7 @@ def _ua():
 
 
 def tokens_table(conn):
-    """기기 토큰 표 이름 — 다른 앱과 같은 DB를 써도 부딪히지 않는 자리에 만든다."""
+    """기기 토큰 표 이름 (w3d_device_tokens) — 10코어의 같은 이름 표와 부딪히지 않는다."""
     return w3d_schema.name(conn, "device_tokens")
 
 
@@ -977,7 +980,7 @@ def set_token_cookie(resp, token):
 
 def last_position(conn, name):
     """이 캐릭터가 마지막으로 있던 자리 (다시 들어오면 그 자리에 서게)."""
-    row = conn.one("SELECT x, z, ry FROM presence WHERE name=?", (name,))
+    row = conn.one("SELECT x, z, ry FROM w3d_presence WHERE name=?", (name,))
     if not row:
         return None
     return {"x": float(row["x"]), "z": float(row["z"]), "ry": float(row["ry"])}
@@ -985,7 +988,7 @@ def last_position(conn, name):
 
 def login_payload(conn, name):
     """입장/자동 로그인 응답의 공통 부분."""
-    row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
+    row = conn.one("SELECT * FROM w3d_profiles WHERE name=?", (name,))
     if not row:
         return None
     items = today_items(conn, name)
@@ -1101,7 +1104,7 @@ def api_restore():
         hair = int(equipped["hair"][5:], 16) if color_re.match(
             equipped.get("hair") or "") else int(row["hair"])
         conn.execute(
-            "UPDATE profiles SET coins=CASE WHEN coins<? THEN ? ELSE coins END,"
+            "UPDATE w3d_profiles SET coins=CASE WHEN coins<? THEN ? ELSE coins END,"
             " owned=?, equipped=?, cloth=?, hair=?, updated_at=? WHERE name=?",
             (coins, coins, json.dumps(owned), json.dumps(equipped),
              cloth, hair, ts_str(), name))
@@ -1115,9 +1118,9 @@ def api_restore():
             for item in items[:10]:
                 if item in ITEM_LABEL:
                     conn.try_execute(
-                        "INSERT INTO checks(name, day, item, created_at)"
+                        "INSERT INTO w3d_checks(name, day, item, created_at)"
                         " VALUES(?,?,?,?)", (name, day, item, ts_str()))
-        row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
+        row = conn.one("SELECT * FROM w3d_profiles WHERE name=?", (name,))
         items = today_items(conn, name)
         result = {
             "ok": True,
@@ -1174,10 +1177,10 @@ def api_presence():
     with db() as conn:
         ensure_profile(conn, name)
         # 🔔 이번 신호를 넣기 전의 마지막 신호 시각 — 이 간격으로 '새로 들어옴'을 판단한다
-        prev = conn.one("SELECT updated FROM presence WHERE name=?", (name,))
+        prev = conn.one("SELECT updated FROM w3d_presence WHERE name=?", (name,))
         prev_updated = float(prev["updated"]) if prev else 0.0
         conn.execute(
-            "INSERT INTO presence(name, x, z, ry, sitting, bike, bubble,"
+            "INSERT INTO w3d_presence(name, x, z, ry, sitting, bike, bubble,"
             " emote, updated) VALUES(?,?,?,?,?,?,?,?,?)"
             " ON CONFLICT(name) DO UPDATE SET x=excluded.x, z=excluded.z,"
             " ry=excluded.ry, sitting=excluded.sitting, bike=excluded.bike,"
@@ -1186,8 +1189,8 @@ def api_presence():
             (name, x, z, ry, 1 if data.get("sitting") else 0,
              1 if data.get("bike") else 0, bubble, emote, now_epoch))
         rows = conn.all(
-            "SELECT pr.*, p.cloth, p.hair, p.gender, p.equipped FROM presence pr"
-            " JOIN profiles p ON p.name=pr.name"
+            "SELECT pr.*, p.cloth, p.hair, p.gender, p.equipped FROM w3d_presence pr"
+            " JOIN w3d_profiles p ON p.name=pr.name"
             " WHERE pr.name<>? AND pr.updated>=?",
             (name, now_epoch - 20))
         others = []
@@ -1210,7 +1213,7 @@ def api_presence():
                 "updated": float(r["updated"]),
             })
         cheer_rows = conn.all(
-            "SELECT id, from_name FROM cheer_msgs"
+            "SELECT id, from_name FROM w3d_cheer_msgs"
             " WHERE to_name=? AND ts>=? ORDER BY id",
             (name, now_epoch - 15))
         cheers = [{"id": int(r["id"]), "from": r["from_name"]}
@@ -1234,9 +1237,9 @@ def api_cheer_msg():
     with db() as conn:
         ensure_profile(conn, name)
         conn.execute(
-            "INSERT INTO cheer_msgs(from_name, to_name, ts)"
+            "INSERT INTO w3d_cheer_msgs(from_name, to_name, ts)"
             " VALUES(?,?,?)", (name, to_name, time.time()))
-        conn.execute("DELETE FROM cheer_msgs WHERE ts<?",
+        conn.execute("DELETE FROM w3d_cheer_msgs WHERE ts<?",
                      (time.time() - 3600,))
     return jsonify({"ok": True})
 
@@ -1250,7 +1253,7 @@ def api_board():
 
 # ---------------------------------------------------------------- 피드
 def _post_dict(conn, row):
-    likes = conn.all("SELECT name FROM feed_likes WHERE post_id=? ORDER BY name",
+    likes = conn.all("SELECT name FROM w3d_feed_likes WHERE post_id=? ORDER BY name",
                      (row["id"],))
     liked_by = [r["name"] for r in likes]
     return {"id": int(row["id"]), "name": row["name"], "text": row["text"],
@@ -1262,7 +1265,7 @@ def _post_dict(conn, row):
 def api_feed_list():
     with db() as conn:
         rows = conn.all(
-            "SELECT * FROM feed_posts WHERE month=? ORDER BY id DESC LIMIT 100",
+            "SELECT * FROM w3d_feed_posts WHERE month=? ORDER BY id DESC LIMIT 100",
             (month_str(),))
         posts = [_post_dict(conn, r) for r in rows]
     return jsonify({"ok": True, "posts": posts})
@@ -1288,13 +1291,13 @@ def api_feed_create():
     with db() as conn:
         ensure_profile(conn, name)
         post_id = conn.insert_id(
-            "INSERT INTO feed_posts(name, text, photo, kind, day, month, ts)"
+            "INSERT INTO w3d_feed_posts(name, text, photo, kind, day, month, ts)"
             " VALUES(?,?,?,?,?,?,?)",
             (name, text, photo, kind, today_str(), month_str(), ts_str()))
         earned = 0
         if kind == "cert" and len(today_items(conn, name)) == 10:
             earned = award_coins(conn, name, today_str(), "cert10", 10)
-        row = conn.one("SELECT * FROM feed_posts WHERE id=?", (post_id,))
+        row = conn.one("SELECT * FROM w3d_feed_posts WHERE id=?", (post_id,))
         result = {"ok": True, "post": _post_dict(conn, row),
                   "coins": get_coins(conn, name), "earned": earned}
     return jsonify(result)
@@ -1311,23 +1314,23 @@ def api_feed_like():
         return err("게시물 id가 필요해요.")
     with db() as conn:
         ensure_profile(conn, name)
-        if not conn.one("SELECT id FROM feed_posts WHERE id=?", (post_id,)):
+        if not conn.one("SELECT id FROM w3d_feed_posts WHERE id=?", (post_id,)):
             return err("게시물을 찾을 수 없어요.", 404)
         existing = conn.one(
-            "SELECT name FROM feed_likes WHERE post_id=? AND name=?",
+            "SELECT name FROM w3d_feed_likes WHERE post_id=? AND name=?",
             (post_id, name))
         if existing:
             conn.execute(
-                "DELETE FROM feed_likes WHERE post_id=? AND name=?",
+                "DELETE FROM w3d_feed_likes WHERE post_id=? AND name=?",
                 (post_id, name))
             liked = False
         else:
             conn.execute(
-                "INSERT INTO feed_likes(post_id, name) VALUES(?,?)",
+                "INSERT INTO w3d_feed_likes(post_id, name) VALUES(?,?)",
                 (post_id, name))
             liked = True
         count = conn.one(
-            "SELECT COUNT(*) AS c FROM feed_likes WHERE post_id=?",
+            "SELECT COUNT(*) AS c FROM w3d_feed_likes WHERE post_id=?",
             (post_id,))
         result = {"ok": True, "likes": int(count["c"]), "liked": liked}
     return jsonify(result)
@@ -1337,7 +1340,7 @@ def api_feed_like():
 @app.route("/api/album", methods=["GET"])
 def api_album_list():
     with db() as conn:
-        rows = conn.all("SELECT * FROM album ORDER BY id DESC LIMIT 100")
+        rows = conn.all("SELECT * FROM w3d_album ORDER BY id DESC LIMIT 100")
         photos = [{"id": int(r["id"]), "name": r["name"],
                    "photo": r["photo"], "caption": r["caption"],
                    "ts": r["ts"]} for r in rows]
@@ -1359,9 +1362,9 @@ def api_album_create():
     with db() as conn:
         ensure_profile(conn, name)
         photo_id = conn.insert_id(
-            "INSERT INTO album(name, photo, caption, ts) VALUES(?,?,?,?)",
+            "INSERT INTO w3d_album(name, photo, caption, ts) VALUES(?,?,?,?)",
             (name, photo, caption, ts_str()))
-        row = conn.one("SELECT * FROM album WHERE id=?", (photo_id,))
+        row = conn.one("SELECT * FROM w3d_album WHERE id=?", (photo_id,))
         result = {"ok": True, "photo": {
             "id": int(row["id"]), "name": row["name"], "photo": row["photo"],
             "caption": row["caption"], "ts": row["ts"]}}
@@ -1371,12 +1374,12 @@ def api_album_create():
 def _wish_list(conn, month=None):
     month = month or month_str()
     rows = conn.all(
-        "SELECT * FROM wishes WHERE ts LIKE ? ORDER BY id DESC LIMIT 100",
+        "SELECT * FROM w3d_wishes WHERE ts LIKE ? ORDER BY id DESC LIMIT 100",
         (month + "-%",))
     out = []
     for r in rows:
         prays = [x["name"] for x in conn.all(
-            "SELECT name FROM wish_prays WHERE wish_id=? ORDER BY ts",
+            "SELECT name FROM w3d_wish_prays WHERE wish_id=? ORDER BY ts",
             (r["id"],))]
         out.append({"id": int(r["id"]), "name": r["name"],
                     "text": r["text"], "ts": r["ts"], "prays": prays,
@@ -1404,18 +1407,18 @@ def api_wishes_create():
         ensure_profile(conn, name)
         month = month_str()
         mine = conn.one(
-            "SELECT COUNT(*) AS c FROM wishes WHERE name=? AND ts LIKE ?",
+            "SELECT COUNT(*) AS c FROM w3d_wishes WHERE name=? AND ts LIKE ?",
             (name, month + "-%"))
         if int(mine["c"]) >= 5:
             return err("이번 달 소원은 5개까지 달 수 있어요.")
         wish_id = conn.insert_id(
-            "INSERT INTO wishes(name, text, ts) VALUES(?,?,?)",
+            "INSERT INTO w3d_wishes(name, text, ts) VALUES(?,?,?)",
             (name, text, ts_str()))
         # 하루 첫 소원 코인 10~20 (사람·날짜로 결정되는 값)
         seed = sum(ord(c) for c in (name + today_str()))
         earned = award_coins(conn, name, today_str(), "wish",
                              10 + seed % 11)
-        row = conn.one("SELECT * FROM wishes WHERE id=?", (wish_id,))
+        row = conn.one("SELECT * FROM w3d_wishes WHERE id=?", (wish_id,))
         result = {"ok": True, "earned": earned,
                   "coins": get_coins(conn, name), "wish": {
             "id": int(row["id"]), "name": row["name"], "text": row["text"],
@@ -1430,12 +1433,12 @@ def api_rankings():
     day, month = today_str(now), month_str(now)
     with db() as conn:
         maybe_grant(conn)
-        names = [r["name"] for r in conn.all("SELECT name FROM profiles")]
+        names = [r["name"] for r in conn.all("SELECT name FROM w3d_profiles")]
         today = [{"name": n, "n": len(today_items(conn, n, day))}
                  for n in names]
         today.sort(key=lambda s: (-s["n"], s["name"]))
         month_rows = conn.all(
-            "SELECT name, item FROM checks WHERE day LIKE ?", (month + "-%",))
+            "SELECT name, item FROM w3d_checks WHERE day LIKE ?", (month + "-%",))
         totals = {n: 0 for n in names}
         per_item = {i: {} for i in ITEM_IDS}
         for r in month_rows:
@@ -1457,7 +1460,7 @@ def api_rankings():
                 categories.append({"item": item_id, "label": label,
                                    "name": None, "count": 0})
         award_row = conn.one(
-            "SELECT month, name FROM awards ORDER BY month DESC LIMIT 1")
+            "SELECT month, name FROM w3d_awards ORDER BY month DESC LIMIT 1")
         result = {
             "ok": True,
             "today": today,
@@ -1518,7 +1521,7 @@ def api_shop_buy():
             return err("코인이 부족해요. (보유 %d, 가격 %d)"
                        % (profile["coins"], item["price"]))
         conn.execute(
-            "UPDATE profiles SET coins=coins-?, updated_at=? WHERE name=?",
+            "UPDATE w3d_profiles SET coins=coins-?, updated_at=? WHERE name=?",
             (item["price"], ts_str(), name))
         owned = profile["owned"] + [item_id]
         save_wardrobe(conn, name, owned=owned)
@@ -1557,7 +1560,7 @@ def api_shop_equip():
             elif item["kind"] == "hair":
                 hair = item["color"]
         conn.execute(
-            "UPDATE profiles SET cloth=?, hair=?, updated_at=? WHERE name=?",
+            "UPDATE w3d_profiles SET cloth=?, hair=?, updated_at=? WHERE name=?",
             (cloth, hair, ts_str(), name))
         save_wardrobe(conn, name, equipped=equipped)
         result = {"ok": True, "equipped": equipped,
@@ -1568,7 +1571,7 @@ def api_shop_equip():
 # ---------------------------------------------------------------- soop·후기·굿모닝
 def _attendance(conn, day):
     rows = conn.all(
-        "SELECT name, mode FROM soop_attendance WHERE day=? ORDER BY name",
+        "SELECT name, mode FROM w3d_soop_attendance WHERE day=? ORDER BY name",
         (day,))
     return [{"name": r["name"], "mode": r["mode"]} for r in rows]
 
@@ -1592,15 +1595,15 @@ def api_soop_create():
     with db() as conn:
         ensure_profile(conn, name)
         cur = conn.one(
-            "SELECT mode FROM soop_attendance WHERE name=? AND day=?",
+            "SELECT mode FROM w3d_soop_attendance WHERE name=? AND day=?",
             (name, today_str()))
         if cur and cur["mode"] == mode:
             conn.execute(
-                "DELETE FROM soop_attendance WHERE name=? AND day=?",
+                "DELETE FROM w3d_soop_attendance WHERE name=? AND day=?",
                 (name, today_str()))
         else:
             conn.execute(
-                "INSERT INTO soop_attendance(name, day, mode, ts)"
+                "INSERT INTO w3d_soop_attendance(name, day, mode, ts)"
                 " VALUES(?,?,?,?) ON CONFLICT(name, day)"
                 " DO UPDATE SET mode=excluded.mode, ts=excluded.ts",
                 (name, today_str(), mode, ts_str()))
@@ -1620,7 +1623,7 @@ def api_review():
     with db() as conn:
         ensure_profile(conn, name)
         conn.insert_id(
-            "INSERT INTO reviews(name, text, day, ts) VALUES(?,?,?,?)",
+            "INSERT INTO w3d_reviews(name, text, day, ts) VALUES(?,?,?,?)",
             (name, text, today_str(), ts_str()))
         items, earned = apply_check(conn, name, "meeting", True)
         earned += award_coins(conn, name, today_str(), "review", 5)
@@ -1638,11 +1641,11 @@ def api_goodmorning():
     with db() as conn:
         ensure_profile(conn, name)
         already = conn.one(
-            "SELECT name FROM goodmorning WHERE name=? AND day=?",
+            "SELECT name FROM w3d_goodmorning WHERE name=? AND day=?",
             (name, today_str())) is not None
         if not already:
             conn.execute(
-                "INSERT INTO goodmorning(name, day, ts) VALUES(?,?,?)",
+                "INSERT INTO w3d_goodmorning(name, day, ts) VALUES(?,?,?)",
                 (name, today_str(), ts_str()))
     return jsonify({"ok": True, "already": already})
 
@@ -1760,7 +1763,7 @@ def _zone_coin(conn, name, zone):
 
 def _session_dict(conn, row):
     joins = [r["name"] for r in conn.all(
-        "SELECT name FROM zone_joins WHERE session_id=? ORDER BY ts",
+        "SELECT name FROM w3d_zone_joins WHERE session_id=? ORDER BY ts",
         (row["id"],))]
     return {"id": int(row["id"]), "zone": row["zone"], "name": row["name"],
             "time": row["time_text"], "title": row["title"],
@@ -1773,21 +1776,21 @@ def api_zones():
     with db() as conn:
         if zone == "all":
             sessions = [_session_dict(conn, r) for r in conn.all(
-                "SELECT * FROM zone_sessions ORDER BY id DESC LIMIT 60")]
+                "SELECT * FROM w3d_zone_sessions ORDER BY id DESC LIMIT 60")]
             result = {"ok": True, "zone": "all", "sessions": sessions}
         elif zone:
             if zone not in ZONE_IDS:
                 return err("알 수 없는 존이에요.", 404)
             sessions = [_session_dict(conn, r) for r in conn.all(
-                "SELECT * FROM zone_sessions WHERE zone=?"
+                "SELECT * FROM w3d_zone_sessions WHERE zone=?"
                 " ORDER BY id DESC LIMIT 30", (zone,))]
             photos = [{"id": int(r["id"]), "name": r["name"],
                        "photo": r["photo"], "caption": r["caption"],
                        "ts": r["ts"]} for r in conn.all(
-                "SELECT * FROM zone_photos WHERE zone=? AND month=?"
+                "SELECT * FROM w3d_zone_photos WHERE zone=? AND month=?"
                 " ORDER BY id DESC LIMIT 6", (zone, month_str()))]
             photo_count = conn.one(
-                "SELECT COUNT(*) AS c FROM zone_photos"
+                "SELECT COUNT(*) AS c FROM w3d_zone_photos"
                 " WHERE zone=? AND month=?", (zone, month_str()))
             result = {"ok": True, "zone": zone, "sessions": sessions,
                       "photos": photos,
@@ -1813,11 +1816,11 @@ def api_zone_session():
     with db() as conn:
         ensure_profile(conn, name)
         sid = conn.insert_id(
-            "INSERT INTO zone_sessions(zone, name, time_text, title,"
+            "INSERT INTO w3d_zone_sessions(zone, name, time_text, title,"
             " day, month, ts) VALUES(?,?,?,?,?,?,?)",
             (zone, name, time_text, title, today_str(), month_str(),
              ts_str()))
-        row = conn.one("SELECT * FROM zone_sessions WHERE id=?", (sid,))
+        row = conn.one("SELECT * FROM w3d_zone_sessions WHERE id=?", (sid,))
         result = {"ok": True, "session": _session_dict(conn, row)}
     return jsonify(result)
 
@@ -1834,15 +1837,15 @@ def api_zone_session_edit():
     if not time_text or not title:
         return err("시간과 한마디를 적어주세요.")
     with db() as conn:
-        row = conn.one("SELECT * FROM zone_sessions WHERE id=?", (sid,))
+        row = conn.one("SELECT * FROM w3d_zone_sessions WHERE id=?", (sid,))
         if not row:
             return err("약속을 찾을 수 없어요.", 404)
         if row["name"] != name:
             return err("내 약속만 고칠 수 있어요.", 403)
         conn.execute(
-            "UPDATE zone_sessions SET time_text=?, title=? WHERE id=?",
+            "UPDATE w3d_zone_sessions SET time_text=?, title=? WHERE id=?",
             (time_text, title, sid))
-        row = conn.one("SELECT * FROM zone_sessions WHERE id=?", (sid,))
+        row = conn.one("SELECT * FROM w3d_zone_sessions WHERE id=?", (sid,))
         result = {"ok": True, "session": _session_dict(conn, row)}
     return jsonify(result)
 
@@ -1855,13 +1858,13 @@ def api_zone_session_delete():
     if not name or not isinstance(sid, int):
         return err("요청이 올바르지 않아요.")
     with db() as conn:
-        row = conn.one("SELECT * FROM zone_sessions WHERE id=?", (sid,))
+        row = conn.one("SELECT * FROM w3d_zone_sessions WHERE id=?", (sid,))
         if not row:
             return err("약속을 찾을 수 없어요.", 404)
         if row["name"] != name:
             return err("내 약속만 지울 수 있어요.", 403)
-        conn.execute("DELETE FROM zone_joins WHERE session_id=?", (sid,))
-        conn.execute("DELETE FROM zone_sessions WHERE id=?", (sid,))
+        conn.execute("DELETE FROM w3d_zone_joins WHERE session_id=?", (sid,))
+        conn.execute("DELETE FROM w3d_zone_sessions WHERE id=?", (sid,))
     return jsonify({"ok": True})
 
 
@@ -1874,26 +1877,26 @@ def api_zone_join():
         return err("요청이 올바르지 않아요.")
     with db() as conn:
         ensure_profile(conn, name)
-        row = conn.one("SELECT * FROM zone_sessions WHERE id=?", (sid,))
+        row = conn.one("SELECT * FROM w3d_zone_sessions WHERE id=?", (sid,))
         if not row:
             return err("약속을 찾을 수 없어요.", 404)
         joined = conn.one(
-            "SELECT name FROM zone_joins WHERE session_id=? AND name=?",
+            "SELECT name FROM w3d_zone_joins WHERE session_id=? AND name=?",
             (sid, name))
         earned = 0
         if joined:
             conn.execute(
-                "DELETE FROM zone_joins WHERE session_id=? AND name=?",
+                "DELETE FROM w3d_zone_joins WHERE session_id=? AND name=?",
                 (sid, name))
             now_joined = False
         else:
             count = conn.one(
-                "SELECT COUNT(*) AS c FROM zone_joins WHERE session_id=?",
+                "SELECT COUNT(*) AS c FROM w3d_zone_joins WHERE session_id=?",
                 (sid,))
             if int(count["c"]) >= 30:
                 return err("참여자가 가득 찼어요.")
             conn.execute(
-                "INSERT INTO zone_joins(session_id, name, day, ts)"
+                "INSERT INTO w3d_zone_joins(session_id, name, day, ts)"
                 " VALUES(?,?,?,?)", (sid, name, today_str(), ts_str()))
             now_joined = True
             earned = _zone_coin(conn, name, row["zone"])
@@ -1921,14 +1924,14 @@ def api_zone_photo():
     with db() as conn:
         ensure_profile(conn, name)
         pid = conn.insert_id(
-            "INSERT INTO zone_photos(zone, name, photo, caption, day,"
+            "INSERT INTO w3d_zone_photos(zone, name, photo, caption, day,"
             " month, ts) VALUES(?,?,?,?,?,?,?)",
             (zone, name, photo, caption, today_str(), month_str(),
              ts_str()))
         earned = _zone_coin(conn, name, zone)
         if zone == "cafe":
             conn.try_execute(
-                "INSERT INTO goodmorning(name, day, ts) VALUES(?,?,?)",
+                "INSERT INTO w3d_goodmorning(name, day, ts) VALUES(?,?,?)",
                 (name, today_str(), ts_str()))
         result = {"ok": True, "id": pid, "earned": earned,
                   "coins": get_coins(conn, name)}
@@ -1945,20 +1948,20 @@ def api_wish_pray():
         return err("요청이 올바르지 않아요.")
     with db() as conn:
         ensure_profile(conn, name)
-        if not conn.one("SELECT id FROM wishes WHERE id=?", (wid,)):
+        if not conn.one("SELECT id FROM w3d_wishes WHERE id=?", (wid,)):
             return err("소원을 찾을 수 없어요.", 404)
         cur = conn.one(
-            "SELECT name FROM wish_prays WHERE wish_id=? AND name=?",
+            "SELECT name FROM w3d_wish_prays WHERE wish_id=? AND name=?",
             (wid, name))
         earned = 0
         if cur:
             conn.execute(
-                "DELETE FROM wish_prays WHERE wish_id=? AND name=?",
+                "DELETE FROM w3d_wish_prays WHERE wish_id=? AND name=?",
                 (wid, name))
             praying = False
         else:
             conn.execute(
-                "INSERT INTO wish_prays(wish_id, name, ts) VALUES(?,?,?)",
+                "INSERT INTO w3d_wish_prays(wish_id, name, ts) VALUES(?,?,?)",
                 (wid, name, ts_str()))
             praying = True
             earned = award_coins(conn, name, today_str(), "pray", 5)
@@ -1977,12 +1980,12 @@ def api_wish_edit():
     if not name or not isinstance(wid, int) or not text:
         return err("요청이 올바르지 않아요.")
     with db() as conn:
-        row = conn.one("SELECT * FROM wishes WHERE id=?", (wid,))
+        row = conn.one("SELECT * FROM w3d_wishes WHERE id=?", (wid,))
         if not row:
             return err("소원을 찾을 수 없어요.", 404)
         if row["name"] != name:
             return err("내 소원만 고칠 수 있어요.", 403)
-        conn.execute("UPDATE wishes SET text=? WHERE id=?", (text, wid))
+        conn.execute("UPDATE w3d_wishes SET text=? WHERE id=?", (text, wid))
     return jsonify({"ok": True})
 
 
@@ -1994,13 +1997,13 @@ def api_wish_delete():
     if not name or not isinstance(wid, int):
         return err("요청이 올바르지 않아요.")
     with db() as conn:
-        row = conn.one("SELECT * FROM wishes WHERE id=?", (wid,))
+        row = conn.one("SELECT * FROM w3d_wishes WHERE id=?", (wid,))
         if not row:
             return err("소원을 찾을 수 없어요.", 404)
         if row["name"] != name:
             return err("내 소원만 지울 수 있어요.", 403)
-        conn.execute("DELETE FROM wish_prays WHERE wish_id=?", (wid,))
-        conn.execute("DELETE FROM wishes WHERE id=?", (wid,))
+        conn.execute("DELETE FROM w3d_wish_prays WHERE wish_id=?", (wid,))
+        conn.execute("DELETE FROM w3d_wishes WHERE id=?", (wid,))
     return jsonify({"ok": True})
 
 
@@ -2008,7 +2011,7 @@ def api_wish_delete():
 def api_reviews():
     with db() as conn:
         rows = conn.all(
-            "SELECT * FROM reviews ORDER BY id DESC LIMIT 60")
+            "SELECT * FROM w3d_reviews ORDER BY id DESC LIMIT 60")
         reviews = [{"id": int(r["id"]), "name": r["name"],
                     "text": r["text"], "day": r["day"], "ts": r["ts"]}
                    for r in rows]
@@ -2026,12 +2029,12 @@ def api_review_edit():
     if not name or not isinstance(rid, int) or not text:
         return err("요청이 올바르지 않아요.")
     with db() as conn:
-        row = conn.one("SELECT * FROM reviews WHERE id=?", (rid,))
+        row = conn.one("SELECT * FROM w3d_reviews WHERE id=?", (rid,))
         if not row:
             return err("후기를 찾을 수 없어요.", 404)
         if row["name"] != name:
             return err("내 후기만 고칠 수 있어요.", 403)
-        conn.execute("UPDATE reviews SET text=? WHERE id=?", (text, rid))
+        conn.execute("UPDATE w3d_reviews SET text=? WHERE id=?", (text, rid))
     return jsonify({"ok": True})
 
 
@@ -2043,12 +2046,12 @@ def api_review_delete():
     if not name or not isinstance(rid, int):
         return err("요청이 올바르지 않아요.")
     with db() as conn:
-        row = conn.one("SELECT * FROM reviews WHERE id=?", (rid,))
+        row = conn.one("SELECT * FROM w3d_reviews WHERE id=?", (rid,))
         if not row:
             return err("후기를 찾을 수 없어요.", 404)
         if row["name"] != name:
             return err("내 후기만 지울 수 있어요.", 403)
-        conn.execute("DELETE FROM reviews WHERE id=?", (rid,))
+        conn.execute("DELETE FROM w3d_reviews WHERE id=?", (rid,))
     return jsonify({"ok": True})
 
 
@@ -2061,12 +2064,12 @@ def api_album_edit():
     if not name or not isinstance(pid, int) or caption is None:
         return err("요청이 올바르지 않아요.")
     with db() as conn:
-        row = conn.one("SELECT * FROM album WHERE id=?", (pid,))
+        row = conn.one("SELECT * FROM w3d_album WHERE id=?", (pid,))
         if not row:
             return err("사진을 찾을 수 없어요.", 404)
         if row["name"] != name:
             return err("내 사진만 고칠 수 있어요.", 403)
-        conn.execute("UPDATE album SET caption=? WHERE id=?",
+        conn.execute("UPDATE w3d_album SET caption=? WHERE id=?",
                      (caption, pid))
     return jsonify({"ok": True})
 
@@ -2079,12 +2082,12 @@ def api_album_delete():
     if not name or not isinstance(pid, int):
         return err("요청이 올바르지 않아요.")
     with db() as conn:
-        row = conn.one("SELECT * FROM album WHERE id=?", (pid,))
+        row = conn.one("SELECT * FROM w3d_album WHERE id=?", (pid,))
         if not row:
             return err("사진을 찾을 수 없어요.", 404)
         if row["name"] != name:
             return err("내 사진만 지울 수 있어요.", 403)
-        conn.execute("DELETE FROM album WHERE id=?", (pid,))
+        conn.execute("DELETE FROM w3d_album WHERE id=?", (pid,))
     return jsonify({"ok": True})
 
 
@@ -2097,7 +2100,7 @@ def api_item_memo():
             return err("이름을 입력해주세요.")
         with db() as conn:
             rows = conn.all(
-                "SELECT item, memo FROM item_memos"
+                "SELECT item, memo FROM w3d_item_memos"
                 " WHERE name=? AND day=?", (name, today_str()))
             memos = {r["item"]: r["memo"] for r in rows}
         return jsonify({"ok": True, "memos": memos})
@@ -2111,13 +2114,13 @@ def api_item_memo():
         ensure_profile(conn, name)
         if memo:
             conn.execute(
-                "INSERT INTO item_memos(name, day, item, memo, ts)"
+                "INSERT INTO w3d_item_memos(name, day, item, memo, ts)"
                 " VALUES(?,?,?,?,?) ON CONFLICT(name, day, item)"
                 " DO UPDATE SET memo=excluded.memo, ts=excluded.ts",
                 (name, today_str(), item, memo, ts_str()))
         else:
             conn.execute(
-                "DELETE FROM item_memos WHERE name=? AND day=? AND item=?",
+                "DELETE FROM w3d_item_memos WHERE name=? AND day=? AND item=?",
                 (name, today_str(), item))
     return jsonify({"ok": True})
 
@@ -2240,7 +2243,7 @@ def api_promotions():
 
 
 def _award_scores(conn, month):
-    names = [r["name"] for r in conn.all("SELECT name FROM profiles")]
+    names = [r["name"] for r in conn.all("SELECT name FROM w3d_profiles")]
     scores = {n: {"name": n, "core": 0, "sessions": 0, "joins": 0,
                   "photos": 0, "comments": 0, "reactions": 0}
               for n in names}
@@ -2249,24 +2252,24 @@ def _award_scores(conn, month):
         if name in scores:
             scores[name][key] += 1
 
-    for r in conn.all("SELECT name FROM checks WHERE day LIKE ?",
+    for r in conn.all("SELECT name FROM w3d_checks WHERE day LIKE ?",
                       (month + "-%",)):
         bump(r["name"], "core")
-    for r in conn.all("SELECT name FROM zone_sessions WHERE month=?",
+    for r in conn.all("SELECT name FROM w3d_zone_sessions WHERE month=?",
                       (month,)):
         bump(r["name"], "sessions")
-    for r in conn.all("SELECT name FROM zone_joins WHERE day LIKE ?",
+    for r in conn.all("SELECT name FROM w3d_zone_joins WHERE day LIKE ?",
                       (month + "-%",)):
         bump(r["name"], "joins")
-    for r in conn.all("SELECT name FROM zone_photos WHERE month=?",
+    for r in conn.all("SELECT name FROM w3d_zone_photos WHERE month=?",
                       (month,)):
         bump(r["name"], "photos")
-    for r in conn.all("SELECT name FROM reviews WHERE day LIKE ?",
+    for r in conn.all("SELECT name FROM w3d_reviews WHERE day LIKE ?",
                       (month + "-%",)):
         bump(r["name"], "comments")
     for r in conn.all(
-            "SELECT p.name AS name FROM feed_likes l"
-            " JOIN feed_posts p ON p.id=l.post_id WHERE p.month=?",
+            "SELECT p.name AS name FROM w3d_feed_likes l"
+            " JOIN w3d_feed_posts p ON p.id=l.post_id WHERE p.month=?",
             (month,)):
         bump(r["name"], "reactions")
     out = []
@@ -2275,7 +2278,7 @@ def _award_scores(conn, month):
                       + s["photos"] * 3 + s["comments"] * 2
                       + s["reactions"])
         cheers = conn.one(
-            "SELECT COUNT(*) AS c FROM cheers"
+            "SELECT COUNT(*) AS c FROM w3d_cheers"
             " WHERE month=? AND to_name=?", (month, s["name"]))
         s["cheers"] = int(cheers["c"])
         out.append(s)
@@ -2290,7 +2293,7 @@ def api_awards():
     with db() as conn:
         scores = _award_scores(conn, month)
         my_cheers = [r["to_name"] for r in conn.all(
-            "SELECT to_name FROM cheers WHERE month=? AND from_name=?",
+            "SELECT to_name FROM w3d_cheers WHERE month=? AND from_name=?",
             (month, name))] if name else []
     return jsonify({"ok": True, "month": month, "scores": scores,
                     "my_cheers": my_cheers})
@@ -2309,16 +2312,16 @@ def api_cheer():
     with db() as conn:
         ensure_profile(conn, name)
         cur = conn.one(
-            "SELECT to_name FROM cheers WHERE month=? AND from_name=?"
+            "SELECT to_name FROM w3d_cheers WHERE month=? AND from_name=?"
             " AND to_name=?", (month, name, to_name))
         if cur:
             conn.execute(
-                "DELETE FROM cheers WHERE month=? AND from_name=?"
+                "DELETE FROM w3d_cheers WHERE month=? AND from_name=?"
                 " AND to_name=?", (month, name, to_name))
             cheering = False
         else:
             conn.execute(
-                "INSERT INTO cheers(month, from_name, to_name, ts)"
+                "INSERT INTO w3d_cheers(month, from_name, to_name, ts)"
                 " VALUES(?,?,?,?)", (month, name, to_name, ts_str()))
             cheering = True
         scores = _award_scores(conn, month)

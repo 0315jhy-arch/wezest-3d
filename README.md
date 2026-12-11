@@ -50,10 +50,15 @@ python app.py
 - ⚠️ Render 무료 플랜에서는 파일 DB(SQLite)가 재배포/재시작 시 초기화될 수 있다.
   기록을 영구 보존하려면 PostgreSQL을 만들고 `DATABASE_URL`을 연결해야 한다.
 - 테스트용으로 `WEZEST3D_DB_PATH` 환경변수로 SQLite 경로를 바꿀 수 있다.
-- 🔒 이 앱만 쓰는 표(`push_subscriptions`·`push_settings`·`device_tokens`)는
-  wezest-10core 와 같은 Neon DB를 쓰더라도 부딪히지 않도록 `w3d_schema.py` 가 정한
-  자리에 만든다 (PostgreSQL이면 `wezest3d` 전용 스키마, 그 스키마를 만들 권한이
-  없으면 `w3d_` 접두 이름). 나머지 표는 지금 코드대로 기본 스키마에 만든다.
+- 🧱 이 앱의 모든 표는 이름 앞에 `w3d_` 를 붙인다 (`w3d_profiles`·`w3d_checks`·
+  `w3d_board_events`·`w3d_push_subscriptions`·`w3d_device_tokens` … 모두 23개,
+  목록은 `w3d_schema.py` 의 `TABLES`).
+  wezest-10core 와 같은 Neon DB의 **같은 public 스키마**를 함께 쓰더라도 표 이름이
+  겹치지 않아, `CREATE TABLE IF NOT EXISTS` 가 10코어의 `profiles`·`board_events` 를
+  그대로 지나치거나 거기에 칸을 더하는 일이 없다. (10코어 표는 건드리지 않는다.)
+  예전에는 `wezest3d` 전용 스키마 + `SET search_path` 방식을 썼지만, Render 가 쓰는
+  PgBouncer 풀러에서는 그 설정이 유지되지 않아 public 을 다시 보게 됐다.
+  표 이름 자체를 바꾸면 DB 종류(SQLite/PostgreSQL)와 상관없이 같은 SQL 이 맞는다.
 
 ## 포함되지 않은 것
 
@@ -70,7 +75,7 @@ python app.py
   헤더의 🔔 버튼에서 바꾼다(끈 상태는 그 기기에 기억).
   아이폰은 iOS 16.4+ 에서 **홈 화면에 추가**한 앱에서만 웹푸시가 되며, 사파리 탭에서는
   그 방법을 안내한다.
-- 서버: `push_service.py` (VAPID 키 자동 생성·`push_settings` 보관, 구독 `push_subscriptions`,
+- 서버: `push_service.py` (VAPID 키 자동 생성·`w3d_push_settings` 보관, 구독 `w3d_push_subscriptions`,
   만료 404/410 구독 자동 삭제). `VAPID_PUBLIC_KEY`·`VAPID_PRIVATE_KEY`·`VAPID_CLAIMS_SUB`
   환경변수가 있으면 그 키를 먼저 쓴다(없으면 서버가 만들어 DB에 저장).
 - API: `GET /api/push/vapid_key`, `GET /api/push/status?name=`, `POST /api/push/subscribe`,
