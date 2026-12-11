@@ -31,7 +31,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-11.3"
+APP_REV = "2026-12-11.4"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -192,6 +192,90 @@ def month_str(dt=None):
 
 def ts_str(dt=None):
     return (dt or now_seoul()).isoformat(timespec="seconds")
+
+
+# --------------------------------------- ⚡ 짧은 인메모리 읽기 캐시 (존 시트)
+# 이 서버에서 Neon 왕복 한 번이 0.3~0.7초라, 존 시트를 열 때마다 DB 를 다녀오면
+# 두 번째부터도 1초 가까이 걸린다.  읽기 결과를 짧게(10~30초) 기억해 두고,
+# 그 내용을 바꾸는 쓰기 API 가 불릴 때 해당 태그만 즉시 버려서 최신을 보장한다.
+#   · 프로세스 안(워커 1개)에서만 쓰는 캐시라 여러 워커 사이 정합 문제가 없다.
+#   · 값은 jsonify 로 그대로 나가는 dict/list — 요청 쪽에서 고쳐 쓰지 않는다.
+_CACHE = {}
+_CACHE_LOCK = threading.Lock()
+_CACHE_MAX = 600
+
+
+def cache_get(tag, key):
+    ent = _CACHE.get((tag, key))
+    if ent is None:
+        return None
+    if ent[0] < time.time():
+        with _CACHE_LOCK:
+            _CACHE.pop((tag, key), None)
+        return None
+    return ent[1]
+
+
+def cache_put(tag, key, value, ttl):
+    with _CACHE_LOCK:
+        now = time.time()
+        if len(_CACHE) >= _CACHE_MAX:
+            for k in [k for k, v in _CACHE.items() if v[0] < now]:
+                _CACHE.pop(k, None)
+            if len(_CACHE) >= _CACHE_MAX:      # 그래도 많으면 통째로 비운다
+                _CACHE.clear()
+        _CACHE[(tag, key)] = (now + ttl, value)
+    return value
+
+
+def cache_drop(*tags):
+    """그 태그의 캐시를 즉시 버린다 (쓰기 API 가 부른다)."""
+    if not tags:
+        return
+    tags = set(tags)
+    with _CACHE_LOCK:
+        for k in [k for k in _CACHE if k[0] in tags]:
+            _CACHE.pop(k, None)
+
+
+def memo_read(tag, key, ttl, build):
+    """캐시에 있으면 그것을, 없으면 build() 로 만들어 담아 돌려준다."""
+    hit = cache_get(tag, key)
+    if hit is not None:
+        return hit
+    return cache_put(tag, key, build(), ttl)
+
+
+PHOTO_CACHE_LIMIT = 1_500_000   # 사진(data URI) 합계가 이보다 큰 목록은 메모리에 담지 않는다
+
+
+def memo_photos(tag, key, ttl, build, limit=PHOTO_CACHE_LIMIT):
+    """사진이 섞인 목록용 — 사진이 작을 때만 캐시에 담는다(메모리 보호)."""
+    hit = cache_get(tag, key)
+    if hit is not None:
+        return hit
+    value = build()
+    try:
+        size = sum(len(x.get("photo") or "") for x in value
+                   if isinstance(x, dict))
+        if size <= limit:
+            cache_put(tag, key, value, ttl)
+    except Exception:
+        pass
+    return value
+
+
+# 태그 이름 — 쓰기 API 에서 cache_drop("soop") 처럼 쓴다.
+TAG_SOOP = "soop"          # SOOP 참석 표시
+TAG_REVIEWS = "reviews"    # SOOP 미팅 후기
+TAG_WISHES = "wishes"      # 소원 트리
+TAG_ALBUM = "album"        # 사진첩
+TAG_ZONES = "zones"        # 존 약속·인증샷
+TAG_RANK = "rankings"      # 순위·이벤트
+TAG_AWARDS = "awards"      # 명예의 단상
+TAG_FEED = "feed"          # 피드
+TAG_SHOP = "shop"          # 옷장(코인·보유)
+TAG_MEMO = "memo"          # 도장 메모
 
 
 # ---------------------------------------------------------------- DB 계층
@@ -852,6 +936,7 @@ def award_coins(conn, name, day, reason, amount):
         return 0
     conn.execute("UPDATE w3d_profiles SET coins=coins+?, updated_at=?"
                  " WHERE name=?", (amount, ts_str(), name))
+    cache_drop(TAG_SHOP)        # 코인이 바뀌었으니 옷장 머리말도 새로 읽는다
     return amount
 
 
@@ -870,6 +955,7 @@ def revoke_coins(conn, name, day, reason):
         "UPDATE w3d_profiles SET coins=CASE WHEN coins-? >= 0 THEN coins-?"
         " ELSE 0 END, updated_at=? WHERE name=?",
         (amount, amount, ts_str(), name))
+    cache_drop(TAG_SHOP)
     return -amount
 
 
@@ -1530,6 +1616,7 @@ def api_restore():
             "today": {"day": today, "items": items, "n": len(items)},
             "board": build_board(conn),
         }
+    cache_drop(TAG_SHOP, TAG_RANK, TAG_AWARDS)
     return jsonify(result)
 
 
@@ -1564,6 +1651,7 @@ def api_check():
                 items, coins, earned, added, removed = fast
                 if (added or removed) and not dry:
                     _board_changed()     # 전광판이 바뀐 도장을 바로 보여 주게
+                    cache_drop(TAG_RANK, TAG_AWARDS, TAG_SHOP)
                 return jsonify({"ok": True, "items": items, "n": len(items),
                                 "coins": coins, "earned": earned,
                                 "added": added, "removed": removed,
@@ -1578,6 +1666,7 @@ def api_check():
         items, earned = apply_check(conn, name, item, data["checked"])
         result = {"ok": True, "items": items, "n": len(items),
                   "coins": get_coins(conn, name), "earned": earned}
+    cache_drop(TAG_RANK, TAG_AWARDS, TAG_SHOP)
     return jsonify(result)
 
 
@@ -1769,13 +1858,19 @@ def _likes_map(conn, ids):
 
 @app.route("/api/feed", methods=["GET"])
 def api_feed_list():
-    with db() as conn:
-        rows = conn.all(
-            "SELECT * FROM w3d_feed_posts WHERE month=? ORDER BY id DESC LIMIT 100",
-            (month_str(),))
-        like_map = _likes_map(conn, [int(r["id"]) for r in rows])
-        posts = [_post_dict(conn, r, like_map.get(int(r["id"]), [])) for r in rows]
-    return jsonify({"ok": True, "posts": posts})
+    month = month_str()
+
+    def build():
+        with db() as conn:
+            rows = conn.all(
+                "SELECT * FROM w3d_feed_posts WHERE month=? ORDER BY id DESC LIMIT 100",
+                (month,))
+            like_map = _likes_map(conn, [int(r["id"]) for r in rows])
+            return [_post_dict(conn, r, like_map.get(int(r["id"]), []))
+                    for r in rows]
+
+    return jsonify({"ok": True,
+                    "posts": memo_photos(TAG_FEED, month, 10, build)})
 
 
 @app.route("/api/feed", methods=["POST"])
@@ -1807,6 +1902,7 @@ def api_feed_create():
         row = conn.one("SELECT * FROM w3d_feed_posts WHERE id=?", (post_id,))
         result = {"ok": True, "post": _post_dict(conn, row),
                   "coins": get_coins(conn, name), "earned": earned}
+    cache_drop(TAG_FEED)
     return jsonify(result)
 
 
@@ -1840,18 +1936,21 @@ def api_feed_like():
             "SELECT COUNT(*) AS c FROM w3d_feed_likes WHERE post_id=?",
             (post_id,))
         result = {"ok": True, "likes": int(count["c"]), "liked": liked}
+    cache_drop(TAG_FEED, TAG_AWARDS)
     return jsonify(result)
 
 
 # ---------------------------------------------------------------- 사진첩·소원
 @app.route("/api/album", methods=["GET"])
 def api_album_list():
-    with db() as conn:
-        rows = conn.all("SELECT * FROM w3d_album ORDER BY id DESC LIMIT 100")
-        photos = [{"id": int(r["id"]), "name": r["name"],
-                   "photo": r["photo"], "caption": r["caption"],
-                   "ts": r["ts"]} for r in rows]
-    return jsonify({"ok": True, "photos": photos})
+    def build():
+        with db() as conn:
+            rows = conn.all("SELECT * FROM w3d_album ORDER BY id DESC LIMIT 100")
+            return [{"id": int(r["id"]), "name": r["name"],
+                     "photo": r["photo"], "caption": r["caption"],
+                     "ts": r["ts"]} for r in rows]
+
+    return jsonify({"ok": True, "photos": memo_photos(TAG_ALBUM, "all", 30, build)})
 
 
 @app.route("/api/album", methods=["POST"])
@@ -1875,30 +1974,44 @@ def api_album_create():
         result = {"ok": True, "photo": {
             "id": int(row["id"]), "name": row["name"], "photo": row["photo"],
             "caption": row["caption"], "ts": row["ts"]}}
+    cache_drop(TAG_ALBUM)
     return jsonify(result)
 
 
 def _wish_list(conn, month=None):
+    """이번 달 소원 + 기도 명단.  예전에는 소원마다 기도를 따로 읽어
+    N+1(소원 100개면 101문장)이었다 → 지금은 문장 2개."""
     month = month or month_str()
     rows = conn.all(
         "SELECT * FROM w3d_wishes WHERE ts LIKE ? ORDER BY id DESC LIMIT 100",
         (month + "-%",))
+    if not rows:
+        return []
+    ids = [int(r["id"]) for r in rows]
+    marks = ",".join("?" for _ in ids)
+    prays = {}
+    for x in conn.all(
+            "SELECT wish_id, name FROM w3d_wish_prays WHERE wish_id IN ("
+            + marks + ") ORDER BY ts", tuple(ids)):
+        prays.setdefault(int(x["wish_id"]), []).append(x["name"])
     out = []
     for r in rows:
-        prays = [x["name"] for x in conn.all(
-            "SELECT name FROM w3d_wish_prays WHERE wish_id=? ORDER BY ts",
-            (r["id"],))]
+        names = prays.get(int(r["id"]), [])
         out.append({"id": int(r["id"]), "name": r["name"],
-                    "text": r["text"], "ts": r["ts"], "prays": prays,
-                    "pray_count": len(prays)})
+                    "text": r["text"], "ts": r["ts"], "prays": names,
+                    "pray_count": len(names)})
     return out
 
 
 @app.route("/api/wishes", methods=["GET"])
 def api_wishes_list():
-    with db() as conn:
-        wishes = _wish_list(conn)
-    return jsonify({"ok": True, "wishes": wishes})
+    month = month_str()
+
+    def build():
+        with db() as conn:
+            return _wish_list(conn, month)
+
+    return jsonify({"ok": True, "wishes": memo_read(TAG_WISHES, month, 15, build)})
 
 
 @app.route("/api/wishes", methods=["POST"])
@@ -1930,6 +2043,7 @@ def api_wishes_create():
                   "coins": get_coins(conn, name), "wish": {
             "id": int(row["id"]), "name": row["name"], "text": row["text"],
             "ts": row["ts"], "prays": [], "pray_count": 0}}
+    cache_drop(TAG_WISHES)
     return jsonify(result)
 
 
@@ -1938,37 +2052,43 @@ def api_wishes_create():
 def api_rankings():
     now = now_seoul()
     day, month = today_str(now), month_str(now)
-    with db() as conn:
-        maybe_grant(conn)
-        names = [r["name"] for r in conn.all("SELECT name FROM w3d_profiles")]
-        day_map = today_items_map(conn, day)
-        today = [{"name": n, "n": len(day_map.get(n, []))} for n in names]
-        today.sort(key=lambda s: (-s["n"], s["name"]))
-        month_rows = conn.all(
-            "SELECT name, item FROM w3d_checks WHERE day LIKE ?", (month + "-%",))
-        totals = {n: 0 for n in names}
-        per_item = {i: {} for i in ITEM_IDS}
-        for r in month_rows:
-            totals[r["name"]] = totals.get(r["name"], 0) + 1
-            per_item[r["item"]][r["name"]] = \
-                per_item[r["item"]].get(r["name"], 0) + 1
-        month_list = [{"name": n, "total": t} for n, t in totals.items()]
-        month_list.sort(key=lambda s: (-s["total"], s["name"]))
-        categories = []
-        for item_id, label in ITEMS:
-            counts = per_item[item_id]
-            if counts:
-                best_name = sorted(counts,
-                                   key=lambda n: (-counts[n], n))[0]
-                categories.append({"item": item_id, "label": label,
-                                   "name": best_name,
-                                   "count": counts[best_name]})
-            else:
-                categories.append({"item": item_id, "label": label,
-                                   "name": None, "count": 0})
-        award_row = conn.one(
-            "SELECT month, name FROM w3d_awards ORDER BY month DESC LIMIT 1")
-        result = {
+
+    def build():
+        with db() as conn:
+            maybe_grant(conn)
+            names = [r["name"] for r in conn.all("SELECT name FROM w3d_profiles")]
+            # 이번 달 도장을 한 문장으로 받아 오늘치도 함께 센다 (예전엔 오늘·이번달
+            # 두 번 질의했다).  프로필·도장·어워드 = 3문장.
+            totals = {n: 0 for n in names}
+            today_n = {n: 0 for n in names}
+            per_item = {i: {} for i in ITEM_IDS}
+            for r in conn.all(
+                    "SELECT name, item, day FROM w3d_checks WHERE day LIKE ?",
+                    (month + "-%",)):
+                totals[r["name"]] = totals.get(r["name"], 0) + 1
+                per_item[r["item"]][r["name"]] = \
+                    per_item[r["item"]].get(r["name"], 0) + 1
+                if r["day"] == day:
+                    today_n[r["name"]] = today_n.get(r["name"], 0) + 1
+            today = [{"name": n, "n": today_n.get(n, 0)} for n in names]
+            today.sort(key=lambda s: (-s["n"], s["name"]))
+            month_list = [{"name": n, "total": t} for n, t in totals.items()]
+            month_list.sort(key=lambda s: (-s["total"], s["name"]))
+            categories = []
+            for item_id, label in ITEMS:
+                counts = per_item[item_id]
+                if counts:
+                    best_name = sorted(counts,
+                                       key=lambda n: (-counts[n], n))[0]
+                    categories.append({"item": item_id, "label": label,
+                                       "name": best_name,
+                                       "count": counts[best_name]})
+                else:
+                    categories.append({"item": item_id, "label": label,
+                                       "name": None, "count": 0})
+            award_row = conn.one(
+                "SELECT month, name FROM w3d_awards ORDER BY month DESC LIMIT 1")
+        return {
             "ok": True,
             "today": today,
             "today_best": today[0] if today and today[0]["n"] > 0 else None,
@@ -1986,7 +2106,8 @@ def api_rankings():
                                if award_row else None),
             },
         }
-    return jsonify(result)
+
+    return jsonify(memo_read(TAG_RANK, day, 12, build))
 
 
 # ---------------------------------------------------------------- 상점
@@ -1995,14 +2116,17 @@ def api_shop():
     name = clean_name(request.args.get("name"))
     if not name:
         return err("이름을 입력해주세요.")
-    with db() as conn:
-        row, _created = ensure_profile(conn, name)
-        profile = profile_dict(row)
-        result = {"ok": True, "coins": profile["coins"],
-                  "gender": profile["gender"],
-                  "owned": profile["owned"],
-                  "equipped": profile["equipped"], "items": CATALOG}
-    return jsonify(result)
+
+    def build():
+        with db() as conn:
+            row, _created = ensure_profile(conn, name)
+            profile = profile_dict(row)
+        return {"ok": True, "coins": profile["coins"],
+                "gender": profile["gender"],
+                "owned": profile["owned"],
+                "equipped": profile["equipped"], "items": CATALOG}
+
+    return jsonify(memo_read(TAG_SHOP, name, 20, build))
 
 
 @app.route("/api/shop/buy", methods=["POST"])
@@ -2034,6 +2158,7 @@ def api_shop_buy():
         save_wardrobe(conn, name, owned=owned)
         result = {"ok": True, "coins": get_coins(conn, name),
                   "owned": owned}
+    cache_drop(TAG_SHOP)
     return jsonify(result)
 
 
@@ -2072,6 +2197,7 @@ def api_shop_equip():
         save_wardrobe(conn, name, equipped=equipped)
         result = {"ok": True, "equipped": equipped,
                   "cloth": cloth, "hair": hair}
+    cache_drop(TAG_SHOP)
     return jsonify(result)
 
 
@@ -2085,9 +2211,14 @@ def _attendance(conn, day):
 
 @app.route("/api/soop", methods=["GET"])
 def api_soop_list():
-    with db() as conn:
-        attendance = _attendance(conn, today_str())
-    return jsonify({"ok": True, "attendance": attendance})
+    day = today_str()
+
+    def build():
+        with db() as conn:
+            return _attendance(conn, day)
+
+    return jsonify({"ok": True,
+                    "attendance": memo_read(TAG_SOOP, day, 15, build)})
 
 
 @app.route("/api/soop", methods=["POST"])
@@ -2115,6 +2246,7 @@ def api_soop_create():
                 " DO UPDATE SET mode=excluded.mode, ts=excluded.ts",
                 (name, today_str(), mode, ts_str()))
         result = {"ok": True, "attendance": _attendance(conn, today_str())}
+    cache_drop(TAG_SOOP)
     return jsonify(result)
 
 
@@ -2136,6 +2268,7 @@ def api_review():
         earned += award_coins(conn, name, today_str(), "review", 5)
         result = {"ok": True, "items": items, "n": len(items),
                   "coins": get_coins(conn, name), "earned": earned}
+    cache_drop(TAG_REVIEWS, TAG_RANK, TAG_AWARDS)
     return jsonify(result)
 
 
@@ -2268,43 +2401,74 @@ def _zone_coin(conn, name, zone):
     return award_coins(conn, name, today_str(), "zone:" + zone, 20)
 
 
-def _session_dict(conn, row):
-    joins = [r["name"] for r in conn.all(
-        "SELECT name FROM w3d_zone_joins WHERE session_id=? ORDER BY ts",
-        (row["id"],))]
+def _session_dict_from(row, joins):
     return {"id": int(row["id"]), "zone": row["zone"], "name": row["name"],
             "time": row["time_text"], "title": row["title"],
             "joins": joins, "join_count": len(joins), "ts": row["ts"]}
 
 
+def _zone_sessions(conn, rows):
+    """약속 여러 개 + 참여자 명단.  예전에는 약속마다 참여자를 따로 읽어
+    N+1(약속 30개면 31문장)이었다 → 지금은 문장 2개."""
+    if not rows:
+        return []
+    ids = [int(r["id"]) for r in rows]
+    marks = ",".join("?" for _ in ids)
+    joins = {}
+    for j in conn.all(
+            "SELECT session_id, name FROM w3d_zone_joins WHERE session_id IN ("
+            + marks + ") ORDER BY ts", tuple(ids)):
+        joins.setdefault(int(j["session_id"]), []).append(j["name"])
+    return [_session_dict_from(r, joins.get(int(r["id"]), [])) for r in rows]
+
+
+def _session_dict(conn, row):
+    """약속 하나(쓰기 응답용) — 그 약속의 참여자만 읽는다."""
+    joins = [r["name"] for r in conn.all(
+        "SELECT name FROM w3d_zone_joins WHERE session_id=? ORDER BY ts",
+        (row["id"],))]
+    return _session_dict_from(row, joins)
+
+
 @app.route("/api/zones")
 def api_zones():
     zone = request.args.get("zone", "")
-    with db() as conn:
-        if zone == "all":
-            sessions = [_session_dict(conn, r) for r in conn.all(
-                "SELECT * FROM w3d_zone_sessions ORDER BY id DESC LIMIT 60")]
-            result = {"ok": True, "zone": "all", "sessions": sessions}
-        elif zone:
-            if zone not in ZONE_IDS:
-                return err("알 수 없는 존이에요.", 404)
-            sessions = [_session_dict(conn, r) for r in conn.all(
+    month = month_str()
+
+    def build_all():
+        with db() as conn:
+            return _zone_sessions(conn, conn.all(
+                "SELECT * FROM w3d_zone_sessions ORDER BY id DESC LIMIT 60"))
+
+    def build_zone():
+        with db() as conn:
+            sessions = _zone_sessions(conn, conn.all(
                 "SELECT * FROM w3d_zone_sessions WHERE zone=?"
-                " ORDER BY id DESC LIMIT 30", (zone,))]
+                " ORDER BY id DESC LIMIT 30", (zone,)))
             photos = [{"id": int(r["id"]), "name": r["name"],
                        "photo": r["photo"], "caption": r["caption"],
                        "ts": r["ts"]} for r in conn.all(
                 "SELECT * FROM w3d_zone_photos WHERE zone=? AND month=?"
-                " ORDER BY id DESC LIMIT 6", (zone, month_str()))]
-            photo_count = conn.one(
+                " ORDER BY id DESC LIMIT 6", (zone, month))]
+            count = conn.one(
                 "SELECT COUNT(*) AS c FROM w3d_zone_photos"
-                " WHERE zone=? AND month=?", (zone, month_str()))
-            result = {"ok": True, "zone": zone, "sessions": sessions,
-                      "photos": photos,
-                      "photo_count": int(photo_count["c"])}
-        else:
-            result = {"ok": True, "board": build_board(conn)}
-    return jsonify(result)
+                " WHERE zone=? AND month=?", (zone, month))
+        return {"ok": True, "zone": zone, "sessions": sessions,
+                "photos": photos, "photo_count": int(count["c"])}
+
+    if zone == "all":
+        return jsonify({"ok": True, "zone": "all",
+                        "sessions": memo_read(TAG_ZONES, ("all", month), 12,
+                                         build_all)})
+    if zone:
+        if zone not in ZONE_IDS:
+            return err("알 수 없는 존이에요.", 404)
+        return jsonify(memo_read(TAG_ZONES, (zone, month), 12, build_zone))
+    board = board_cached()
+    if board is None:
+        with db() as conn:
+            board = build_board(conn)
+    return jsonify({"ok": True, "board": board})
 
 
 @app.route("/api/zone_session", methods=["POST"])
@@ -2329,6 +2493,7 @@ def api_zone_session():
              ts_str()))
         row = conn.one("SELECT * FROM w3d_zone_sessions WHERE id=?", (sid,))
         result = {"ok": True, "session": _session_dict(conn, row)}
+    cache_drop(TAG_ZONES, TAG_AWARDS)
     return jsonify(result)
 
 
@@ -2354,6 +2519,7 @@ def api_zone_session_edit():
             (time_text, title, sid))
         row = conn.one("SELECT * FROM w3d_zone_sessions WHERE id=?", (sid,))
         result = {"ok": True, "session": _session_dict(conn, row)}
+    cache_drop(TAG_ZONES)
     return jsonify(result)
 
 
@@ -2372,6 +2538,7 @@ def api_zone_session_delete():
             return err("내 약속만 지울 수 있어요.", 403)
         conn.execute("DELETE FROM w3d_zone_joins WHERE session_id=?", (sid,))
         conn.execute("DELETE FROM w3d_zone_sessions WHERE id=?", (sid,))
+    cache_drop(TAG_ZONES, TAG_AWARDS)
     return jsonify({"ok": True})
 
 
@@ -2410,6 +2577,7 @@ def api_zone_join():
         result = {"ok": True, "joined": now_joined, "earned": earned,
                   "coins": get_coins(conn, name),
                   "session": _session_dict(conn, row)}
+    cache_drop(TAG_ZONES, TAG_AWARDS)
     return jsonify(result)
 
 
@@ -2442,6 +2610,7 @@ def api_zone_photo():
                 (name, today_str(), ts_str()))
         result = {"ok": True, "id": pid, "earned": earned,
                   "coins": get_coins(conn, name)}
+    cache_drop(TAG_ZONES, TAG_AWARDS)
     return jsonify(result)
 
 
@@ -2475,6 +2644,7 @@ def api_wish_pray():
         result = {"ok": True, "praying": praying, "earned": earned,
                   "coins": get_coins(conn, name),
                   "wishes": _wish_list(conn)}
+    cache_drop(TAG_WISHES)
     return jsonify(result)
 
 
@@ -2493,6 +2663,7 @@ def api_wish_edit():
         if row["name"] != name:
             return err("내 소원만 고칠 수 있어요.", 403)
         conn.execute("UPDATE w3d_wishes SET text=? WHERE id=?", (text, wid))
+    cache_drop(TAG_WISHES)
     return jsonify({"ok": True})
 
 
@@ -2511,20 +2682,27 @@ def api_wish_delete():
             return err("내 소원만 지울 수 있어요.", 403)
         conn.execute("DELETE FROM w3d_wish_prays WHERE wish_id=?", (wid,))
         conn.execute("DELETE FROM w3d_wishes WHERE id=?", (wid,))
+    cache_drop(TAG_WISHES)
     return jsonify({"ok": True})
 
 
 @app.route("/api/reviews")
 def api_reviews():
-    with db() as conn:
-        rows = conn.all(
-            "SELECT * FROM w3d_reviews ORDER BY id DESC LIMIT 60")
-        reviews = [{"id": int(r["id"]), "name": r["name"],
-                    "text": r["text"], "day": r["day"], "ts": r["ts"]}
-                   for r in rows]
-        today_count = sum(1 for r in reviews if r["day"] == today_str())
-    return jsonify({"ok": True, "reviews": reviews,
-                    "today_count": today_count})
+    day = today_str()
+
+    def build():
+        with db() as conn:
+            rows = conn.all(
+                "SELECT * FROM w3d_reviews ORDER BY id DESC LIMIT 60")
+            reviews = [{"id": int(r["id"]), "name": r["name"],
+                        "text": r["text"], "day": r["day"], "ts": r["ts"]}
+                       for r in rows]
+            today_count = sum(1 for r in reviews if r["day"] == day)
+        return {"reviews": reviews, "today_count": today_count}
+
+    data = memo_read(TAG_REVIEWS, day, 15, build)
+    return jsonify({"ok": True, "reviews": data["reviews"],
+                    "today_count": data["today_count"]})
 
 
 @app.route("/api/review_edit", methods=["POST"])
@@ -2542,6 +2720,7 @@ def api_review_edit():
         if row["name"] != name:
             return err("내 후기만 고칠 수 있어요.", 403)
         conn.execute("UPDATE w3d_reviews SET text=? WHERE id=?", (text, rid))
+    cache_drop(TAG_REVIEWS)
     return jsonify({"ok": True})
 
 
@@ -2559,6 +2738,7 @@ def api_review_delete():
         if row["name"] != name:
             return err("내 후기만 지울 수 있어요.", 403)
         conn.execute("DELETE FROM w3d_reviews WHERE id=?", (rid,))
+    cache_drop(TAG_REVIEWS)
     return jsonify({"ok": True})
 
 
@@ -2578,6 +2758,7 @@ def api_album_edit():
             return err("내 사진만 고칠 수 있어요.", 403)
         conn.execute("UPDATE w3d_album SET caption=? WHERE id=?",
                      (caption, pid))
+    cache_drop(TAG_ALBUM)
     return jsonify({"ok": True})
 
 
@@ -2595,6 +2776,7 @@ def api_album_delete():
         if row["name"] != name:
             return err("내 사진만 지울 수 있어요.", 403)
         conn.execute("DELETE FROM w3d_album WHERE id=?", (pid,))
+    cache_drop(TAG_ALBUM)
     return jsonify({"ok": True})
 
 
@@ -2605,30 +2787,36 @@ def api_item_memo():
         name = clean_name(request.args.get("name"))
         if not name:
             return err("이름을 입력해주세요.")
-        with db() as conn:
-            rows = conn.all(
-                "SELECT item, memo FROM w3d_item_memos"
-                " WHERE name=? AND day=?", (name, today_str()))
-            memos = {r["item"]: r["memo"] for r in rows}
-        return jsonify({"ok": True, "memos": memos})
+        day = today_str()
+
+        def build():
+            with db() as conn:
+                rows = conn.all(
+                    "SELECT item, memo FROM w3d_item_memos"
+                    " WHERE name=? AND day=?", (name, day))
+            return {r["item"]: r["memo"] for r in rows}
+
+        return jsonify({"ok": True, "memos": memo_read(TAG_MEMO, (name, day), 20,
+                                                 build)})
     data = body()
     name = clean_name(data.get("name"))
     item = data.get("item")
-    memo = clean_text(data.get("memo"), 60)
-    if not name or item not in ITEM_IDS or memo is None:
+    memo_text = clean_text(data.get("memo"), 60)
+    if not name or item not in ITEM_IDS or memo_text is None:
         return err("요청이 올바르지 않아요.")
     with db() as conn:
         ensure_profile(conn, name)
-        if memo:
+        if memo_text:
             conn.execute(
                 "INSERT INTO w3d_item_memos(name, day, item, memo, ts)"
                 " VALUES(?,?,?,?,?) ON CONFLICT(name, day, item)"
                 " DO UPDATE SET memo=excluded.memo, ts=excluded.ts",
-                (name, today_str(), item, memo, ts_str()))
+                (name, today_str(), item, memo_text, ts_str()))
         else:
             conn.execute(
                 "DELETE FROM w3d_item_memos WHERE name=? AND day=? AND item=?",
                 (name, today_str(), item))
+    cache_drop(TAG_MEMO)
     return jsonify({"ok": True})
 
 
@@ -2741,12 +2929,43 @@ def _fetch_promotions():
     return None, ""
 
 
+_PROMO_RUNNING = [False]
+
+
+def _promo_refresh_async():
+    """프로모션 목록을 **뒤에서** 새로 받아 온다 (게시판 열기를 막지 않는다)."""
+    if _PROMO_RUNNING[0]:
+        return
+    if time.time() - _promo_cache["tried"] < 600:      # 최근 시도(실패 포함) → 쉼
+        return
+    _PROMO_RUNNING[0] = True
+
+    def work():
+        try:
+            _fetch_promotions()
+        except Exception:
+            pass
+        finally:
+            _PROMO_RUNNING[0] = False
+
+    threading.Thread(target=work, daemon=True).start()
+
+
 @app.route("/api/promotions")
 def api_promotions():
+    """프로모션 게시판 — **기다리지 않고** 지금 있는 목록을 바로 준다.
+
+    한국암웨이 페이지를 읽어 오는 데 최대 8초가 걸릴 수 있어서, 예전에는 캐시가
+    빈 채로 열린 첫 요청이 그만큼 붙잡혔다.  지금은 내장 목록(또는 예전 캐시)을
+    즉시 돌려주고, 새 목록은 뒤에서 받아 다음에 열 때 보여 준다.
+    """
     now = now_seoul()
-    items, updated = _fetch_promotions()
+    items = _promo_cache["items"]
+    updated = _promo_cache["updated"]
+    if not items or time.time() - _promo_cache["ts"] >= 6 * 3600:
+        _promo_refresh_async()
     live = items is not None
-    if not live:
+    if not items:
         items = [dict(x) for x in PROMOTIONS]
         updated = "2026-12-11"
     return jsonify({"ok": True, "month_label": "%d월" % now.month,
@@ -2798,13 +3017,17 @@ def _award_scores(conn, month):
 def api_awards():
     name = clean_name(request.args.get("name")) or ""
     month = month_str()
-    with db() as conn:
-        scores = _award_scores(conn, month)
-        my_cheers = [r["to_name"] for r in conn.all(
-            "SELECT to_name FROM w3d_cheers WHERE month=? AND from_name=?",
-            (month, name))] if name else []
-    return jsonify({"ok": True, "month": month, "scores": scores,
-                    "my_cheers": my_cheers})
+
+    def build():
+        with db() as conn:
+            scores = _award_scores(conn, month)
+            my_cheers = [r["to_name"] for r in conn.all(
+                "SELECT to_name FROM w3d_cheers WHERE month=? AND from_name=?",
+                (month, name))] if name else []
+        return {"ok": True, "month": month, "scores": scores,
+                "my_cheers": my_cheers}
+
+    return jsonify(memo_read(TAG_AWARDS, (month, name), 12, build))
 
 
 @app.route("/api/cheer", methods=["POST"])
@@ -2833,6 +3056,7 @@ def api_cheer():
                 " VALUES(?,?,?,?)", (month, name, to_name, ts_str()))
             cheering = True
         scores = _award_scores(conn, month)
+    cache_drop(TAG_AWARDS)
     return jsonify({"ok": True, "cheering": cheering, "scores": scores})
 
 

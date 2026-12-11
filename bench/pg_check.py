@@ -282,6 +282,105 @@ for path in ("/api/feed", "/api/rankings", "/api/zones", "/api/awards", "/api/wi
 r = c.post("/api/feed", json={"name": NAME, "text": "pg 점검 피드", "kind": "feed"})
 expect("피드 쓰기 ok", r.get_json().get("ok") is True, r.get_json())
 
+print("\n== 9) 존 읽기 — 두 번째는 DB 왕복 0번(캐시), 쓰기 뒤에는 즉시 새 값")
+
+
+def read_count(path):
+    reset()
+    r = c.get(path)
+    return r, COUNT["sql"]
+
+
+c.post("/api/soop", json={"name": NAME, "mode": "online"})
+c.post("/api/review", json={"name": NAME, "text": "존 점검 후기"})
+c.post("/api/wishes", json={"name": NAME, "text": "존 점검 소원"})
+c.post("/api/zone_session", json={"name": NAME, "zone": "audio",
+                                    "time": "지금", "title": "존 점검 약속"})
+webapp._CACHE.clear()
+
+READS = [
+    ("/api/soop", 1, "참석 표시"),
+    ("/api/reviews", 1, "후기"),
+    ("/api/wishes", 2, "소원+기도"),
+    ("/api/album", 1, "사진첩"),
+    ("/api/zones?zone=audio", 4, "약속+참여자+사진+개수"),
+    ("/api/zones?zone=all", 2, "약속 전체+참여자"),
+    ("/api/rankings", 3, "순위"),
+    ("/api/awards", 3, "명예의 단상"),
+    ("/api/feed", 2, "피드"),
+    ("/api/shop?name=" + NAME, 1, "옷장"),
+]
+for path, want, label in READS:
+    r, n = read_count(path)
+    print("    %-26s 첫 읽기 %d문장 (%s)" % (path, n, label))
+    expect(path + " 읽기 동작", r.get_json().get("ok") is True, r.status_code)
+    expect(path + " 첫 읽기 문장 %d 이하" % want, n <= want, n)
+    r2, n2 = read_count(path)
+    expect(path + " 두 번째는 DB 왕복 0", n2 == 0, n2)
+
+expect("SOOP 첫 읽기에 오늘 참석이 보인다",
+       any(x["name"] == NAME for x in c.get("/api/soop").get_json()["attendance"]))
+expect("소원 첫 읽기에 내 소원이 보인다",
+       any(x["text"] == "존 점검 소원"
+           for x in c.get("/api/wishes").get_json()["wishes"]))
+expect("약속 첫 읽기에 내 약속이 보인다",
+       any(x["title"] == "존 점검 약속"
+           for x in c.get("/api/zones?zone=all").get_json()["sessions"]))
+expect("피드 첫 읽기에 내 글이 보인다",
+       any(x["text"] == "pg 점검 피드"
+           for x in c.get("/api/feed").get_json()["posts"]))
+
+print("  · 쓰기 뒤 캐시 무효화")
+c.get("/api/soop")
+c.post("/api/soop", json={"name": NAME, "mode": "offline"})
+r, n = read_count("/api/soop")
+expect("참석 표시를 바꾸면 다시 읽는다", n == 1, n)
+expect("바뀐 참석 모드가 바로 보인다",
+       any(x["name"] == NAME and x["mode"] == "offline"
+           for x in r.get_json()["attendance"]), r.get_json())
+
+c.get("/api/feed")
+c.post("/api/feed", json={"name": NAME, "text": "pg 점검 피드 둘"})
+r, n = read_count("/api/feed")
+expect("피드를 쓰면 다시 읽는다", n == 2, n)
+expect("새 글이 바로 보인다",
+       any(x["text"] == "pg 점검 피드 둘" for x in r.get_json()["posts"]), None)
+
+c.get("/api/wishes")
+c.post("/api/wish_pray", json={"name": "기도이", "id":
+       c.get("/api/wishes").get_json()["wishes"][0]["id"]})
+r, n = read_count("/api/wishes")
+expect("기도하면 소원 목록을 다시 읽는다", n == 2, n)
+expect("기도 수가 바로 반영", (r.get_json()["wishes"][0]["pray_count"] or 0) >= 1,
+       r.get_json()["wishes"][0])
+
+c.get("/api/zones?zone=audio")
+c.post("/api/zone_join", json={"name": NAME, "id":
+       c.get("/api/zones?zone=all").get_json()["sessions"][0]["id"]})
+r, n = read_count("/api/zones?zone=audio")
+expect("같이하기를 하면 존 목록을 다시 읽는다", n == 4, n)
+
+c.get("/api/shop?name=" + NAME)
+c.post("/api/check", json={"name": NAME, "item": "book", "checked": True})
+r, n = read_count("/api/shop?name=" + NAME)
+expect("도장(코인)이 바뀌면 옷장을 다시 읽는다", n == 1, n)
+expect("바뀐 코인이 옷장에 바로 보인다",
+       r.get_json()["coins"] == c.get("/api/session?token=" + token)
+       .get_json()["profile"]["coins"], r.get_json()["coins"])
+
+print("\n== 10) 캐시가 사진 큰 목록을 메모리에 쌓지 않는지")
+big = "data:image/png;base64," + "A" * 400000
+webapp._CACHE.clear()
+for i in range(4):                    # 4×약 400KB = 1.6MB (보관 상한 1.5MB 넘김)
+    rr = c.post("/api/album", json={"name": NAME, "photo": big,
+                                    "caption": "큰 사진 %d" % i})
+    expect("큰 사진 %d 올리기 ok" % i, rr.get_json().get("ok") is True, rr.status_code)
+r, n = read_count("/api/album")
+expect("사진첩은 그래도 동작", r.get_json().get("ok") is True, r.status_code)
+expect("사진이 큰 목록은 캐시에 담지 않는다",
+       webapp.cache_get(webapp.TAG_ALBUM, "all") is None, len(webapp._CACHE))
+webapp._CACHE.clear()
+
 print()
 print("%d개 확인 · 실패 %d건" % (CHECKED[0], len(FAIL)))
 if FAIL:

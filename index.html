@@ -107,6 +107,11 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 #sheetTitle{font-size:18px;font-weight:900;color:#4a3423}
 #sheetClose{border:0;background:#f3e8d2;color:#6b563e;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}
 .sheet-note{font-size:12.5px;color:#8a755c;line-height:1.6;margin:6px 0 12px}
+/* 존 시트를 0ms 에 열고, 데이터가 아직 없을 때만 이 점 세 개가 부드럽게 돈다 */
+.sheet-loading{display:flex;gap:7px;justify-content:center;align-items:center;padding:26px 0 6px}
+.sheet-loading i{width:9px;height:9px;border-radius:50%;background:#d9c39a;display:block;animation:sheetDot .9s infinite ease-in-out}
+.sheet-loading i:nth-child(2){animation-delay:.15s}.sheet-loading i:nth-child(3){animation-delay:.3s}
+@keyframes sheetDot{0%,80%,100%{transform:translateY(0);opacity:.45}40%{transform:translateY(-5px);opacity:1}}
 .feed-card{border:1px solid #e8dcc2;border-radius:18px;padding:12px 14px;margin-bottom:10px;background:#fff}
 .feed-card .who{font-weight:900;color:#4a3423;font-size:13.5px}
 .feed-card .when{color:#b09a78;font-size:11.5px;margin-left:6px}
@@ -3112,7 +3117,7 @@ function enterLounge(sp,note,ok){
  joy.style.display="block";document.getElementById("emoteBar").style.display="flex";
  entered=true;renderStamps();updateCoinBadge();
  toast("환영해요, "+myName+"님! 💛"+(note||"")+(ok?"":" (서버 연결 실패, 로컬 모드)"));
- me.say("안녕하세요! 💛",3);startSync();loadWishes();
+ me.say("안녕하세요! 💛",3);startSync();loadWishes();prefetchZones();
  try{if(window.WezestPush)window.WezestPush.identify(myName);}catch(e){}
 }
 /* 저장된 기기 토큰으로 입장 화면 없이 바로 들어오기
@@ -3207,6 +3212,47 @@ async function api(path,body){
  const res=await fetch(path,opt);const data=await res.json().catch(()=>null);
  if(!res.ok||!data||data.ok===false)throw new Error((data&&data.error)||("요청 실패 "+res.status));
  return data;}
+/* ⚡ 존 시트는 서버 응답을 기다리지 않는다.
+   마지막으로 받아 둔 내용이 있으면 누르는 순간 그대로 그리고(0ms), 뒤에서 최신을
+   받아 조용히 다시 그린다(stale-while-revalidate).  처음 여는 존이면 부드러운
+   로딩 표시만 0ms 에 띄운다.
+     zc[k] = {d:마지막 데이터, t:받은 시각}
+     zf[k] = 진행 중 요청 (같은 주소를 두 번 보내지 않게) */
+const zc={},zf={};
+function zcget(k){const e=zc[k];return e?e.d:null;}
+function zcset(k,d){const e=zc[k]||(zc[k]={});e.d=d;e.t=Date.now();return d;}
+function zcfresh(k,ms){const e=zc[k];return !!e&&!!e.d&&Date.now()-e.t<(ms||15000);}
+function zcdrop(){for(let i=0;i<arguments.length;i++)delete zc[arguments[i]];}
+function zclear(){for(const k in zc)delete zc[k];}
+function zload(k,path){
+ if(zf[k])return zf[k];
+ zf[k]=api(path).then(r=>{zcset(k,r);delete zf[k];return r;},
+  e=>{delete zf[k];throw e;});
+ return zf[k];}
+function zloading(txt){return '<div class="sheet-loading"><i></i><i></i><i></i></div>'+
+ (txt?'<p class="sheet-note" style="text-align:center;margin:0 0 4px">'+esc(txt)+"</p>":"");}
+/* 입장 직후, 3D 화면 만드는 일을 방해하지 않게 존 데이터를 하나씩 미리 받아 둔다.
+   → 처음 여는 존 시트도 기다리지 않고 바로 뜨다. */
+let prefetchStarted=false;
+function prefetchZones(){
+ if(prefetchStarted)return;prefetchStarted=true;
+ const jobs=[
+  ()=>soopLoad(),
+  ()=>zload("zones:all","/api/zones?zone=all"),
+  ()=>zload("wishes","/api/wishes"),
+  ()=>zload("rankings","/api/rankings"),
+  ()=>zload("zones:cafe","/api/zones?zone=cafe"),
+  ()=>zload("promo","/api/promotions"),
+  ()=>zload("feed","/api/feed"),
+  ()=>zload("album","/api/album"),
+  ()=>zload("shop:"+myName,"/api/shop?name="+encodeURIComponent(myName))];
+ let i=0;
+ const step=()=>{
+  if(i>=jobs.length)return;
+  if(document.hidden){setTimeout(step,2500);return;}
+  try{jobs[i++]().catch(()=>{});}catch(e){i++;}
+  setTimeout(step,900);};
+ setTimeout(step,1200);}
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function updateCoinBadge(){document.getElementById("coinBadge").textContent="🪙 "+myCoins;saveBackup();}
 function applyProfile(p){if(!p)return;selCloth=p.cloth;selHair=p.hair;
@@ -3355,9 +3401,15 @@ document.getElementById("stampGrid").addEventListener("click",e=>{
   bar.appendChild(b);});})();
 /* ===== 시트 공통 ===== */
 const sheetScrim=document.getElementById("sheetScrim"),sheetBody=document.getElementById("sheetBody");
-function openSheet(title,html){document.getElementById("sheetTitle").textContent=title;
+/* 지금 열려 있는 시트의 이름 — 늦게 도착한 응답이 이미 닫은(또는 다른) 시트를
+   다시 그려 열어 버리는 일을 막는다. */
+let curSheetKey="";
+function openSheet(title,html){curSheetKey="";
+ document.getElementById("sheetTitle").textContent=title;
  sheetBody.innerHTML=html;sheetScrim.classList.add("open");}
-function closeSheet(){sheetScrim.classList.remove("open");if(typeof ytDestroy==="function")ytDestroy();
+function openSheetK(key,title,html){openSheet(title,html);curSheetKey=key;}
+function sheetAlive(key){return curSheetKey===key;}
+function closeSheet(){curSheetKey="";sheetScrim.classList.remove("open");if(typeof ytDestroy==="function")ytDestroy();
  if(typeof stopShopPreview==="function")stopShopPreview();}
 document.getElementById("sheetClose").addEventListener("click",closeSheet);
 sheetScrim.addEventListener("click",e=>{if(e.target===sheetScrim)closeSheet();});
@@ -3470,9 +3522,11 @@ sheetBody.addEventListener("click",e=>{
 });
 
 /* ===== 피드 ===== */
-async function openFeedSheet(){openSheet("📰 피드","<p class='sheet-note'>불러오는 중…</p>");
- let posts=[];try{posts=(await api("/api/feed")).posts||[];}
- catch(e){sheetBody.innerHTML="<p class='sheet-note'>피드를 불러오지 못했어요.</p>";return;}
+function openFeedSheet(){
+ const key="feed";
+ const draw=(d,late)=>{
+ if(late&&!sheetAlive(key))return;
+ const posts=(d&&d.posts)||[];
  const store={photo:""};
  const list=posts.length?posts.map(p=>
   '<div class="feed-card"><span class="who">'+esc(p.name)+"님</span>"+
@@ -3483,7 +3537,7 @@ async function openFeedSheet(){openSheet("📰 피드","<p class='sheet-note'>�
   '<button class="like-btn'+((p.liked_by||[]).includes(myName)?" on":"")+'" data-like="'+p.id+
   '" type="button">❤️ '+p.likes+"</button></div>").join("")
   :"<p class='sheet-note'>이번 달 첫 글을 올려보세요!</p>";
- openSheet("📰 피드",
+ openSheetK(key,"📰 피드",
   '<textarea id="feedText" rows="3" placeholder="오늘의 이야기를 적어주세요"></textarea>'+
   '<div class="file-row"><label>📷 갤러리에서 사진<input type="file" id="feedFile" accept="image/*"></label>'+
   '<img id="feedPreview" style="display:none" alt="">'+
@@ -3498,16 +3552,35 @@ async function openFeedSheet(){openSheet("📰 피드","<p class='sheet-note'>�
   try{const r=await api("/api/feed",{name:myName,text,photo:store.photo,kind});
    if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
    toast(r.earned?"🎉 오늘인증 완료! 🪙+"+r.earned:"피드에 올렸어요 📰");
-   openFeedSheet();
+   zcdrop("feed");openFeedSheet();
   }catch(e){toast(e.message);}});
  sheetBody.querySelectorAll("[data-like]").forEach(b=>b.addEventListener("click",async()=>{
-  try{const r=await api("/api/feed/like",{name:myName,id:b.dataset.like});
+  /* 누르는 순간 하트·개수를 바꾼다(Optimistic) — 서버에는 뒤이어 보낸다 */
+  const d0=zcget("feed")||{posts:[]};
+  const id=+b.dataset.like,p=(d0.posts||[]).find(x=>x.id===id);if(!p)return;
+  const on=!(p.liked_by||[]).includes(myName);
+  p.liked_by=on?(p.liked_by||[]).concat([myName]):(p.liked_by||[]).filter(n=>n!==myName);
+  p.likes=p.liked_by.length;
+  b.textContent="❤️ "+p.likes;b.classList.toggle("on",on);
+  try{const r=await api("/api/feed/like",{name:myName,id:id});
+   p.likes=r.likes;p.liked_by=r.liked?p.liked_by:(p.liked_by||[]).filter(n=>n!==myName);
    b.textContent="❤️ "+r.likes;b.classList.toggle("on",!!r.liked);
-  }catch(e){toast(e.message);}}));}
+   zcdrop("feed");
+  }catch(e){toast(e.message);zcdrop("feed");
+   zload("feed","/api/feed").then(d=>draw(d,true)).catch(()=>{});}}));
+ };
+ const cached=zcget("feed");
+ if(cached)draw(cached);else openSheetK(key,"📰 피드",zloading("불러오는 중…"));
+ if(cached&&zcfresh("feed",10000))return;
+ zload("feed","/api/feed").then(d=>draw(d,true)).catch(()=>{
+  if(sheetAlive(key)&&!zcget("feed"))
+   sheetBody.innerHTML="<p class='sheet-note'>피드를 불러오지 못했어요.</p>";});}
 /* ===== 사진첩 ===== */
-async function openAlbumSheet(){openSheet("📷 사진첩","<p class='sheet-note'>불러오는 중…</p>");
- let photos=[];try{photos=(await api("/api/album")).photos||[];}
- catch(e){sheetBody.innerHTML="<p class='sheet-note'>사진첩을 불러오지 못했어요.</p>";return;}
+function openAlbumSheet(){
+ const key="album";
+ const draw=(d,late)=>{
+ if(late&&!sheetAlive(key))return;
+ const photos=(d&&d.photos)||[];
  const store={photo:""};
  const grid=photos.length?'<div class="album-grid">'+photos.map(p=>
   "<figure><img src=\""+p.photo+"\" alt=\"\"><figcaption>"+esc(p.name)+"님"+
@@ -3515,7 +3588,7 @@ async function openAlbumSheet(){openSheet("📷 사진첩","<p class='sheet-note
   (p.name===myName?'<div class="row" style="margin-top:4px"><button class="btn" data-album-edit="'+p.id+'" type="button">✏️</button>'+
    '<button class="btn" data-album-del="'+p.id+'" type="button">🗑</button></div>':"")+"</figure>").join("")+"</div>"
   :"<p class='sheet-note'>아직 사진이 없어요. 첫 사진을 올려보세요!</p>";
- openSheet("📷 사진첩",grid+
+ openSheetK(key,"📷 사진첩",grid+
   '<div class="sec-title">사진 올리기</div>'+
   '<div class="file-row"><label>📷 갤러리에서 선택<input type="file" id="albumFile" accept="image/*"></label>'+
   '<img id="albumPreview" style="display:none" alt=""></div>'+
@@ -3526,18 +3599,25 @@ async function openAlbumSheet(){openSheet("📷 사진첩","<p class='sheet-note
   if(!store.photo){toast("사진을 골라주세요");return;}
   try{await api("/api/album",{name:myName,photo:store.photo,
     caption:document.getElementById("albumCaption").value.trim()});
-   toast("사진첩에 올렸어요 📷");openAlbumSheet();
+   toast("사진첩에 올렸어요 📷");zcdrop("album");openAlbumSheet();
   }catch(e){toast(e.message);}});
  sheetBody.querySelectorAll("[data-album-edit]").forEach(b=>b.addEventListener("click",async()=>{
   const ph=photos.find(x=>x.id===+b.dataset.albumEdit);if(!ph)return;
   const inp=document.getElementById("albumCaption");inp.value=ph.caption||"";inp.focus();
   const btn=document.getElementById("albumSubmit");btn.textContent="✏️ 제목 저장";
   btn.onclick=async()=>{try{await api("/api/album_edit",{name:myName,id:ph.id,caption:inp.value.trim()});
-   toast("제목을 저장했어요");openAlbumSheet();}catch(e){toast(e.message);}};}));
+   toast("제목을 저장했어요");zcdrop("album");openAlbumSheet();}catch(e){toast(e.message);}};}));
  sheetBody.querySelectorAll("[data-album-del]").forEach(b=>b.addEventListener("click",async()=>{
   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
   try{await api("/api/album_delete",{name:myName,id:+b.dataset.albumDel});
-   toast("사진을 지웠어요");openAlbumSheet();}catch(e){toast(e.message);}}));}
+   toast("사진을 지웠어요");zcdrop("album");openAlbumSheet();}catch(e){toast(e.message);}}));
+ };
+ const cached=zcget("album");
+ if(cached)draw(cached);else openSheetK(key,"📷 사진첩",zloading("불러오는 중…"));
+ if(cached&&zcfresh("album",20000))return;
+ zload("album","/api/album").then(d=>draw(d,true)).catch(()=>{
+  if(sheetAlive(key)&&!zcget("album"))
+   sheetBody.innerHTML="<p class='sheet-note'>사진첩을 불러오지 못했어요.</p>";});}
 
 /* ===== 사진찍기 ===== */
 function captureLoungePhoto(){
@@ -3630,26 +3710,37 @@ function openPhotoSheet(dataUrl){
  document.getElementById("photoRetake").addEventListener("click",()=>{
   closeSheet();toast("위치를 잡고 더보기에서 📸 사진 찍기를 눌러주세요");});}
 /* ===== 소원 ===== */
-async function loadWishes(){try{const r=await api("/api/wishes");
- wishes=r.wishes||[];renderWishes();}catch(e){}}
+function loadWishes(){
+ const cached=zcget("wishes");
+ if(cached){wishes=cached.wishes||[];renderWishes();}
+ if(cached&&zcfresh("wishes",12000))return Promise.resolve(wishes);
+ return zload("wishes","/api/wishes").then(r=>{wishes=r.wishes||[];renderWishes();return wishes;})
+  .catch(()=>wishes);}
 async function openWishSheet(){openZoneSheet("wish_tree");}
 /* ===== 순위/이벤트/전광판 ===== */
 function rankRows(list,scoreKey){if(!list||!list.length)return "<p class='sheet-note'>아직 기록이 없어요.</p>";
  return list.map((p,i)=>'<div class="rank-row"><span class="rk">'+(i+1)+
   '</span><span class="nm">'+esc(p.name)+'님</span><span class="sc">'+p[scoreKey]+
   (scoreKey==="n"?"/10":"점")+"</span></div>").join("");}
-async function openRankSheet(){openSheet("🏆 순위","<p class='sheet-note'>불러오는 중…</p>");
- try{const r=await api("/api/rankings");
-  const cats=(r.categories||[]).map(c=>'<div class="rank-row"><span class="nm">'+esc(c.label)+
-   '</span><span>'+(c.name?esc(c.name)+"님 · "+c.count+"회":"-")+"</span></div>").join("");
-  openSheet("🏆 순위",
-   '<div class="sec-title">오늘의 우수자'+(r.today_best?" — "+esc(r.today_best.name)+"님 "+r.today_best.n+"/10":"")+"</div>"+
-   rankRows(r.today,"n")+
-   '<div class="sec-title">이번 달 전체 순위 (월이 바뀌면 리셋돼요)</div>'+rankRows(r.month,"total")+
-   '<div class="sec-title">이번 달 카테고리별 1위</div>'+cats+
-   '<div class="sec-title">🎉 이벤트</div><p class="sheet-note">'+esc(r.event?r.event.notice:"")+
-   (r.event&&r.event.last_award?"<br>지난 수상: "+esc(r.event.last_award.month)+" "+esc(r.event.last_award.name)+"님 👑":"")+"</p>");
- }catch(e){sheetBody.innerHTML="<p class='sheet-note'>순위를 불러오지 못했어요.</p>";}}
+/* 순위·이벤트 — 캐시로 먼저 열고 최신은 뒤에서 (rankings 는 이벤트 시트도 같이 쓴다) */
+function paintRank(r){
+ const cats=(r.categories||[]).map(c=>'<div class="rank-row"><span class="nm">'+esc(c.label)+
+  '</span><span>'+(c.name?esc(c.name)+"님 · "+c.count+"회":"-")+"</span></div>").join("");
+ openSheetK("rank","🏆 순위",
+  '<div class="sec-title">오늘의 우수자'+(r.today_best?" — "+esc(r.today_best.name)+"님 "+r.today_best.n+"/10":"")+"</div>"+
+  rankRows(r.today,"n")+
+  '<div class="sec-title">이번 달 전체 순위 (월이 바뀌면 리셋돼요)</div>'+rankRows(r.month,"total")+
+  '<div class="sec-title">이번 달 카테고리별 1위</div>'+cats+
+  '<div class="sec-title">🎉 이벤트</div><p class="sheet-note">'+esc(r.event?r.event.notice:"")+
+  (r.event&&r.event.last_award?"<br>지난 수상: "+esc(r.event.last_award.month)+" "+esc(r.event.last_award.name)+"님 👑":"")+"</p>");}
+function openRankSheet(){
+ const key="rank";
+ const cached=zcget("rankings");
+ if(cached)paintRank(cached);else openSheetK(key,"🏆 순위",zloading("불러오는 중…"));
+ if(cached&&zcfresh("rankings",12000))return;
+ zload("rankings","/api/rankings").then(r=>{if(sheetAlive(key))paintRank(r);}).catch(()=>{
+  if(sheetAlive(key)&&!zcget("rankings"))
+   sheetBody.innerHTML="<p class='sheet-note'>순위를 불러오지 못했어요.</p>";});}
 function openEventSheet(){openZoneSheet("event");}
 function openBoardSheet(){const list=(boardData&&boardData.today_status)||[];
  const rows=list.length?list.map((p,i)=>'<div class="rank-row"><span class="rk">'+(i+1)+
@@ -3687,7 +3778,7 @@ function buildPvChar(){
   outfit:sel.outfit||"",parent:pvScene,hideTag:true});
  pvChar.group.position.set(0,-.15,0);pvChar.group.rotation.y=pvYaw;}
 function startShopPreview(){
- const canvas=document.getElementById("shopPreviewCanvas");
+ let canvas=document.getElementById("shopPreviewCanvas");
  if(!canvas)return;
  stopShopPreview();
  if(!pvRenderer){
@@ -3708,12 +3799,16 @@ function startShopPreview(){
    new THREE.MeshStandardMaterial({color:0xd9a45c,roughness:.4,metalness:.35}));
   ring.rotation.x=Math.PI/2;ring.position.y=-.15;pvScene.add(ring);
  }else if(pvRenderer.domElement!==canvas){
-  /* 시트가 다시 그려지면 새 캔버스에 렌더러를 옮김 */
-  const old=pvRenderer;pvRenderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-  pvRenderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  pvRenderer.outputColorSpace=THREE.SRGBColorSpace;
-  pvRenderer.toneMapping=THREE.ACESFilmicToneMapping;pvRenderer.toneMappingExposure=1.12;
-  try{old.dispose();}catch(e){}}
+  /* 시트를 다시 그려도 WebGL 컨텍스트는 그대로 이어 쓴다.
+     (매번 새 WebGLRenderer 를 만들면 이 환경에서만 1초 넘게 걸렸다 — 옷장을 열 때마다
+      그만큼 멈춰 보였다. 이미 그리던 캔버스를 새 자리에 옮겨 넣으면 거의 0ms 다.) */
+  const oldEl=pvRenderer.domElement,host=canvas.parentNode;
+  if(oldEl&&host){
+   host.replaceChild(oldEl,canvas);
+   oldEl.id="shopPreviewCanvas";
+   canvas=oldEl;
+  }
+ }
  if(!shopPreviewSel)shopPreviewInitSel();
  buildPvChar();
  const label=document.getElementById("shopPreviewLabel");
@@ -3751,9 +3846,10 @@ function applyShopPreview(it){
  if(label)label.textContent="👀 "+shopPreviewLabel;
  sheetBody.querySelectorAll(".shop-row").forEach(row=>{
   row.classList.toggle("previewing",!!it&&row.dataset.previewId===it.id);});}
-async function openShopSheet(tab){if(tab)shopTab=tab;
- openSheet("🛍️ 옷장","<p class='sheet-note'>불러오는 중…</p>");
- try{const r=await api("/api/shop?name="+encodeURIComponent(myName));
+function openShopSheet(tab){if(tab)shopTab=tab;
+ const key="shop:"+myName;
+ const draw=(r,late)=>{
+  if(late&&!sheetAlive(key))return;
   myCoins=r.coins;myOwned=r.owned||[];myEquipped=r.equipped||{};updateCoinBadge();
   const tabs=[["hairstyle","💇 헤어스타일"],["outfit","👗 옷"],
    ["color","🎨 색상"],["accessory","✨ 액세서리"]];
@@ -3825,7 +3921,7 @@ async function openShopSheet(tab){if(tab)shopTab=tab;
     '" data-equip="accessory_none" type="button">'+
     (!myEquipped.accessory?"착용 중":"착용")+"</button></div>";
    html+=items.filter(i=>i.kind==="accessory").map(rowHtml).join("");}
-  openSheet("🛍️ 옷장",html);
+  openSheetK(key,"🛍️ 옷장",html);
   startShopPreview();
   const itemById={};items.forEach(i=>itemById[i.id]=i);
   itemById.accessory_none={id:"accessory_none",kind:"accessory",label:"액세서리 없음"};
@@ -3849,16 +3945,23 @@ async function openShopSheet(tab){if(tab)shopTab=tab;
    try{const r2=await api("/api/shop/buy",{name:myName,item:b.dataset.buy});
     myCoins=r2.coins;myOwned=r2.owned||myOwned;updateCoinBadge();
     await equip(b.dataset.buy);
-    toast("구매하고 바로 착용했어요! ✨");shopPreviewInitSel();openShopSheet();
+    toast("구매하고 바로 착용했어요! ✨");shopPreviewInitSel();zcdrop(key);openShopSheet();
    }catch(e){toast(e.message);}}));
   sheetBody.querySelectorAll("[data-equip]").forEach(b=>b.addEventListener("click",async()=>{
-   try{await equip(b.dataset.equip);toast("착용했어요 ✨");shopPreviewInitSel();openShopSheet();
+   try{await equip(b.dataset.equip);toast("착용했어요 ✨");shopPreviewInitSel();zcdrop(key);openShopSheet();
    }catch(e){toast(e.message);}}));
- }catch(e){sheetBody.innerHTML="<p class='sheet-note'>옷장을 불러오지 못했어요.</p>";}}
+ };
+ const cached=zcget(key);
+ if(cached)draw(cached);else openSheetK(key,"🛍️ 옷장",zloading("불러오는 중…"));
+ if(cached&&zcfresh(key,20000))return;
+ zload(key,"/api/shop?name="+encodeURIComponent(myName)).then(r=>draw(r,true)).catch(()=>{
+  if(sheetAlive(key)&&!zcget(key))
+   sheetBody.innerHTML="<p class='sheet-note'>옷장을 불러오지 못했어요.</p>";});}
 /* ===== 존 시트: PV/빅제품/AI/soop/카페 ===== */
 const PV_GOALS=["opv없애기","신규소비자에게 제품전달하기","뉴핀달성하기","빅제품 이스프링 전달하기",
  "빅제품 엣모스피어스카이 전달하기","빅제품 더마아키텍트 전달하기","빅제품 옵티미스트 전달하기","빅제품 리플렉스1699 전달하기","신규 소비자에게 제품 체험 약속잡기","파트너와 함께 PV 점검하기"];
-async function openPvSheet(){await fetchBoard();
+function openPvSheet(){                 /* 전광판은 이미 화면에 있다 — 기다리지 않는다 */
+ if(!boardData)fetchBoard();
  const goal=(boardData&&boardData.pv_goal)||PV_GOALS[new Date().getMonth()%PV_GOALS.length];
  openSheet("📊 내 사업현황",
   '<p class="sheet-note">이번 달 내 PV·후원 실적은 암웨이 LOS MAP에서 확인해요. 아래 버튼으로 바로 들어가 로그인하면 돼요.</p>'+
@@ -3902,14 +4005,27 @@ function openAiSheet(){openSheet("🤖 AI 제품 상담소",
   if(e.key==="Enter")ask(e.target.value.trim());});
  sheetBody.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{
   document.getElementById("aiQ").value=b.dataset.q;ask(b.dataset.q);}));}
-async function openSoopSheet(){openSheet("💻 SOOP 미팅존","<p class='sheet-note'>불러오는 중…</p>");
- let att=[],reviews=[],todayCount=0;
- try{att=(await api("/api/soop")).attendance||[];}catch(e){}
- try{const r=await api("/api/reviews");reviews=r.reviews||[];todayCount=r.today_count||0;}catch(e){}
+/* SOOP 미팅존 — 누르는 순간 열린다.  참석 표시와 후기는 화면이 이미 가진
+   값으로 먼저 그리고, 최신은 뒤에서 받아 조용히 갈아 끼운다. */
+function soopData(){
+ const b=zcget("soopzone")||{};
+ return {attendance:b.attendance||[],reviews:b.reviews||[],today_count:b.today_count||0};}
+async function soopLoad(){
+ const d=soopData();
+ const [a,b]=await Promise.allSettled([zload("soop","/api/soop"),
+  zload("reviews","/api/reviews")]);
+ if(a.status==="fulfilled")d.attendance=a.value.attendance||[];
+ if(b.status==="fulfilled"){d.reviews=b.value.reviews||[];d.today_count=b.value.today_count||0;}
+ return zcset("soopzone",d);}
+function openSoopSheet(){
+ const key="soop";
+ const draw=(d,late)=>{
+ if(late&&!sheetAlive(key))return;
+ const att=d.attendance,reviews=d.reviews,todayCount=d.today_count;
  const off=att.filter(a=>a.mode==="offline"),on=att.filter(a=>a.mode==="online");
  const now=new Date(),day=now.getDay(),mins=now.getHours()*60+now.getMinutes();
  const inMeeting=(day===1||day===4)&&((mins>=630&&mins<720)||(mins>=1170&&mins<1260));
- openSheet("💻 SOOP 미팅존",
+ openSheetK(key,"💻 SOOP 미팅존",
   '<p class="sheet-note">월·목 10:30~12:00 · 19:30~21:00 온라인 미팅</p>'+
   '<div class="sec-title">💻 SOOP 온라인 미팅 '+(inMeeting?"· 지금 미팅 시간이에요":"· 월·목 4타임")+"</div>"+
   '<div class="rank-row"><span class="nm">월요일 10:30~12:00</span></div>'+
@@ -3932,25 +4048,40 @@ async function openSoopSheet(){openSheet("💻 SOOP 미팅존","<p class='sheet-
   '<div class="row" style="margin:0 0 12px"><button class="btn primary" id="reviewSubmit" type="button">남기기</button></div>'+
   '<div class="wish-list">'+(reviews.length?reviews.map(r=>
    '<div class="wish-item"><b>'+esc(r.name)+"님</b> · "+esc(r.text)+
-   (r.name===myName?'<div class="row" style="justify-content:flex-start;margin-top:6px">'+
+   (r.name===myName&&r.id>0?'<div class="row" style="justify-content:flex-start;margin-top:6px">'+
     '<button class="btn" data-review-edit="'+r.id+'" type="button">✏️ 고치기</button>'+
     '<button class="btn" data-review-del="'+r.id+'" type="button">🗑 지우기</button></div>':"")+"</div>").join("")
    :'<p class="sheet-note">아직 후기가 없어요.</p>')+"</div>");
- const markMode=async mode=>{try{await api("/api/soop",{name:myName,mode});
-   toast("참석 표시를 바꿨어요 🙋");openSoopSheet();}catch(e){toast(e.message);}};
+ const markMode=async mode=>{
+  /* 누르는 순간 표시를 바꿔 그리고(Optimistic), 서버에는 뒤이어 보낸다 */
+  const cur=att.find(a=>a.name===myName);
+  const next=att.filter(a=>a.name!==myName)
+   .concat(cur&&cur.mode===mode?[]:[{name:myName,mode:mode}]);
+  const nd=Object.assign({},soopData(),{attendance:next});
+  zcset("soopzone",nd);draw(nd);
+  try{await api("/api/soop",{name:myName,mode});
+   zcdrop("soop");toast("참석 표시를 바꿨어요 🙋");
+   soopLoad().then(d=>draw(d,true)).catch(()=>{});
+  }catch(e){toast(e.message);soopLoad().then(d=>draw(d,true)).catch(()=>{});}};
  document.getElementById("soopOff").addEventListener("click",()=>markMode("offline"));
  document.getElementById("soopOn").addEventListener("click",()=>markMode("online"));
  let editReviewId=null;
  document.getElementById("reviewSubmit").addEventListener("click",async()=>{
   const text=document.getElementById("reviewText").value.trim();
   if(!text){toast("후기를 적어주세요");return;}
+  if(!editReviewId){          /* 누르는 순간 내 후기가 목록에 보이게 (id<0 = 아직 서버 전) */
+   const d0=soopData();
+   const nd=Object.assign({},d0,{reviews:[{id:-1,name:myName,text:text,ts:""}]
+    .concat(d0.reviews),today_count:(d0.today_count||0)+1});
+   zcset("soopzone",nd);draw(nd);
+  }
   try{if(editReviewId){await api("/api/review_edit",{name:myName,id:editReviewId,text});
     toast("후기를 고쳤어요 ✏️");}
    else{const r=await api("/api/review",{name:myName,text});
     applyToday(r);if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
     toast("🎥 후기 완료! 미팅 참석 "+checkedCount()+"/10"+(r.earned?" · 🪙+"+r.earned:""));
     if(me)me.say("후기 남겼어요 🎥");fetchBoard();}
-   openSoopSheet();
+   zcdrop("reviews");soopLoad().then(d=>draw(d,true)).catch(()=>openSoopSheet());
   }catch(e){toast(e.message);}});
  sheetBody.querySelectorAll("[data-review-edit]").forEach(b=>b.addEventListener("click",()=>{
   const r=reviews.find(x=>x.id===+b.dataset.reviewEdit);if(!r)return;editReviewId=r.id;
@@ -3959,7 +4090,15 @@ async function openSoopSheet(){openSheet("💻 SOOP 미팅존","<p class='sheet-
  sheetBody.querySelectorAll("[data-review-del]").forEach(b=>b.addEventListener("click",async()=>{
   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
   try{await api("/api/review_delete",{name:myName,id:+b.dataset.reviewDel});
-   toast("후기를 지웠어요");openSoopSheet();}catch(e){toast(e.message);}}));}
+   zcdrop("reviews");toast("후기를 지웠어요");
+   soopLoad().then(d=>draw(d,true)).catch(()=>openSoopSheet());}catch(e){toast(e.message);}}));
+ };
+ const cached=zcget("soopzone");
+ if(cached)draw(cached);else openSheetK(key,"💻 SOOP 미팅존",zloading("불러오는 중…"));
+ if(cached&&zcfresh("soopzone",15000))return;
+ soopLoad().then(d=>draw(d,true)).catch(()=>{
+  if(!zcget("soopzone"))sheetBody.innerHTML="<p class='sheet-note'>SOOP 미팅존을 불러오지 못했어요.</p>";
+ });}
 function openCafeSheet(){openZoneSheet("cafe");}
 /* ===== 존별 시트 (기존 라운지 존 탭 기능 이식) ===== */
 const ZONE_META={
@@ -4034,11 +4173,9 @@ async function openPromiseSheet(prefZone){
  actBox.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",()=>{
   selAct=b.dataset.act;renderActs();}));
  renderActs();
- async function loadList(){
+ function loadList(){
+  const paint=sessions=>{
   const box=document.getElementById("pmList");if(!box)return;
-  let sessions=[];
-  try{const r=await api("/api/zones?zone=all");sessions=r.sessions||[];}catch(e){}
-  if(!document.getElementById("pmList"))return;
   document.getElementById("pmCount").textContent=sessions.length+"개";
   box.innerHTML=sessions.length?sessions.map(s=>{
    const joined=s.joins.includes(myName),mine=s.name===myName;
@@ -4054,10 +4191,17 @@ async function openPromiseSheet(prefZone){
     "</div></div>";}).join("")
    :'<p class="sheet-note">아직 약속이 없어요. 위에서 첫 약속을 올려보세요!</p>';
   box.querySelectorAll("[data-join]").forEach(b=>b.addEventListener("click",async()=>{
-   try{const r=await api("/api/zone_join",{name:myName,id:+b.dataset.join});
+   /* 같이하기도 누르는 순간 표시를 바꾼다 */
+   const id=+b.dataset.join;
+   const swapped=sessions.map(s=>{
+    if(s.id!==id)return s;
+    const joins=s.joins.includes(myName)?s.joins.filter(n=>n!==myName):s.joins.concat([myName]);
+    return Object.assign({},s,{joins:joins,join_count:joins.length});});
+   paint(swapped);
+   try{const r=await api("/api/zone_join",{name:myName,id:id});
     if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
     toast(r.joined?"같이하기로 했어요 🙋"+(r.earned?" · 🪙+"+r.earned:""):"참여를 취소했어요");
-    loadList();}catch(e){toast(e.message);}}));
+    zcdrop("zones:all");loadList();}catch(e){toast(e.message);zcdrop("zones:all");loadList();}}));
   box.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{
    const meta=ZONE_META[b.dataset.go];if(!meta)return;
    closeSheet();standUp(true);pendingSeat=null;
@@ -4073,7 +4217,16 @@ async function openPromiseSheet(prefZone){
   box.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{
    if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
    try{await api("/api/zone_session_delete",{name:myName,id:+b.dataset.del});
-    toast("약속을 지웠어요");loadList();}catch(e){toast(e.message);}}));}
+    zcdrop("zones:all");toast("약속을 지웠어요");loadList();}catch(e){toast(e.message);}}));
+  };
+  const cached=zcget("zones:all");
+  if(cached)paint(cached.sessions||[]);
+  else{const b0=document.getElementById("pmList");if(b0)b0.innerHTML=zloading();}
+  if(cached&&zcfresh("zones:all",12000))return;
+  zload("zones:all","/api/zones?zone=all").then(r=>paint(r.sessions||[]))
+   .catch(()=>{const b0=document.getElementById("pmList");
+    if(b0&&!zcget("zones:all"))b0.innerHTML='<p class="sheet-note">약속을 불러오지 못했어요.</p>';});
+ }
  document.getElementById("pmSubmit").addEventListener("click",async()=>{
   const time=document.getElementById("pmTime").value.trim(),
    title=document.getElementById("pmTitle").value.trim();
@@ -4083,7 +4236,7 @@ async function openPromiseSheet(prefZone){
    toast(editId?"약속을 고쳤어요 ✏️":"약속을 올렸어요 🤝");
    editId=null;document.getElementById("pmSubmit").textContent="🤝 약속 올리기";
    document.getElementById("pmTime").value="";document.getElementById("pmTitle").value="";
-   loadList();}catch(e){toast(e.message);}});
+   zcdrop("zones:all");loadList();}catch(e){toast(e.message);}});
  loadList();}
 let zoneTimerInt=null;
 function timerBlockHtml(zone){const meta=ZONE_META[zone],t=TIMERS[meta.timer];
@@ -4132,15 +4285,20 @@ function bindTimerBlock(zone){const meta=ZONE_META[zone],t=TIMERS[meta.timer];
   const el=core.timers.ride||0;
   if(el<1800){toast("30분을 채우면 완료 인증할 수 있어요");return;}
   openFeedSheet();toast("라운지에서 자전거 "+Math.round(el/60)+"분 완주! 🚴 오늘인증으로 올려보세요");});}
-async function loadGmList(){const box=document.getElementById("gmList");if(!box)return;
- try{const r=await api("/api/zones?zone=cafe");const photos=r.photos||[];
+function loadGmList(){
+ const box0=document.getElementById("gmList");if(!box0)return;
+ const paint=r=>{const box=document.getElementById("gmList");if(!box)return;
+  const photos=r.photos||[];
   box.innerHTML='<div class="sec-title">🌅 것모닝 인증 모음 <small style="color:#a08a6c">'+
    (r.photo_count||0)+"장</small></div>"+
    (photos.length?'<div class="album-grid">'+photos.map(p=>
     '<figure><img src="'+p.photo+'" alt=""><figcaption>'+esc(p.name)+"님"+
     (p.caption?" · "+esc(p.caption):"")+"</figcaption></figure>").join("")+"</div>"
-    :'<p class="sheet-note">이번 달 것모닝 인증이 아직 없어요.</p>');
- }catch(e){}}
+    :'<p class="sheet-note">이번 달 것모닝 인증이 아직 없어요.</p>');};
+ const cached=zcget("zones:cafe");
+ if(cached)paint(cached);else box0.innerHTML=zloading();
+ if(cached&&zcfresh("zones:cafe",15000))return;
+ zload("zones:cafe","/api/zones?zone=cafe").then(paint).catch(()=>{});}
 /* 📺 오늘의 음원 플레이어 */
 let ytPlayer=null,ytIdx=todayVideoIdx(),ytHeardSeated=false,ytErrCount=0,ytApiReady=null,ytSkipCount=0;
 function ytLoadApi(){if(ytApiReady)return ytApiReady;
@@ -4321,7 +4479,7 @@ async function openZoneSheet(zone){
      caption:document.getElementById("gmMemo").value.trim()});
     if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
     toast("🌅 것모닝 인증 완료!"+(r.earned?" · 🪙+"+r.earned:""));
-    if(me)me.say("굿모닝! ☕");loadGmList();
+    if(me)me.say("굿모닝! ☕");zcdrop("zones:cafe");loadGmList();
    }catch(e){toast(e.message);}});}
  if(zone==="cafe")loadGmList();
  if(zone==="queen")renderQueenBox();
@@ -4329,8 +4487,10 @@ async function openZoneSheet(zone){
  if(zone==="event")loadEventBox();
  if(zone==="wish_tree")renderWishBox();}
 function promoIcon(t){t=t||"";if(/에키네시아|밀크씨슬/.test(t))return"🌿";if(/CORE|코어/i.test(t))return"💙";if(/필터|엣모스피어|공기/.test(t))return"🌀";if(/옵티미스트|가습/.test(t))return"💧";if(/김치/.test(t))return"🥬";if(/카드/.test(t))return"💳";if(/삿포로|여행|ABO/.test(t))return"✈️";return"🎁";}
-async function loadPromoBox(){const box=document.getElementById("promoBox");if(!box)return;
- try{const r=await api("/api/promotions");
+function loadPromoBox(){
+ const initial=document.getElementById("promoBox");if(!initial)return;
+ const paint=r=>{
+  const box=document.getElementById("promoBox");if(!box)return;
   const card=i=>{const period=(i.period||"").replace(/^기간\s*:\s*/,"");
    return '<div class="promo-card" style="border-left-color:'+esc(i.color||"#c9a86a")+'">'+
    '<div class="promo-head"><span class="ic">'+esc(i.icon||promoIcon(i.title))+'</span><span class="tt">'+esc(i.title)+'</span>'+
@@ -4347,57 +4507,93 @@ async function loadPromoBox(){const box=document.getElementById("promoBox");if(!
     :'<p class="sheet-note">이번 달 내장 목록이 없어요. 암웨이 사이트 공지를 확인해 주세요.</p>')+
    '<p class="sheet-note">'+esc(r.note)+'<br>업데이트: '+esc(r.updated||'')+(r.live?' (자동 수집)':'')+'</p>'+
    '<div class="row"><a class="btn primary" style="text-decoration:none" href="'+esc(r.url||"https://www.amway.co.kr")+'" target="_blank" rel="noopener">🌐 암웨이 사이트에서 보기</a></div>';
-  const rb=document.getElementById("promoRefresh");if(rb)rb.addEventListener("click",loadPromoBox);
- }catch(e){box.innerHTML='<p class="sheet-note">프로모션을 불러오지 못했어요.</p>';}}
-async function loadEventBox(){const box=document.getElementById("eventBox");if(!box)return;
- try{const r=await api("/api/rankings");
+  const rb=document.getElementById("promoRefresh");
+  if(rb)rb.addEventListener("click",()=>{zcdrop("promo");loadPromoBox();});};
+ const cached=zcget("promo");
+ if(cached)paint(cached);else initial.innerHTML=zloading();
+ if(cached&&zcfresh("promo",60000))return;
+ zload("promo","/api/promotions").then(paint).catch(()=>{
+  const box=document.getElementById("promoBox");
+  if(box&&!zcget("promo"))box.innerHTML='<p class="sheet-note">프로모션을 불러오지 못했어요.</p>';});}
+function loadEventBox(){
+ const initial=document.getElementById("eventBox");if(!initial)return;
+ const paint=r=>{
+  const box=document.getElementById("eventBox");if(!box)return;
   const best=r.month_best;
   box.innerHTML='<div class="core-big"><div style="font-size:17px;font-weight:900;color:#4a3423">💎 이번달 10코어 1등에게는<br>한정판 다이아몬드 머리띠를 드려요!</div>'+
    '<p class="sheet-note">'+(best?"지금 1등은 "+esc(best.name)+"님 ("+best.total+"개)이에요.":"아직 기록이 없어요.")+"</p></div>"+
    '<div class="sec-title">🏆 오늘의 텐코어 우수자</div>'+rankRows(r.today,"n")+
    '<div class="sec-title">📅 이번 달 부분별 1등 (매월 리셋)</div>'+
    (r.categories||[]).map(c=>'<div class="rank-row"><span class="nm">'+esc(c.label)+"</span><span>"+
-    (c.name?esc(c.name)+"님 · "+c.count+"회":"-")+"</span></div>").join("");
- }catch(e){box.innerHTML='<p class="sheet-note">이벤트 정보를 불러오지 못했어요.</p>';}}
-async function renderWishBox(){const box=document.getElementById("wishBox");if(!box)return;
- await loadWishes();
- const prayTotal=wishes.reduce((a,w)=>a+(w.pray_count||0),0);
- box.innerHTML='<div class="sec-title">🎄 소원 트리 <small style="color:#a08a6c">'+wishes.length+"개 달림 · 기도 "+prayTotal+"번</small></div>"+
+    (c.name?esc(c.name)+"님 · "+c.count+"회":"-")+"</span></div>").join("");};
+ const cached=zcget("rankings");
+ if(cached)paint(cached);else initial.innerHTML=zloading();
+ if(cached&&zcfresh("rankings",12000))return;
+ zload("rankings","/api/rankings").then(paint).catch(()=>{
+  const box=document.getElementById("eventBox");
+  if(box&&!zcget("rankings"))box.innerHTML='<p class="sheet-note">이벤트 정보를 불러오지 못했어요.</p>';});}
+function renderWishBox(){
+ const paint=wishPaint;
+ const cached=zcget("wishes");
+ if(cached){wishes=cached.wishes||[];renderWishes();paint(wishes);}
+ else{const box=document.getElementById("wishBox");if(box)box.innerHTML=zloading();}
+ if(cached&&zcfresh("wishes",12000))return;
+ zload("wishes","/api/wishes").then(r=>{wishes=r.wishes||[];renderWishes();paint(wishes);})
+  .catch(()=>{const box=document.getElementById("wishBox");
+   if(box&&!zcget("wishes"))box.innerHTML='<p class="sheet-note">소원을 불러오지 못했어요.</p>';});}
+function wishPaint(list){
+ const box=document.getElementById("wishBox");if(!box)return;
+ const prayTotal=list.reduce((a,w)=>a+(w.pray_count||0),0);
+ box.innerHTML='<div class="sec-title">🎄 소원 트리 <small style="color:#a08a6c">'+list.length+"개 달림 · 기도 "+prayTotal+"번</small></div>"+
   '<p class="sheet-note">2027 삿포로 비전트립, 우리 팀의 소원을 트리에 달아 보세요. 하나 달면 코인도 드리고, 팀원 소원에 🙏 같이 기도하기를 눌러 마음을 모을 수 있어요.<br>하루 첫 소원엔 코인 10~20 · 첫 기도엔 +5</p>'+
   '<input type="text" id="wishText2" maxlength="80" placeholder="예: 2027 삿포로 비전트립 꼭 가기!">'+
   '<div class="row" style="margin:0 0 12px"><button class="btn primary" id="wishSubmit2" type="button">🎄 달기</button></div>'+
-  '<div class="wish-list">'+(wishes.length?wishes.map(w=>
+  '<div class="wish-list">'+(list.length?list.map(w=>
    '<div class="wish-item">🎁 '+esc(w.text)+'<div style="font-size:12px;color:#8a755c;margin:3px 0">'+esc(w.name)+"님"+
    (w.name===myName?" · 내 소원":" · 팀 소원")+
    ((w.prays&&w.prays.length)?" · 함께 기도 중: "+w.prays.map(n=>esc(n)+"님").join(", "):"")+"</div>"+
    '<div class="row" style="justify-content:flex-start;margin-top:6px">'+
    '<button class="btn" data-pray="'+w.id+'" type="button">🙏 같이 기도하기 ('+(w.pray_count||0)+"명)</button>"+
-   (w.name===myName?'<button class="btn" data-wish-edit="'+w.id+'" type="button">✏️</button>'+
+   (w.name===myName&&w.id>0?'<button class="btn" data-wish-edit="'+w.id+'" type="button">✏️</button>'+
     '<button class="btn" data-wish-del="'+w.id+'" type="button">🗑</button>':"")+"</div></div>").join("")
    :'<p class="sheet-note">아직 소원이 없어요.</p>')+"</div>";
  document.getElementById("wishSubmit2").addEventListener("click",async()=>{
   const text=document.getElementById("wishText2").value.trim();
   if(!text){toast("소원을 적어주세요");return;}
+  /* 누르는 순간 트리에 내 소원을 건다 (id<0 = 아직 서버 전) */
+  const next=[{id:-1,name:myName,text:text,prays:[],pray_count:0}].concat(list);
+  wishes=next;zcset("wishes",{wishes:next});wishPaint(next);
   try{const r=await api("/api/wishes",{name:myName,text});
    if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
    toast("🎄 소원이 트리에 걸렸어요!"+(r.earned?" · 🪙+"+r.earned:""));
-   if(me)me.say("소원 빌었어요 🎄");renderWishBox();
-  }catch(e){toast(e.message);}});
+   if(me)me.say("소원 빌었어요 🎄");
+   zcdrop("wishes");renderWishBox();
+  }catch(e){toast(e.message);zcdrop("wishes");renderWishBox();}});
  box.querySelectorAll("[data-pray]").forEach(b=>b.addEventListener("click",async()=>{
-  try{const r=await api("/api/wish_pray",{name:myName,id:+b.dataset.pray});
+  /* 하트와 같이: 기도 수를 누르는 순간 바꾼다 */
+  const id=+b.dataset.pray;
+  const swapped=list.map(w=>{
+   if(w.id!==id)return w;
+   const on=!(w.prays||[]).includes(myName);
+   const prays=on?(w.prays||[]).concat([myName]):(w.prays||[]).filter(n=>n!==myName);
+   return Object.assign({},w,{prays:prays,pray_count:prays.length});});
+  wishes=swapped;zcset("wishes",{wishes:swapped});wishPaint(swapped);
+  try{const r=await api("/api/wish_pray",{name:myName,id:id});
    if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
    toast(r.praying?"🙏 함께 기도해요"+(r.earned?" · 🪙+"+r.earned:""):"기도를 취소했어요");
-   renderWishBox();}catch(e){toast(e.message);}}));
+   if(Array.isArray(r.wishes)){wishes=r.wishes;zcset("wishes",{wishes:r.wishes});wishPaint(r.wishes);}
+   else{zcdrop("wishes");renderWishBox();}
+  }catch(e){toast(e.message);zcdrop("wishes");renderWishBox();}}));
  box.querySelectorAll("[data-wish-edit]").forEach(b=>b.addEventListener("click",async()=>{
-  const w=wishes.find(x=>x.id===+b.dataset.wishEdit);if(!w)return;
+  const w=list.find(x=>x.id===+b.dataset.wishEdit);if(!w)return;
   const inp=document.getElementById("wishText2");inp.value=w.text;inp.focus();
   const btn=document.getElementById("wishSubmit2");btn.textContent="✏️ 수정 저장";
   btn.onclick=async()=>{try{await api("/api/wish_edit",{name:myName,id:w.id,text:inp.value.trim()});
-   toast("소원을 고쳤어요");renderWishBox();}catch(e){toast(e.message);}};}));
+   toast("소원을 고쳤어요");zcdrop("wishes");renderWishBox();}catch(e){toast(e.message);}};}));
  box.querySelectorAll("[data-wish-del]").forEach(b=>b.addEventListener("click",async()=>{
   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
   try{await api("/api/wish_delete",{name:myName,id:+b.dataset.wishDel});
-   toast("소원을 지웠어요");renderWishBox();}catch(e){toast(e.message);}}));}
+   toast("소원을 지웠어요");zcdrop("wishes");renderWishBox();}catch(e){toast(e.message);}}));}
 const QUEEN_RECIPES = [
   /* ---------------- 샐러드 ---------------- */
   {
@@ -4998,8 +5194,13 @@ const LED_EVERY=IS_MOBILE?60:33;   /* LED 전광판 글자 갱신 간격(ms) */
 animate();
 /* 성능 측정용 손잡이 — bench/measure.py · bench/attrib.py 가 이걸로 프레임을 잰다.
    화면 동작에는 관여하지 않는다. */
-window.__w3d={renderer,scene,camera,ready:true};
-api("/api/promotions").then(r=>{if(promoRedraw&&(r.items||[]).length)promoRedraw(r.items.map(i=>i.title));}).catch(()=>{});
+window.__w3d={renderer,scene,camera,ready:true,
+ /* 점검용 손잡이 — bench/zones.py 가 존 시트를 열어 시간을 잰다 */
+ zone:{open:openZoneSheet,soop:openSoopSheet,feed:openFeedSheet,album:openAlbumSheet,
+  rank:openRankSheet,shop:openShopSheet,promise:openPromiseSheet,stamp:openStampSheet,
+  board:openBoardSheet,pv:openPvSheet,product:openProductSheet,ai:openAiSheet,
+  close:closeSheet},zc:{get:zcget,drop:zcdrop,clear:zclear}};
+zload("promo","/api/promotions").then(r=>{if(promoRedraw&&(r.items||[]).length)promoRedraw(r.items.map(i=>i.title));}).catch(()=>{});
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,PIXEL_CAP));
  renderer.setSize(innerWidth,innerHeight);});
