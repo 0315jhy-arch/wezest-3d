@@ -137,6 +137,17 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 .chip{border:1px solid #e0cda6;background:#fffaf0;color:#6b563e;font-weight:700;font-size:12.5px;padding:7px 13px;border-radius:999px;cursor:pointer;font-family:inherit}
 .answer-box{background:#f6fbf2;border:1px solid #dcead0;border-radius:16px;padding:13px 15px;font-size:13.5px;line-height:1.7;color:#4a5a3e;white-space:pre-wrap;display:none}
 
+/* 옷장 미리보기 */
+.shop-preview{position:sticky;top:-18px;z-index:6;margin:0 -2px 12px;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#fdf6e7,#f2e4c9);border:1px solid #e8dcc2;box-shadow:0 8px 22px rgba(90,64,36,.16)}
+#shopPreviewCanvas{display:block;width:100%;height:228px;touch-action:pan-y;cursor:grab}
+#shopPreviewCanvas:active{cursor:grabbing}
+.shop-preview-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(255,253,247,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.shop-preview-bar .pv-label{flex:1;min-width:0;font-size:13px;font-weight:800;color:#4a3423;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop-preview-bar .pv-hint{font-size:11px;color:#a08a6c;font-weight:700;flex:none}
+.shop-row{cursor:pointer}
+.shop-row.previewing{border-color:#d9a45c;box-shadow:0 0 0 2px rgba(217,164,92,.5)}
+.shop-btn.ghost{background:rgba(255,250,240,.85);color:#6b563e;border:1px solid #e0cda6;padding:8px 11px;flex:none}
+@media(max-width:430px){#shopPreviewCanvas{height:205px}.shop-preview-bar .pv-hint{display:none}}
 /* 반투명 버튼 통일 + 디자인 정돈 + 미니 도장판 제거 */
 #stampGrid,#stampToggle{display:none!important}
 #stampPanel,#moreBtn{background:rgba(255,253,248,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -2165,14 +2176,14 @@ function emojiSprite(){
   tex.needsUpdate=true;sp.visible=true;sp.material.opacity=1;};
  return sp;}
 function makeCharacter(opts){
- let {cloth=0xe3b7ac,hair=0x5a4030,skin=0xffe3c8,name="",dress=false,accessory="",gender="f",hairstyle="",outfit=""}=opts||{};
+ let {cloth=0xe3b7ac,hair=0x5a4030,skin=0xffe3c8,name="",dress=false,accessory="",gender="f",hairstyle="",outfit="",parent=null,hideTag=false}=opts||{};
  const male=gender==="m";if(male)dress=false;
  if(!hairstyle)hairstyle=male?"hs_m_basic":"hs_f_long";
  if(!outfit)outfit=male?"of_m_shirt":"of_f_dress";
  const shade=(c,f)=>new THREE.Color(c).multiplyScalar(f).getHex();
  const dark=shade(cloth,.62),light=shade(cloth,1.18);
  const suitC=0x333a47,tuxC=0x1c1e24;
- const g=new THREE.Group();scene.add(g);
+ const g=new THREE.Group();(parent||scene).add(g);
  const body=new THREE.Group();g.add(body);
  /* 다리/신발 */
  function leg(side){const hip=new THREE.Group();hip.position.set(.17*side,.62,0);body.add(hip);
@@ -2322,7 +2333,7 @@ function makeCharacter(opts){
    lens.castShadow=false;});
   RB(.16,.04,.04,0x4a3423,0,.02,.6,headG,.01);}
  /* 이름표/말풍선 */
- const tag=nameSprite(name||"게스트");tag.position.y=3.25;g.add(tag);
+ const tag=nameSprite(name||"게스트");tag.position.y=3.25;if(hideTag)tag.visible=false;g.add(tag);
  const bubble=bubbleSprite();bubble.position.y=3.95;g.add(bubble);
  const emoji=emojiSprite();emoji.position.y=3.7;g.add(emoji);
  let bubbleUntil=0;
@@ -2731,7 +2742,8 @@ document.getElementById("stampGrid").addEventListener("click",e=>{
 const sheetScrim=document.getElementById("sheetScrim"),sheetBody=document.getElementById("sheetBody");
 function openSheet(title,html){document.getElementById("sheetTitle").textContent=title;
  sheetBody.innerHTML=html;sheetScrim.classList.add("open");}
-function closeSheet(){sheetScrim.classList.remove("open");if(typeof ytDestroy==="function")ytDestroy();}
+function closeSheet(){sheetScrim.classList.remove("open");if(typeof ytDestroy==="function")ytDestroy();
+ if(typeof stopShopPreview==="function")stopShopPreview();}
 document.getElementById("sheetClose").addEventListener("click",closeSheet);
 sheetScrim.addEventListener("click",e=>{if(e.target===sheetScrim)closeSheet();});
 function fmtTime(ts){const d=new Date(typeof ts==="number"?ts*1000:ts);
@@ -2908,6 +2920,87 @@ function openBoardSheet(){const list=(boardData&&boardData.today_status)||[];
  fetchBoard();}
 /* ===== 옷장 ===== */
 let shopTab="hairstyle";
+/* ===== 옷장 미리보기 (구매 전 착용해보기) ===== */
+let shopPreviewSel=null,shopPreviewLabel="지금 내 모습";
+let pvRenderer=null,pvScene=null,pvCamera=null,pvChar=null,pvRaf=0,pvYaw=.35,pvDragX=null,pvLastT=0;
+function shopPreviewInitSel(){
+ shopPreviewSel={cloth:selCloth,hair:selHair,accessory:myEquipped.accessory||"",
+  hairstyle:myEquipped.hairstyle||"",outfit:myEquipped.outfit||""};
+ shopPreviewLabel="지금 내 모습";}
+function stopShopPreview(){if(pvRaf)cancelAnimationFrame(pvRaf);pvRaf=0;pvDragX=null;}
+function buildPvChar(){
+ if(!pvScene)return;
+ if(pvChar){pvScene.remove(pvChar.group);pvChar=null;}
+ const sel=shopPreviewSel||{};
+ pvChar=makeCharacter({cloth:sel.cloth,hair:sel.hair,name:myName,gender:selGender,
+  dress:selGender!=="m",accessory:sel.accessory||"",hairstyle:sel.hairstyle||"",
+  outfit:sel.outfit||"",parent:pvScene,hideTag:true});
+ pvChar.group.position.set(0,-.15,0);pvChar.group.rotation.y=pvYaw;}
+function startShopPreview(){
+ const canvas=document.getElementById("shopPreviewCanvas");
+ if(!canvas)return;
+ stopShopPreview();
+ if(!pvRenderer){
+  pvRenderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  pvRenderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  pvRenderer.outputColorSpace=THREE.SRGBColorSpace;
+  pvRenderer.toneMapping=THREE.ACESFilmicToneMapping;pvRenderer.toneMappingExposure=1.12;
+  pvScene=new THREE.Scene();
+  pvCamera=new THREE.PerspectiveCamera(38,1,.1,50);
+  pvCamera.position.set(0,1.85,7.4);pvCamera.lookAt(0,1.45,0);
+  pvScene.add(new THREE.HemisphereLight(0xfff8ea,0xe2d2b2,1.25));
+  const key=new THREE.DirectionalLight(0xfff3da,1.7);key.position.set(3,6,5);pvScene.add(key);
+  const rim=new THREE.DirectionalLight(0xffe0ec,.55);rim.position.set(-4,3,-3);pvScene.add(rim);
+  const floorDisc=new THREE.Mesh(new THREE.CircleGeometry(1.75,40),
+   new THREE.MeshStandardMaterial({color:0xe9dcc0,roughness:.9}));
+  floorDisc.rotation.x=-Math.PI/2;floorDisc.position.y=-.16;pvScene.add(floorDisc);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.75,.035,8,48),
+   new THREE.MeshStandardMaterial({color:0xd9a45c,roughness:.4,metalness:.35}));
+  ring.rotation.x=Math.PI/2;ring.position.y=-.15;pvScene.add(ring);
+ }else if(pvRenderer.domElement!==canvas){
+  /* 시트가 다시 그려지면 새 캔버스에 렌더러를 옮김 */
+  const old=pvRenderer;pvRenderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  pvRenderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  pvRenderer.outputColorSpace=THREE.SRGBColorSpace;
+  pvRenderer.toneMapping=THREE.ACESFilmicToneMapping;pvRenderer.toneMappingExposure=1.12;
+  try{old.dispose();}catch(e){}}
+ if(!shopPreviewSel)shopPreviewInitSel();
+ buildPvChar();
+ const label=document.getElementById("shopPreviewLabel");
+ if(label)label.textContent="👀 "+shopPreviewLabel;
+ canvas.onpointerdown=e=>{pvDragX=e.clientX;try{canvas.setPointerCapture(e.pointerId);}catch(_){}};
+ canvas.onpointermove=e=>{if(pvDragX==null)return;
+  pvYaw+=(e.clientX-pvDragX)*.012;pvDragX=e.clientX;};
+ const endDrag=()=>{pvDragX=null;};
+ canvas.onpointerup=endDrag;canvas.onpointercancel=endDrag;
+ pvLastT=performance.now();
+ const loop=now=>{
+  if(!document.getElementById("shopPreviewCanvas")){pvRaf=0;return;}
+  pvRaf=requestAnimationFrame(loop);
+  const dt=Math.min((now-pvLastT)/1000,.05);pvLastT=now;
+  const w=canvas.clientWidth||320,h=canvas.clientHeight||228;
+  const pr=Math.min(devicePixelRatio,2);
+  if(canvas.width!==Math.round(w*pr)||canvas.height!==Math.round(h*pr)){
+   pvRenderer.setSize(w,h,false);pvCamera.aspect=w/h;pvCamera.updateProjectionMatrix();}
+  if(pvDragX==null)pvYaw+=dt*.55;
+  if(pvChar){pvChar.group.rotation.y=pvYaw;pvChar.update(dt,false,1);}
+  pvRenderer.render(pvScene,pvCamera);};
+ pvRaf=requestAnimationFrame(loop);}
+function applyShopPreview(it){
+ if(!shopPreviewSel)shopPreviewInitSel();
+ if(!it){shopPreviewInitSel();}
+ else if(it.id==="accessory_none"){shopPreviewSel.accessory="";shopPreviewLabel="액세서리 없음";}
+ else if(it.kind==="cloth"){shopPreviewSel.cloth=it.color;shopPreviewLabel=it.label;}
+ else if(it.kind==="hair"){shopPreviewSel.hair=it.color;shopPreviewLabel=it.label;}
+ else if(it.kind==="accessory"){shopPreviewSel.accessory=it.id;shopPreviewLabel=it.label;}
+ else if(it.kind==="hairstyle"){shopPreviewSel.hairstyle=it.id;shopPreviewLabel=it.label;}
+ else if(it.kind==="outfit"){shopPreviewSel.outfit=it.id;shopPreviewLabel=it.label;}
+ else return;
+ pvYaw=.35;buildPvChar();
+ const label=document.getElementById("shopPreviewLabel");
+ if(label)label.textContent="👀 "+shopPreviewLabel;
+ sheetBody.querySelectorAll(".shop-row").forEach(row=>{
+  row.classList.toggle("previewing",!!it&&row.dataset.previewId===it.id);});}
 async function openShopSheet(tab){if(tab)shopTab=tab;
  openSheet("🛍️ 옷장","<p class='sheet-note'>불러오는 중…</p>");
  try{const r=await api("/api/shop?name="+encodeURIComponent(myName));
@@ -2916,6 +3009,12 @@ async function openShopSheet(tab){if(tab)shopTab=tab;
    ["color","🎨 색상"],["accessory","✨ 액세서리"]];
   let html='<p class="sheet-note">보유 코인 🪙 '+myCoins+
    " · 도장을 찍으면 코인이 모여요 · 구매하면 바로 착용돼요</p>";
+  if(!shopPreviewSel)shopPreviewInitSel();
+  html+='<div class="shop-preview"><canvas id="shopPreviewCanvas"></canvas>'+
+   '<div class="shop-preview-bar"><span class="pv-label" id="shopPreviewLabel">👀 '+
+   esc(shopPreviewLabel)+'</span><span class="pv-hint">좌우로 밀어 돌려보기</span>'+
+   '<button class="shop-btn ghost" id="shopPreviewReset" type="button">내 모습으로</button></div></div>';
+  html+='<p class="sheet-note">아이템을 누르면 미리보기로 입혀봐요. 구매·착용은 오른쪽 버튼으로 해요.</p>';
   html+='<div class="chip-row">'+tabs.map(t=>'<button class="chip'+
    (shopTab===t[0]?" sel":"")+'" data-tab="'+t[0]+'" type="button">'+t[1]+
    "</button>").join("")+"</div>";
@@ -2932,9 +3031,10 @@ async function openShopSheet(tab){if(tab)shopTab=tab;
      it.icon+"</span>"
     :'<span class="shop-dot" style="background:'+dot+'"></span>';
    const price=it.price===0?"기본 지급":owned?"보유 중":"🪙 "+it.price;
-   return '<div class="shop-row">'+icon+
+   return '<div class="shop-row" data-preview-id="'+it.id+'">'+icon+
     '<div class="info"><div class="nm">'+esc(it.label)+'</div><div class="pr">'+
     (it.desc?esc(it.desc)+" · ":"")+price+"</div></div>"+
+    '<button class="shop-btn ghost" data-preview="'+it.id+'" type="button">미리보기</button>'+
     (owned?'<button class="shop-btn'+(wearing?" wearing":"")+'" data-equip="'+
        it.id+'" type="button">'+(wearing?"착용 중":"착용")+"</button>"
      :it.buyable===false?'<button class="shop-btn" disabled type="button">이벤트</button>'
@@ -2951,13 +3051,25 @@ async function openShopSheet(tab){if(tab)shopTab=tab;
    html+='<div class="sec-title">💇 머리 색상</div>'+
     items.filter(i=>i.kind==="hair").map(rowHtml).join("");}
   else{
-   html+='<div class="shop-row"><span class="shop-dot" style="background:#f3e8d2"></span>'+
+   html+='<div class="shop-row" data-preview-id="accessory_none"><span class="shop-dot" style="background:#f3e8d2"></span>'+
     '<div class="info"><div class="nm">액세서리 없음</div></div>'+
+    '<button class="shop-btn ghost" data-preview="accessory_none" type="button">미리보기</button>'+
     '<button class="shop-btn'+(!myEquipped.accessory?" wearing":"")+
     '" data-equip="accessory_none" type="button">'+
     (!myEquipped.accessory?"착용 중":"착용")+"</button></div>";
    html+=items.filter(i=>i.kind==="accessory").map(rowHtml).join("");}
   openSheet("🛍️ 옷장",html);
+  startShopPreview();
+  const itemById={};items.forEach(i=>itemById[i.id]=i);
+  itemById.accessory_none={id:"accessory_none",kind:"accessory",label:"액세서리 없음"};
+  sheetBody.querySelectorAll("[data-preview]").forEach(b=>b.addEventListener("click",e=>{
+   e.stopPropagation();applyShopPreview(itemById[b.dataset.preview]);}));
+  sheetBody.querySelectorAll(".shop-row[data-preview-id]").forEach(row=>
+   row.addEventListener("click",e=>{
+    if(e.target.closest("button"))return;
+    applyShopPreview(itemById[row.dataset.previewId]);}));
+  const pvReset=document.getElementById("shopPreviewReset");
+  if(pvReset)pvReset.addEventListener("click",()=>applyShopPreview(null));
   sheetBody.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",
    ()=>openShopSheet(b.dataset.tab)));
   const equip=async id=>{
@@ -2970,10 +3082,10 @@ async function openShopSheet(tab){if(tab)shopTab=tab;
    try{const r2=await api("/api/shop/buy",{name:myName,item:b.dataset.buy});
     myCoins=r2.coins;myOwned=r2.owned||myOwned;updateCoinBadge();
     await equip(b.dataset.buy);
-    toast("구매하고 바로 착용했어요! ✨");openShopSheet();
+    toast("구매하고 바로 착용했어요! ✨");shopPreviewInitSel();openShopSheet();
    }catch(e){toast(e.message);}}));
   sheetBody.querySelectorAll("[data-equip]").forEach(b=>b.addEventListener("click",async()=>{
-   try{await equip(b.dataset.equip);toast("착용했어요 ✨");openShopSheet();
+   try{await equip(b.dataset.equip);toast("착용했어요 ✨");shopPreviewInitSel();openShopSheet();
    }catch(e){toast(e.message);}}));
  }catch(e){sheetBody.innerHTML="<p class='sheet-note'>옷장을 불러오지 못했어요.</p>";}}
 /* ===== 존 시트: PV/빅제품/AI/soop/카페 ===== */
