@@ -122,8 +122,8 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 #enterBtn{width:100%;margin-top:14px;padding:16px 0;min-height:54px;border:none;border-radius:16px;background:linear-gradient(180deg,#f59a4c,#e87f2e);color:#fff;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(232,127,46,.35);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #enterBtn:active{transform:scale(.98)}
 #enterBtn[disabled]{opacity:.72;cursor:default;transform:none}
-/* 🟢 몇 명 접속 중 — 늘 보이는 HUD 안에. 누르면 이름 목록 */
-#onlineBadge{display:none;align-items:center;gap:6px;padding:8px 12px;border:1px solid rgba(120,160,110,.45);border-radius:999px;background:#f3f9ef;color:#33502c;font-family:inherit;font-size:13px;font-weight:900;line-height:1;white-space:nowrap;cursor:pointer;touch-action:manipulation;flex:none}
+/* 🟢 몇 명 접속 중 — 오른쪽 위 '더보기' 아래에 늘 보이게. 누르면 이름 목록 */
+#onlineBadge{display:none;align-items:center;gap:6px;padding:8px 12px;border:1px solid rgba(120,160,110,.45);border-radius:999px;background:#f5fbf1;color:#33502c;font-family:inherit;font-size:13px;font-weight:900;line-height:1;white-space:nowrap;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 14px rgba(90,64,36,.12)}
 #onlineBadge.show{display:inline-flex}
 #onlineBadge .od{width:8px;height:8px;border-radius:50%;background:#4fae5a;box-shadow:0 0 0 3px rgba(79,174,90,.18);flex:none}
 #onlineBadge:active{transform:scale(.97)}
@@ -299,6 +299,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <div id="menu">
 <button id="pushBtn" type="button" aria-label="알림 켜기" title="알림 켜기"><span class="push-ic">🔕</span><span class="push-lbl">알림</span></button>
 <button id="moreBtn" type="button">☰ 더보기</button>
+<button id="onlineBadge" type="button" aria-label="지금 접속 중인 사람 보기"><span class="od"></span><span id="onlineText">접속 확인 중…</span></button>
 <div id="menuList">
 <button id="stampBtn" type="button">📋 10코어 판</button>
 <button id="promiseBtn" type="button">🤝 약속</button>
@@ -318,7 +319,6 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <div id="joy"><div id="joyKnob"></div></div>
 <div id="hud"><div id="hudTop"><div id="hudLeft"><div id="hudTitle">WEZEST 10 CORE LOUNGE</div>
 <div id="hudZone"><span class="dot"></span>중앙 광장</div></div>
-<button id="onlineBadge" type="button" aria-label="지금 접속 중인 사람 보기"><span class="od"></span><span id="onlineText">접속 확인 중…</span></button>
 <button id="seatBtn" type="button" style="display:none">일어나기</button></div>
 <div id="timerBarWrap"><div id="timerBar"></div></div>
 <div id="hudActions"></div></div>
@@ -5347,7 +5347,17 @@ function updateHud(){const zone=currentZoneName();
  const box=document.getElementById("hudActions");box.innerHTML="";
  hudActionsFor(zone).forEach(a=>{const b=document.createElement("button");
   b.type="button";b.innerHTML=a.icon+" "+a.label;
-  b.addEventListener("click",a.fn);box.appendChild(b);});}
+  b.addEventListener("click",a.fn);box.appendChild(b);});
+ placeEmoteBar();}
+/* 이모티콘 줄은 HUD 바로 위에 붙인다 — 자전거에 앉으면 HUD 가 커져서
+   고정값(138px)으로 두면 이모티콘이 HUD 를 덮었다. */
+let emoteBottom=-1;
+function placeEmoteBar(){const eb=document.getElementById("emoteBar");
+ if(!eb||eb.style.display==="none")return;
+ const r=document.getElementById("hud").getBoundingClientRect();
+ const v=Math.round(innerHeight-r.top+10);
+ if(v===emoteBottom)return;emoteBottom=v;
+ eb.style.bottom=v+"px";}
 /* ===== 메인 루프 ===== */
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);
@@ -5392,7 +5402,7 @@ function stepFrame(){
   for(let i=0;i<pos.count;i++){let y=pos.getY(i)-dt*1.6;if(y<0)y=16;pos.setY(i,y);}
   pos.needsUpdate=true;}
  updateTimer(dt);
- hudTick+=dt;if(hudTick>.3){hudTick=0;updateHud();}
+ hudTick+=dt;if(hudTick>.3){hudTick=0;updateHud();placeEmoteBar();}
  /* 카메라 추적 (입장 인트로 중에는 연출 경로) */
  if(intro){
   const k=Math.min(1,(now-intro.t0)/intro.dur);
