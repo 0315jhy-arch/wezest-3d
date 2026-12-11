@@ -626,7 +626,6 @@ function bench(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotatio
  [[-.95],[.95]].forEach(p=>RB(.16,.6,.65,PAL.woodD,p[0],.3,0,g,.05));
  const seat={x,z,ry,timer:null,zone:"광장 벤치",seatY:.72,group:g};seats.push(seat);mark(g,{type:"seat",seat});}
 bench(-5.6,4.6,.7);bench(5.6,4.6,-.7);
-plant(-6.8,-4.8,1.1);plant(6.8,-4.8,1.1);plant(-7.4,1.8,.9);plant(7.4,1.8,.9);
 /* 소원트리 */
 const tree=new THREE.Group();tree.position.set(7.2,0,7.2);scene.add(tree);
 CY(.85,.65,.7,0xb98a68,0,.35,0,tree);CY(.14,.2,1.1,PAL.woodD,0,1.1,0,tree,10);
@@ -672,8 +671,6 @@ function renderWishes(){wishGroup.clear();
 renderWishes();
 mark(tree,{type:"wish"});
 obstacle(7.2,7.2,1.7);
-hangingPlant(-12,7.0,-8);hangingPlant(12,7.0,-8);hangingPlant(-12,7.0,8);hangingPlant(12,7.0,8);
-hangingPlant(0,7.2,-10);hangingPlant(-20,7.0,0);hangingPlant(20,7.0,0);
 pendant(-18,-12);pendant(-8,-13);pendant(8,-13);pendant(18,-12);
 pendant(-18,12);pendant(18,12);pendant(0,13);pendant(-24,6);pendant(24,6);
 pendant(-12,-5);pendant(12,5);
@@ -912,7 +909,7 @@ zoneRug("mind",24.5,8,3.4,0xe6efe0,1.15);zoneSignTap("🌿 마음 나눔방",27.
 sofa(25.8,8,-Math.PI/2,PAL.sage,null,"마음 나눔방",3.0);
 chair(22.8,6.2,Math.PI*.75,0xa9c4ae,null,"마음 나눔방");
 chair(22.8,9.8,Math.PI*1.25,0xa9c4ae,null,"마음 나눔방");
-roundTable(23.8,8,.6,PAL.woodL);plant(27,11.2,1);plant(27,4.8,.9);
+roundTable(23.8,8,.6,PAL.woodL);
 /* ✨ 빅제품 진열 W-N + 가전 3총사 */
 zoneRug("product",-24.5,-8,3.2,0xf2e8f6,1.1);zoneSignTap("✨ 빅제품 진열",-27.8,-8,Math.PI/2,"product");
 (function(){const g=new THREE.Group();g.position.set(-27.4,0,-8);g.rotation.y=Math.PI/2;scene.add(g);
@@ -1156,17 +1153,17 @@ sofa(3.6,13.2,-Math.PI*.75,PAL.pink,null,"이벤트존",2.4);
 zoneRug("sofa",-12.5,-5.5,3.6,0xf6e8d8,.9);
 sofa(-13.5,-5.5,Math.PI/2,0xe6ddc8,null,"중앙 소파",3.0);
 chair(-11,-7.6,Math.PI*.7,PAL.butter,null,"중앙 소파");chair(-11,-3.4,Math.PI*1.3,PAL.butter,null,"중앙 소파");
-roundTable(-11.8,-5.5,.75);plant(-15.5,-8.6,1);
+roundTable(-11.8,-5.5,.75);
 zoneRug("sofa",12.5,5.5,3.6,0xe8efe0,.9);
 sofa(13.5,5.5,-Math.PI/2,PAL.sage,null,"중앙 소파",3.0);
 chair(11,3.4,-Math.PI*.3,PAL.peach,null,"중앙 소파");chair(11,7.6,-Math.PI*.7,PAL.peach,null,"중앙 소파");
-roundTable(11.8,5.5,.75);plant(15.5,8.6,1);
+roundTable(11.8,5.5,.75);
 (function(){const r=rug(-12.5,5.5,3.4,0xe4eef6,.9);zoneTap(r,"sofa");})();
 chair(-14,4.2,Math.PI*.65,PAL.sky,null,"중앙 소파");chair(-14,6.8,Math.PI*1.35,PAL.sky,null,"중앙 소파");
-chair(-11,5.5,-Math.PI/2,PAL.lilac,null,"중앙 소파");roundTable(-12.5,5.5,.8);plant(-15.5,8.6,.9);
+chair(-11,5.5,-Math.PI/2,PAL.lilac,null,"중앙 소파");roundTable(-12.5,5.5,.8);
 (function(){const r=rug(12.5,-5.5,3.4,0xf2e8ee,.9);zoneTap(r,"sofa");})();
 chair(14,-6.8,-Math.PI*.65,PAL.pink,null,"중앙 소파");chair(14,-4.2,-Math.PI*1.35,PAL.pink,null,"중앙 소파");
-chair(11,-5.5,Math.PI/2,PAL.butter,null,"중앙 소파");roundTable(12.5,-5.5,.8);plant(15.5,-8.6,.9);
+chair(11,-5.5,Math.PI/2,PAL.butter,null,"중앙 소파");roundTable(12.5,-5.5,.8);
 /* 액자 2종 (뒷벽) */
 (function(){const g=new THREE.Group();g.position.set(-32.6,3.4,-16);g.rotation.y=Math.PI/2;scene.add(g);
  RB(3.2,4.0,.18,PAL.woodD,0,0,0,g,.06);
@@ -1417,8 +1414,6 @@ let ceilingGroup=new THREE.Group();scene.add(ceilingGroup);
  led.position.set(0,2.4,.3);pillar.add(led);
  obstacle(-6.6,-9.8,.85);})();
 
-/* 곳곳 식물 */
-[[-20,-16],[20,-16],[-20,16],[20,16],[-29,4],[29,4],[-29,-13],[29,-13],[-5,-17],[5,17],[-17,0],[17,0]].forEach((p,i)=>plant(p[0],p[1],.9+(i%3)*.18));
 /* 창밖 눈 */
 const snowGeo=new THREE.BufferGeometry();const snowPos=[];
 for(let i=0;i<900;i++)snowPos.push((Math.random()-.5)*90,Math.random()*16,-26-Math.random()*14);
@@ -1455,17 +1450,12 @@ snow.visible=false;scene.add(snow);
   const hh=P(RB(.07,.45,.03,0x4a3423,Math.sin(ha)*.2,Math.cos(ha)*.2,.09,g,.01));hh.rotation.z=-ha;
   const mh=P(RB(.05,.65,.03,0x4a3423,Math.sin(ma)*.3,Math.cos(ma)*.3,.1,g,.01));mh.rotation.z=-ma;
   SP(.07,0xc96a52,0,0,.11,g).castShadow=false;})();
- /* 존 섹션: 바닥 경계 라인 + 모서리 플랜터 + 낮은 파티션 */
+ /* 존 섹션: 바닥 경계 라인 + 낮은 파티션(모인 식물) */
  function section(x,z,w,d,c){
   const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
   const line=0xd8c49c;
   [[0,-d/2,w,.14],[0,d/2,w,.14],[-w/2,0,.14,d],[w/2,0,.14,d]].forEach(e=>{
    P(RB(e[2],.045,e[3],line,e[0],.035,e[1],g,.02));});
-  [[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].forEach(cn=>{
-   P(CY(.3,.24,.5,0xe6dcc4,cn[0],.25,cn[1],g,14));
-   const bush=mesh(new THREE.IcosahedronGeometry(.34,0),
-    new THREE.MeshStandardMaterial({color:0x86b876,roughness:.95,flatShading:true}),
-    cn[0],.72,cn[1],g);bush.scale.y=.8;P(bush);});
   return g;}
  function partition(x,z,w,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
   P(RB(w,.62,.42,0xf3ead8,0,.31,0,g,.06));
@@ -1558,13 +1548,6 @@ snow.visible=false;scene.add(snow);
   P(RB(.09,1.5,.09,PAL.woodD,-.55,.75,0,g,.02));P(RB(.09,1.5,.09,PAL.woodD,.55,.75,0,g,.02));
   const s=signPlane("WEZEST\n안내 →",1.5,.85,"#fff8ec","#6b4a33",50);
   s.position.y=1.75;g.add(s);obstacle(5.2,4.6,.6);})();
- /* 식물 잎 디테일 보강 */
- [[-20,-16],[20,-16],[-20,16],[20,16],[-29,4],[29,4]].forEach(p=>{
-  for(let i=0;i<5;i++){const a=i/5*Math.PI*2;
-   const leaf=mesh(new THREE.IcosahedronGeometry(.2,0),
-    new THREE.MeshStandardMaterial({color:i%2?0x86b876:0x6f9f62,roughness:.95,flatShading:true}),
-    p[0]+Math.cos(a)*.45,1.75+(i%2)*.25,p[1]+Math.sin(a)*.45,scene);
-   leaf.scale.set(.7,1.3,.7);P(leaf);}});
 })();
 /* ===== 공간 확장: 존 간격 넓히기 (66×44 → 78×52) ===== */
 const SPREAD=78/66;
