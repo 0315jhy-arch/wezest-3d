@@ -214,6 +214,13 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 #menu.open #menuList button:nth-child(6){animation-delay:.15s}
 #menu.open #menuList button:nth-child(7){animation-delay:.18s}
 #menu.open #menuList button:nth-child(8){animation-delay:.21s}
+#menu.open #menuList button:nth-child(9){animation-delay:.24s}
+/* 사진찍기 */
+#photoFlash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:80;transition:opacity .45s}
+#photoFlash.on{opacity:.92;transition:opacity .05s}
+.photo-preview{width:100%;border-radius:18px;display:block;box-shadow:0 8px 24px rgba(90,64,36,.18);margin-bottom:12px}
+.photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.photo-actions .btn{padding:13px 6px;font-size:14.5px}
 @keyframes menuPop{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
 /* 음원 영상: 화면 안에 다 들어오게 */
 .yt-wrap{position:relative;width:100%;max-width:min(100%,calc((86vh - 300px)*16/9));aspect-ratio:16/9;margin:0 auto;background:#191512;border-radius:16px;overflow:hidden}
@@ -232,6 +239,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <button id="promiseBtn" type="button">🤝 약속</button>
 <button id="feedBtn" type="button">📰 피드</button>
 <button id="albumBtn" type="button">📷 사진첩</button>
+<button id="photoBtn" type="button">📸 사진 찍기</button>
 <button id="rankBtn" type="button">🏆 순위</button>
 <button id="shopBtn" type="button">🛍️ 옷장</button>
 <button id="talkBtn" type="button">💬 한마디</button>
@@ -263,6 +271,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <div class="foot">이름과 성별만 적으면 바로 입장해요 · 옷은 안에서 옷장에서 바꿀 수 있어요</div>
 </div></div>
 <div id="toast"></div>
+<div id="photoFlash"></div>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from "three";
@@ -368,7 +377,7 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xf7efdd);
 scene.fog=new THREE.Fog(0xf7efdd,105,190);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,220);
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -3222,6 +3231,97 @@ async function openAlbumSheet(){openSheet("📷 사진첩","<p class='sheet-note
   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
   try{await api("/api/album_delete",{name:myName,id:+b.dataset.albumDel});
    toast("사진을 지웠어요");openAlbumSheet();}catch(e){toast(e.message);}}));}
+
+/* ===== 사진찍기 ===== */
+function captureLoungePhoto(){
+ /* 렌더 직후 같은 태스크에서 캡처해 버퍼가 비기 전에 읽는다 */
+ renderer.render(scene,camera);
+ const src=renderer.domElement;
+ const scale=Math.min(1,1600/Math.max(src.width,src.height));
+ const cv=document.createElement("canvas");
+ cv.width=Math.max(1,Math.round(src.width*scale));
+ cv.height=Math.max(1,Math.round(src.height*scale));
+ const ctx=cv.getContext("2d");
+ ctx.drawImage(src,0,0,cv.width,cv.height);
+ /* 하단 캡션 배지 */
+ const d=new Date();
+ const label="WEZEST 10 CORE LOUNGE · "+(d.getMonth()+1)+"/"+d.getDate()+
+  (myName?" · "+myName+"님":"");
+ const fs=Math.max(20,Math.round(cv.width*.032));
+ ctx.font="800 "+fs+"px sans-serif";
+ const tw=ctx.measureText(label).width,pad=fs*.9,bh=fs*1.9;
+ const bx=fs*.8,by=cv.height-bh-fs*.8;
+ ctx.fillStyle="rgba(255,250,238,.88)";
+ rr(ctx,bx,by,tw+pad*2,bh,bh/2);ctx.fill();
+ ctx.fillStyle="#5a4230";ctx.textAlign="left";ctx.textBaseline="middle";
+ ctx.fillText(label,bx+pad,by+bh/2+1);
+ return cv.toDataURL("image/jpeg",.9);}
+function dataUrlToBlob(u){
+ const [head,b64]=u.split(","),mime=(head.match(/:(.*?);/)||[])[1]||"image/jpeg";
+ const bin=atob(b64),arr=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+ return new Blob([arr],{type:mime});}
+function takePhoto(){
+ if(!entered)return;
+ closeSheet();
+ const flash=document.getElementById("photoFlash");
+ setTimeout(()=>{
+  let dataUrl="";
+  try{dataUrl=captureLoungePhoto();}catch(e){}
+  if(!dataUrl||dataUrl.length<1000){toast("사진을 찍지 못했어요. 다시 시도해주세요");return;}
+  flash.classList.add("on");
+  setTimeout(()=>flash.classList.remove("on"),90);
+  playSfx("stamp");
+  if(navigator.vibrate)navigator.vibrate(30);
+  openPhotoSheet(dataUrl);
+ },260);}
+function openPhotoSheet(dataUrl){
+ const zone=currentZoneName();
+ const defCaption=zone&&zone!=="중앙 광장"?zone+"에서 한 컷 📸":"라운지에서 한 컷 📸";
+ openSheet("📸 사진 찍기",
+  '<img class="photo-preview" src="'+dataUrl+'" alt="찍은 사진">'+
+  '<input type="text" id="photoCaption" maxlength="60" placeholder="사진 한 줄 (사진첩·피드에 올릴 때 함께 올라가요)" value="'+esc(defCaption)+'">'+
+  '<div class="photo-actions">'+
+  '<button class="btn primary" id="photoSave" type="button">💾 저장하기</button>'+
+  '<button class="btn" id="photoShare" type="button">📤 공유하기</button>'+
+  '<button class="btn" id="photoAlbum" type="button">📷 사진첩에 올리기</button>'+
+  '<button class="btn" id="photoFeed" type="button">📰 피드에 올리기</button>'+
+  '</div>'+
+  '<div class="row"><button class="btn" id="photoRetake" type="button">🔄 다시 찍기</button></div>'+
+  '<p class="sheet-note">저장이 안 되면 사진을 길게 눌러 저장할 수도 있어요.</p>');
+ const fname=()=>"wezest-lounge-"+new Date().toISOString().slice(0,10)+".jpg";
+ document.getElementById("photoSave").addEventListener("click",()=>{
+  const a=document.createElement("a");
+  a.href=dataUrl;a.download=fname();
+  document.body.appendChild(a);a.click();a.remove();
+  toast("사진을 저장했어요 💾");});
+ document.getElementById("photoShare").addEventListener("click",async()=>{
+  const caption=document.getElementById("photoCaption").value.trim();
+  try{
+   const file=new File([dataUrlToBlob(dataUrl)],fname(),{type:"image/jpeg"});
+   if(navigator.canShare&&navigator.canShare({files:[file]})){
+    await navigator.share({files:[file],title:"WEZEST 10 CORE LOUNGE",text:caption});
+    return;}
+   if(navigator.share){await navigator.share({title:"WEZEST 10 CORE LOUNGE",text:caption});return;}
+   throw new Error("share-unsupported");
+  }catch(e){
+   if(e&&e.name==="AbortError")return;
+   toast("이 기기에서는 공유가 안 돼요. 저장하기를 눌러주세요");}});
+ document.getElementById("photoAlbum").addEventListener("click",async e=>{
+  const btn=e.currentTarget;btn.disabled=true;
+  try{await api("/api/album",{name:myName,photo:dataUrl,
+    caption:document.getElementById("photoCaption").value.trim()});
+   toast("사진첩에 올렸어요 📷");openAlbumSheet();
+  }catch(err){btn.disabled=false;toast(err.message);}});
+ document.getElementById("photoFeed").addEventListener("click",async e=>{
+  const btn=e.currentTarget;btn.disabled=true;
+  try{await api("/api/feed",{name:myName,
+    text:document.getElementById("photoCaption").value.trim(),
+    photo:dataUrl,kind:"feed"});
+   toast("피드에 올렸어요 📰");openFeedSheet();
+  }catch(err){btn.disabled=false;toast(err.message);}});
+ document.getElementById("photoRetake").addEventListener("click",()=>{
+  closeSheet();toast("위치를 잡고 더보기에서 📸 사진 찍기를 눌러주세요");});}
 /* ===== 소원 ===== */
 async function loadWishes(){try{const r=await api("/api/wishes");
  wishes=r.wishes||[];renderWishes();}catch(e){}}
@@ -4399,6 +4499,7 @@ document.getElementById("stampBtn").addEventListener("click",()=>{if(entered)ope
 document.getElementById("promiseBtn").addEventListener("click",()=>{if(entered)openPromiseSheet();});
 document.getElementById("feedBtn").addEventListener("click",()=>{if(entered)openFeedSheet();});
 document.getElementById("albumBtn").addEventListener("click",()=>{if(entered)openAlbumSheet();});
+document.getElementById("photoBtn").addEventListener("click",()=>{if(entered)takePhoto();});
 document.getElementById("rankBtn").addEventListener("click",()=>{if(entered)openRankSheet();});
 document.getElementById("shopBtn").addEventListener("click",()=>{if(entered)openShopSheet();});
 /* ===== BGM: <audio> 요소 재생 (iOS 무음 스위치에서도 들리게) =====
