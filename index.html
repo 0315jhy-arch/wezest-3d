@@ -10,6 +10,26 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
 <link rel="modulepreload" href="https://unpkg.com/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin>
+<script>
+/* ⚡ 입장 요청은 화면이 그려지기 전에 이미 출발한다.
+   이 페이지는 CSS·3D 모듈(약 500KB)을 내려받아 장면을 만드는 데 시간이 걸린다.
+   그동안 /api/session 과 /api/board 를 먼저 보내 두면, 장면이 다 만들어지는 순간
+   이미 응답이 도착해 있어서 입장이 그만큼 빨라진다. (응답은 아래 모듈이 그대로 쓴다.) */
+(function(){
+ try{
+  if(/[?&](manual|preview)=1/.test(location.search))return;
+  var t="";
+  try{t=localStorage.getItem("wezest3d.token")||"";}catch(e){}
+  if(!t){var m=document.cookie.match(/(?:^|;\s*)wezest3d_token=([^;]+)/);if(m)t=decodeURIComponent(m[1]);}
+  if(!t)return;
+  var get=function(u){try{return fetch(u,{cache:"no-store"})
+   .then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
+   catch(e){return null;}};
+  window.__w3dBoot={token:t,t0:Date.now(),
+   session:get("/api/session?token="+encodeURIComponent(t)),board:get("/api/board")};
+ }catch(e){}
+})();
+</script>
 <meta name="theme-color" content="#2b1e14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -373,10 +393,11 @@ function renderStamps(){document.getElementById("stampCount").textContent=checke
  d.innerHTML='<span class="dot">'+(core.checked[i.id]?"✓":"")+"</span>"+i.label;g.appendChild(d);} updateBoard();}
 let serverCheck=null;
 function checkItem(id,msg){if(core.checked[id])return false;
- if(serverCheck){serverCheck(id,true,msg);return true;}core.checked[id]=true;saveCore();renderStamps();
+ if(toggleStamp){toggleStamp(id,true,msg);return true;}core.checked[id]=true;saveCore();renderStamps();
  const label=(ITEMS.find(i=>i.id===id)||{}).label||id;toast(msg||("🎉 "+label+" 완료! "+checkedCount()+"/10"));
  playSfx(checkedCount()===10?"complete":"stamp");
  if(checkedCount()===10)setTimeout(()=>toast("🏆 오늘의 10코어 완성! 정말 대단해요!"),1600);return true;}
+let toggleStamp=null;
 
 /* ===== 씬 기본 ===== */
 const container=document.getElementById("scene");
@@ -802,7 +823,7 @@ function makeBoardTexture(){boardCanvas=document.createElement("canvas");
  boardCanvas.width=1024;boardCanvas.height=576;boardCtx=boardCanvas.getContext("2d");
  boardTexture=new THREE.CanvasTexture(boardCanvas);boardTexture.colorSpace=THREE.SRGBColorSpace;}
 makeBoardTexture();
-let boardData=null,boardPage=0;
+let boardData=null,boardPage=0,boardAt=0;
 function boardClock(){const d=new Date();
  return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
 function fitFont(ctx,text,maxW,size,weight){let sz=size;
@@ -3070,7 +3091,7 @@ document.getElementById("enterBtn").addEventListener("click",async()=>{playSfx("
      if(rr&&rr.ok){prof=rr.profile;today=rr.today;
       restoredNote=" 저장된 기록을 복원했어요 💾";}}catch(e){}}
    applyProfile(prof);applyToday(today);entryPos=r.last_pos||null;
-   if(r.board){boardData=r.board;updateBoard();}restored=true;}}catch(e){
+   if(r.board){boardData=r.board;boardAt=Date.now();updateBoard();}restored=true;}}catch(e){
   const bk=loadBackup(myName);
   if(bk){myCoins=bk.coins||0;myOwned=bk.owned||[];myEquipped=bk.equipped||{};
    const d=new Date(),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -3094,12 +3115,16 @@ function enterLounge(sp,note,ok){
  me.say("안녕하세요! 💛",3);startSync();loadWishes();
  try{if(window.WezestPush)window.WezestPush.identify(myName);}catch(e){}
 }
-/* 저장된 기기 토큰으로 입장 화면 없이 바로 들어오기 */
+/* 저장된 기기 토큰으로 입장 화면 없이 바로 들어오기
+   ⚡ /api/session 은 3D 모듈을 내려받는 동안 이미 출발해 있다(index.html 맨 위
+   부트 스크립트) — 그 응답을 그대로 쓰면 장면이 다 만들어지는 즉시 들어간다. */
 async function autoLogin(){
  const token=storedToken();
  if(!token)return false;
  try{
-  const r=await api("/api/session?token="+encodeURIComponent(token));
+  const boot=window.__w3dBoot,useBoot=boot&&boot.session&&boot.token===token;
+  let r=useBoot?await boot.session:null;
+  if(!r||r.ok===false)r=await api("/api/session?token="+encodeURIComponent(token));
   if(!r||!r.found||!r.profile)return false;
   myName=r.name||r.profile.name||"";
   if(!myName||myName==="게스트")return false;
@@ -3108,7 +3133,12 @@ async function autoLogin(){
   rememberId(myName,selGender);
   saveToken(r.token||token);
   applyProfile(r.profile);applyToday(r.today);
-  if(r.board){boardData=r.board;updateBoard();}
+  if(r.board){boardData=r.board;boardAt=Date.now();updateBoard();}
+  else if(useBoot&&boot.board){                 /* 전광판은 뒤이어 채운다 */
+   boardAt=Date.now();                          /* startSync 가 또 받지 않게 */
+   boot.board.then(b=>{if(b&&b.board){boardData=b.board;boardAt=Date.now();updateBoard();}
+    else{boardAt=0;fetchBoard();}});
+  }
   enterLounge(r.last_pos,"",true);
   return true;
  }catch(e){return false;}
@@ -3188,23 +3218,77 @@ function rebuildMe(){if(!me)return;const pos=me.group.position.clone(),ry=me.gro
  const sitting=me.sitting,bike=me.bike;scene.remove(me.group);
  me=makeCharacter({cloth:selCloth,hair:selHair,name:myName,gender:selGender,dress:selGender!=="m",accessory:myEquipped.accessory||"",hairstyle:myEquipped.hairstyle||"",outfit:myEquipped.outfit||""});
  me.group.position.copy(pos);me.group.rotation.y=ry;me.sitting=sitting;me.bike=bike;}
-serverCheck=async(id,checked,msg)=>{
+/* 도장 누름 → 화면에는 곧바로(0ms), 서버에는 차례로.
+   도장 하나가 예전에는 서버 왕복 7~9번(2~3초)이었다.  이제 누르는 순간 체크·진행률·
+   코인·효과음이 먼저 바뀌고, 서버에는 한 번에 한 항목씩 순서대로 보낸다(연타해도
+   순서가 엉키지 않게).  실패했을 때만 그 항목을 조용히 되돌리고 알린다. */
+const checkQueue=[],checkQueued=new Set();let checkBusy=false;
+toggleStamp=(id,want,msg)=>{
  const was=!!core.checked[id];
- if(checked)core.checked[id]=true;else delete core.checked[id];
- saveCore();renderStamps();
- try{const r=await api("/api/check",{name:myName,item:id,checked:!!checked});
-  applyToday(r);if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
+ if(was===want)return;
+ if(want)core.checked[id]=true;else delete core.checked[id];
+ myCoins=Math.max(0,myCoins+(want?1:-1));      // 서버 응답이 오면 그 값으로 맞춘다
+ updateCoinBadge();saveCore();renderStamps();
+ if(sheetBody.querySelector("[data-row]"))patchStampRows();
   const label=(ITEMS.find(i=>i.id===id)||{}).label||id;
-  if(checked&&!was){toast(msg||("🎉 "+label+" 완료! "+checkedCount()+"/10"+(r.earned?" · 🪙+"+r.earned:"")));
-   playSfx(checkedCount()===10?"complete":"stamp");
-   if(checkedCount()===10)setTimeout(()=>toast("🏆 오늘의 10코어 완성! 정말 대단해요!"),1600);}
-  else if(!checked)toast(label+" 체크를 취소했어요");
-  fetchBoard();
- }catch(e){if(was)core.checked[id]=true;else delete core.checked[id];
-  saveCore();renderStamps();toast("서버 연결이 안 돼요. 다시 시도해주세요");}};
+ if(want){toast(msg||("🎉 "+label+" 완료! "+checkedCount()+"/10 · 🪙+1"));
+  playSfx(checkedCount()===10?"complete":"stamp");
+  if(checkedCount()===10)setTimeout(()=>toast("🏆 오늘의 10코어 완성! 정말 대단해요!"),1600);}
+ else toast(label+" 체크를 취소했어요");
+ queueCheck(id);
+};
+function queueCheck(id){if(!checkQueued.has(id)){checkQueued.add(id);checkQueue.push(id);}pumpChecks();}
+async function pumpChecks(){
+ if(checkBusy)return;checkBusy=true;
+ try{
+  while(checkQueue.length){
+   const id=checkQueue.shift();checkQueued.delete(id);
+   const want=!!core.checked[id];
+   try{
+    const r=await api("/api/check",{name:myName,item:id,checked:want});
+    const list=r.items||[];
+    mergeServerItems(list);
+    patchBoardMine(list);          /* 전광판도 그 자리에서 새 값으로 (서버는 캐시를 버렸다) */
+    if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
+   }catch(e){
+    if(checkQueued.has(id))continue;      // 그 사이 또 눌렀으면 그 누름이 처리한다
+    if(want)delete core.checked[id];else core.checked[id]=true;
+    myCoins=Math.max(0,myCoins+(want?-1:1));
+    saveCore();renderStamps();updateCoinBadge();
+    toast("서버 연결이 안 돼요. 다시 시도해주세요");
+   }
+  }
+ }finally{checkBusy=false;}
+}
+/* 서버가 돌려준 오늘 도장 목록을 화면에 합친다.
+   아직 서버에 못 보낸(대기 중인) 항목은 화면의 값을 그대로 둔다 — 연타했을 때
+   늦게 온 응답이 방금 누른 도장을 지우지 않게. */
+function mergeServerItems(list){
+ const set=new Set(list);let changed=false;
+ for(const it of ITEMS){const id=it.id;
+  if(checkQueued.has(id))continue;
+  const want=set.has(id);
+  if(!!core.checked[id]!==want){if(want)core.checked[id]=true;else delete core.checked[id];changed=true;}}
+ if(!changed)return;
+ saveCore();renderStamps();
+ if(sheetBody.querySelector("[data-row]"))patchStampRows();
+}
+/* 내 도장이 바뀌면 전광판(내 줄·팀 합계)도 서버를 다시 부르지 않고 그 자리에서 맞춘다 */
+function patchBoardMine(items){
+ if(!boardData||!boardData.today_status)return;
+ const row=boardData.today_status.find(x=>x.name===myName);
+ if(!row)return;
+ const before=row.n||0;
+ row.item_ids=items.slice();
+ row.items=items.map(id=>(ITEMS.find(i=>i.id===id)||{}).label||id);
+ row.n=items.length;
+ boardData.team_total=Math.max(0,(boardData.team_total||0)+(row.n-before));
+ boardData.today_status.sort((a,b)=>(b.n-a.n)||String(a.name).localeCompare(String(b.name)));
+ updateBoard();
+}
 async function fetchBoard(){if(boardBusy)return;boardBusy=true;
  try{const r=await api("/api/board");
-  if(r.board){boardData=r.board;updateBoard();}}catch(e){}finally{boardBusy=false;}}
+  if(r.board){boardData=r.board;boardAt=Date.now();updateBoard();}}catch(e){}finally{boardBusy=false;}}
 /* 실시간 함께 있기 */
 /* 앞 요청이 끝나기 전에 다음 요청을 보내지 않는다 — 서버가 느릴 때
    요청이 겹겹이 쌓여 더 느려지던 문제를 막는다. */
@@ -3249,7 +3333,8 @@ setInterval(()=>{for(const rp of remotePlayers.values()){
  rp.ch.update(.08,d>.12,.8);}},80);
 let syncStarted=false;
 function startSync(){if(syncStarted)return;syncStarted=true;
- sendPresence();fetchBoard();
+ sendPresence();
+ if(!boardAt)fetchBoard();      /* 세션과 함께 이미 받아 둔 전광판이 있으면 또 받지 않는다 */
  setInterval(()=>{if(!document.hidden)sendPresence();},3000);
  setInterval(()=>{if(!document.hidden)fetchBoard();},15000);
  setInterval(()=>{if(!document.hidden){boardPage++;updateBoard();}},5000);
@@ -3260,7 +3345,7 @@ function startSync(){if(syncStarted)return;syncStarted=true;
 document.getElementById("stampGrid").addEventListener("click",e=>{
  const el=e.target.closest(".stamp");if(!el||!entered)return;
  const idx=[...el.parentNode.children].indexOf(el);
- const item=ITEMS[idx];if(item)serverCheck(item.id,!core.checked[item.id]);});
+ const item=ITEMS[idx];if(item)toggleStamp(item.id,!core.checked[item.id]);});
 /* 기분 표현 */
 (function(){const bar=document.getElementById("emoteBar");
  ["😊","👏","💛","🙏","🎉","💪"].forEach(em=>{
@@ -3298,18 +3383,29 @@ const MEMO_HINTS={consumer:["예: OO님 안부 연락",["안부 연락 3명","�
  explain:["예: OO님께 플랜 설명",["플랜 설명 1명","오프너 연습","자료 발송"]],
  consult:["예: 스폰서 미팅 / 상담",["스폰서 미팅","상담","신규 파트너 면담"]],
  trust:["예: OO님 고민 들어주기",["안부 전화","고민 들어주기","칭찬 한마디"]]};
-async function openStampSheet(){
- let memos={};try{memos=(await api("/api/item_memo?name="+encodeURIComponent(myName))).memos||{};}catch(e){}
+/* 오늘의 메모는 미리 받아 두고, 도장판은 **기다리지 않고 바로** 열린다.
+   (예전에는 메모 API 응답을 기다린 뒤에 시트를 열어서, 누르고 나서 뜨기까지 1초 넘게 걸렸다.) */
+let memoCache={},memoDay="",memoAt=0,memoBusy=false;
+function memoHtml(id){return memoCache[id]?'<div class="memo">📝 '+esc(memoCache[id])+"</div>":"";}
+function loadMemos(){
+ if(memoBusy)return;
+ if(memoDay===todayKey()&&Date.now()-memoAt<30000)return;
+ memoBusy=true;
+ api("/api/item_memo?name="+encodeURIComponent(myName)).then(r=>{
+  memoCache=(r&&r.memos)||{};memoDay=todayKey();memoAt=Date.now();
+ }).catch(()=>{}).then(()=>{memoBusy=false;patchStampRows();});
+}
+function openStampSheet(){
  const timerOf=id=>Object.entries(TIMERS).filter(e=>e[1].item===id).sort((a,b)=>(core.timers[b[0]]||0)-(core.timers[a[0]]||0)).map(e=>e[1])[0];
  const rows=ITEMS.map((i,idx)=>{const t=timerOf(i.id);const done=!!core.checked[i.id];
   let desc=i.desc;
   if(t){const key=Object.keys(TIMERS).find(k=>TIMERS[k]===t);
    const min=Math.min(Math.floor((core.timers[key]||0)/60),Math.round(t.goal/60));
    desc=min+"분 / "+Math.round(t.goal/60)+"분 · "+i.desc;}
-  return '<div class="core-row'+(done?" done":"")+'"><span class="num">'+(idx+1)+"</span>"+
+  return '<div class="core-row'+(done?" done":"")+'" data-row="'+i.id+'"><span class="num">'+(idx+1)+"</span>"+
   '<span class="info"><span class="t">'+i.title+'</span><span class="tag">'+i.tag+"</span>"+
   '<div class="d">'+desc+"</div>"+
-  (memos[i.id]?'<div class="memo">📝 '+esc(memos[i.id])+"</div>":"")+"</span>"+
+  (done?memoHtml(i.id):"")+"</span>"+
   (done?'<button class="memo-btn" data-memo="'+i.id+'" type="button">메모</button>':"")+
   '<button class="chk" data-item="'+i.id+'" type="button" aria-label="체크">✓</button></div>';}).join("");
  openSheet("📋 10코어 판",
@@ -3317,29 +3413,62 @@ async function openStampSheet(){
   '<div class="core-guide">1·2·3번은 자리에 앉으면 타이머, 10번은 한마디로, 5번은 더마존 '+
   '또는 리플렉서 10분을 채우면, 8번은 상담 카톡을 보내면 체크돼요.<br>'+
   '4·6·7·9번은 현실에서 하고 와서 본인이 체크해요. '+
-  '보유 코인 🪙 '+myCoins+" · 도장 하나당 코인 +1</div>"+rows);
- sheetBody.querySelectorAll("[data-item]").forEach(b=>b.addEventListener("click",async()=>{
-  await serverCheck(b.dataset.item,!core.checked[b.dataset.item]);openStampSheet();}));
- sheetBody.querySelectorAll("[data-memo]").forEach(b=>b.addEventListener("click",()=>{
-  const item=ITEMS.find(i=>i.id===b.dataset.memo);
-  const hint=MEMO_HINTS[item.id]||["오늘 무엇을 했는지 적어 보세요",[]];
-  openSheet(item.label+" 메모",
-   '<p class="sheet-note">오늘 이 도장에서 무엇을 했는지 적어 보세요.</p>'+
-   '<div class="chip-row">'+hint[1].map(c=>'<button class="chip" data-memo-chip="'+c+'" type="button">'+c+"</button>").join("")+"</div>"+
-   '<input type="text" id="memoText" maxlength="60" placeholder="'+hint[0]+'" value="'+esc(memos[item.id]||"")+'">'+
-   '<div class="row"><button class="btn" id="memoClear" type="button">지우기</button>'+
-   '<button class="btn" id="memoBack" type="button">닫기</button>'+
-   '<button class="btn primary" id="memoSave" type="button">저장</button></div>');
-  sheetBody.querySelectorAll("[data-memo-chip]").forEach(c=>c.addEventListener("click",()=>{
-   document.getElementById("memoText").value=c.textContent;}));
-  document.getElementById("memoBack").addEventListener("click",openStampSheet);
-  document.getElementById("memoClear").addEventListener("click",async()=>{
-   try{await api("/api/item_memo",{name:myName,item:item.id,memo:""});openStampSheet();}
-   catch(e){toast(e.message);}});
-  document.getElementById("memoSave").addEventListener("click",async()=>{
-   try{await api("/api/item_memo",{name:myName,item:item.id,
-     memo:document.getElementById("memoText").value.trim()});
-    toast("메모를 저장했어요");openStampSheet();}catch(e){toast(e.message);}});}));}
+  '보유 코인 <span id="sheetCoins">🪙 '+myCoins+"</span> · 도장 하나당 코인 +1</div>"+rows);
+ loadMemos();          /* 메모는 뒤에서 조용히 채운다 */
+}
+/* 시트의 줄 하나만 다시 그린다 — 연타·서버 동기화 때 시트 전체를 새로 만들지 않게 */
+function patchStampRow(id){
+ const row=sheetBody.querySelector('[data-row="'+id+'"]');if(!row)return;
+ const info=row.querySelector(".info");if(!info)return;
+ const done=!!core.checked[id];
+ row.classList.toggle("done",done);
+ const memoBtn=row.querySelector(".memo-btn");
+ if(done&&!memoBtn)info.insertAdjacentHTML("afterend",
+  '<button class="memo-btn" data-memo="'+id+'" type="button">메모</button>');
+ if(!done&&memoBtn)memoBtn.remove();
+ const el=info.querySelector(".memo");
+ if(!done){if(el)el.remove();return;}
+ if(!memoCache[id]){if(el)el.remove();return;}
+ const want="📝 "+memoCache[id];
+ if(!el)info.insertAdjacentHTML("beforeend",memoHtml(id));
+ else if(el.textContent!==want)el.outerHTML=memoHtml(id);
+}
+function patchStampRows(){ITEMS.forEach(i=>patchStampRow(i.id));patchStampHeader();}
+function patchStampHeader(){
+ const n=sheetBody.querySelector(".core-head .n");if(n)n.textContent=checkedCount()+"/10";
+ const c=sheetBody.querySelector("#sheetCoins");if(c)c.textContent="🪙 "+myCoins;
+}
+function openMemoSheet(id){
+ const item=ITEMS.find(i=>i.id===id);if(!item)return;
+ const hint=MEMO_HINTS[item.id]||["오늘 무엇을 했는지 적어 보세요",[]];
+ openSheet(item.label+" 메모",
+  '<p class="sheet-note">오늘 이 도장에서 무엇을 했는지 적어 보세요.</p>'+
+  '<div class="chip-row">'+hint[1].map(c=>'<button class="chip" data-memo-chip="'+c+'" type="button">'+c+"</button>").join("")+"</div>"+
+  '<input type="text" id="memoText" maxlength="60" placeholder="'+hint[0]+'" value="'+esc(memoCache[item.id]||"")+'">'+
+  '<div class="row"><button class="btn" id="memoClear" type="button">지우기</button>'+
+  '<button class="btn" id="memoBack" type="button">닫기</button>'+
+  '<button class="btn primary" id="memoSave" type="button">저장</button></div>');
+ sheetBody.querySelectorAll("[data-memo-chip]").forEach(c=>c.addEventListener("click",()=>{
+  const t=document.getElementById("memoText");t.value=c.textContent;}));
+ document.getElementById("memoBack").addEventListener("click",openStampSheet);
+ document.getElementById("memoClear").addEventListener("click",async()=>{
+  memoCache[item.id]="";memoAt=0;
+  try{await api("/api/item_memo",{name:myName,item:item.id,memo:""});openStampSheet();}
+  catch(e){toast(e.message);}});
+ document.getElementById("memoSave").addEventListener("click",async()=>{
+  const v=document.getElementById("memoText").value.trim();
+  memoCache[item.id]=v;memoAt=0;
+  try{await api("/api/item_memo",{name:myName,item:item.id,memo:v});
+   toast("메모를 저장했어요");openStampSheet();}catch(e){toast(e.message);}});
+}
+/* 도장판 안의 체크·메모는 한 곳(시트 본문)에서 받는다 — 목록을 다시 그려도 연결이 살아 있다 */
+sheetBody.addEventListener("click",e=>{
+ const memoBtn=e.target.closest&&e.target.closest("[data-memo]");
+ if(memoBtn){openMemoSheet(memoBtn.dataset.memo);return;}
+ const chk=e.target.closest&&e.target.closest("[data-item]");
+ if(chk&&entered){const id=chk.dataset.item;toggleStamp(id,!core.checked[id]);patchStampRow(id);patchStampHeader();}
+});
+
 /* ===== 피드 ===== */
 async function openFeedSheet(){openSheet("📰 피드","<p class='sheet-note'>불러오는 중…</p>");
  let posts=[];try{posts=(await api("/api/feed")).posts||[];}

@@ -1,6 +1,11 @@
 """엔드포인트마다 DB 왕복(문장)이 몇 번인지 세어 본다.
 
 이 서버 환경에서는 Neon 왕복 한 번이 약 0.7초라, 문장 수가 곧 응답 시간이다.
+
+※ 이 스크립트는 SQLite 모드로 잰다. 운영(PostgreSQL)에서 도장(/api/check)과
+   자동 로그인(/api/session)은 **한 문장(CTE)** 으로 처리하므로 아래 숫자와 다르다.
+   운영과 같은 경로는 `sh bench/pg_check.sh` 로 잰다 (둘 다 1문장·커밋 0).
+
 실행: python3 bench/count_queries.py
 """
 import os

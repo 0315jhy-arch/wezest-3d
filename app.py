@@ -306,6 +306,7 @@ class Conn:
         self.raw = raw
         self.kind = kind
         self.pooled = pooled
+        self._committed = False
 
     def execute(self, sql, params=()):
         if self.kind == "postgres":
@@ -313,6 +314,29 @@ class Conn:
         cur = self.raw.cursor()
         cur.execute(sql, tuple(params))
         return cur
+
+    def one_named(self, sql, params):
+        """이름 있는 파라미터(%(x)s)로 문장 하나를 실행하고 첫 행을 돌려준다.
+
+        PostgreSQL 에서는 autocommit 으로 보내 문장 자체가 곧 커밋이 되게 하고
+        (마지막 COMMIT 왕복을 아낀다), 연결은 곧바로 원래 모드로 되돌린다.
+        """
+        if self.kind != "postgres":
+            raise RuntimeError("one_named 는 PostgreSQL 전용입니다")
+        raw = self.raw
+        raw.autocommit = True          # 놀고 있는 연결이라 왕복 없이 바뀐다
+        self._committed = True         # __exit__ 의 commit() 왕복을 건너뛴다
+        try:
+            cur = raw.cursor()
+            cur.execute(sql, params)
+            rows = cur.fetchall()
+            cur.close()
+        finally:
+            try:
+                raw.autocommit = False
+            except Exception:
+                pass
+        return dict(rows[0]) if rows else None
 
     def all(self, sql, params=()):
         cur = self.execute(sql, params)
@@ -355,7 +379,25 @@ class Conn:
             cur.close()
         return ok
 
+    def one_named_rollback(self, sql, params):
+        """이름 있는 파라미터로 문장을 트랜잭션 안에서 실행하고 **되돌린다**.
+
+        운영 DB 에 흔적을 남기지 않고 점검할 때만 쓴다 (/api/check 의 dry).
+        결과 행은 되돌리기 전에 읽은 값이다.
+        """
+        if self.kind != "postgres":
+            raise RuntimeError("one_named_rollback 은 PostgreSQL 전용입니다")
+        cur = self.raw.cursor()
+        cur.execute(sql, params)
+        rows = cur.fetchall()
+        cur.close()
+        self.raw.rollback()
+        return dict(rows[0]) if rows else None
+
     def commit(self):
+        if self._committed:
+            self._committed = False
+            return
         self.raw.commit()
 
     def rollback(self):
@@ -851,6 +893,97 @@ def apply_check(conn, name, item, checked, day=None):
     return [i for i in ITEM_IDS if i in have], earned
 
 
+# ---------------------------------------- ⚡ 도장 한 번 = DB 왕복 한 번 (PostgreSQL)
+# 예전 /api/check 는 프로필 확인 → 오늘 도장 조회 → 도장 추가/삭제 → 코인 기록 →
+# 코인 잔액 → 전광판 알림 → 코인 재조회 로 **7~9번** Neon 을 다녀왔다.  이 환경의
+# 왕복 한 번이 0.3~0.7초라 도장 하나에 2~3초가 걸렸다.
+#   · 지금은 위 단계를 한 문장(CTE)으로 묶어 **왕복 1번**으로 끝낸다. autocommit 으로
+#     보내므로 마지막 COMMIT 왕복도 없다.
+#   · 문장 하나가 실패하면(예: 예상 못 한 DB 차이) 그 요청만 예전 방식으로 처리하고
+#     이 프로세스에서는 빠른 길을 꺼 둔다 — 도장이 유실되거나 두 번 계산되지 않는다.
+#     (autocommit 한 문장은 전부 되거나 전부 안 되므로 반쯤 적용되는 일이 없다.)
+_CHECK_ONCE_SQL = """
+WITH ins AS (
+    INSERT INTO w3d_checks(name, day, item, created_at)
+    SELECT %(name)s, %(day)s, %(item)s, %(ts)s
+     WHERE %(on)s::boolean
+       AND EXISTS (SELECT 1 FROM w3d_profiles WHERE name=%(name)s)
+       AND NOT EXISTS (SELECT 1 FROM w3d_checks
+                        WHERE name=%(name)s AND day=%(day)s AND item=%(item)s)
+    ON CONFLICT DO NOTHING
+    RETURNING item
+), gone AS (
+    DELETE FROM w3d_checks
+     WHERE NOT %(on)s::boolean
+       AND name=%(name)s AND day=%(day)s AND item=%(item)s
+    RETURNING item
+), give AS (
+    INSERT INTO w3d_coin_log(name, day, reason, amount, created_at)
+    SELECT %(name)s, %(day)s, %(reason)s, 1, %(ts)s
+     WHERE EXISTS (SELECT 1 FROM ins)
+    ON CONFLICT DO NOTHING
+    RETURNING amount
+), take AS (
+    DELETE FROM w3d_coin_log
+     WHERE name=%(name)s AND day=%(day)s AND reason=%(reason)s
+       AND EXISTS (SELECT 1 FROM gone)
+    RETURNING amount
+), bal AS (
+    UPDATE w3d_profiles
+       SET coins = GREATEST(0, coins
+                   + COALESCE((SELECT SUM(amount) FROM give), 0)
+                   - COALESCE((SELECT SUM(amount) FROM take), 0)),
+           updated_at = %(ts)s
+     WHERE name=%(name)s
+       AND COALESCE((SELECT SUM(amount) FROM give), 0)
+         + COALESCE((SELECT SUM(amount) FROM take), 0) <> 0
+    RETURNING coins
+), evt AS (
+    INSERT INTO w3d_board_events(text, ts)
+    SELECT concat(%(name)s::text, '님이 ', %(label)s::text, '를 완료하였어요 (',
+                  (SELECT COUNT(*) FROM w3d_checks
+                    WHERE name=%(name)s AND day=%(day)s)
+                  + (CASE WHEN EXISTS (SELECT 1 FROM ins) THEN 1 ELSE 0 END),
+                  '/10)'), %(ts)s
+     WHERE EXISTS (SELECT 1 FROM ins)
+), leftov AS (
+    SELECT item FROM w3d_checks WHERE name=%(name)s AND day=%(day)s
+    EXCEPT SELECT item FROM gone
+    UNION SELECT item FROM ins
+)
+SELECT COALESCE((SELECT coins FROM bal),
+                (SELECT coins FROM w3d_profiles WHERE name=%(name)s)) AS coins,
+       COALESCE((SELECT string_agg(item, ',') FROM leftov), '') AS items,
+       (CASE WHEN EXISTS (SELECT 1 FROM ins) THEN 1 ELSE 0 END) AS added,
+       (CASE WHEN EXISTS (SELECT 1 FROM gone) THEN 1 ELSE 0 END) AS removed,
+       COALESCE((SELECT 1 FROM give LIMIT 1), 0)
+         - COALESCE((SELECT 1 FROM take LIMIT 1), 0) AS earned
+"""
+
+_FAST_CHECK = True          # 빠른 길을 쓸 수 있는가 (한 번 실패하면 이 프로세스에서 끔)
+
+
+def check_once(conn, name, item, checked, dry=False):
+    """도장 토글을 한 문장으로.  (items, coins, earned, added) 반환.
+
+    dry=True 면 같은 문장을 실행해 결과만 보고 되돌린다(운영 점검용, 흔적 없음).
+    프로필이 없으면 None 을 돌려 호출한 쪽이 예전 방식(ensure_profile)으로 넘어간다.
+    """
+    day = today_str()
+    params = {"name": name, "day": day, "item": item, "on": bool(checked),
+              "reason": "check:" + item, "label": ITEM_LABEL[item], "ts": ts_str()}
+    if dry:
+        row = conn.one_named_rollback(_CHECK_ONCE_SQL, params)
+    else:
+        row = conn.one_named(_CHECK_ONCE_SQL, params)
+    if not row or row.get("coins") is None:
+        return None
+    got = set((row.get("items") or "").split(",")) - {""}
+    items = [i for i in ITEM_IDS if i in got]
+    return (items, int(row["coins"]), int(row.get("earned") or 0),
+            bool(row.get("added")), bool(row.get("removed")))
+
+
 # ---------------------------------------------------------------- 월말 어워드
 def _month_winner(conn, month):
     """해당 월 1위. 동점이면 총점에 먼저 도달한 사람, 그래도 같으면 이름순."""
@@ -1099,7 +1232,11 @@ def tokens_table(conn):
 
 
 def issue_token(conn, name, token=""):
-    """이 기기의 토큰을 그대로 쓰거나(있으면) 새로 만든다. 토큰 문자열을 돌려준다."""
+    """이 기기의 토큰을 그대로 쓰거나(있으면) 새로 만든다. 토큰 문자열을 돌려준다.
+
+    커밋은 부른 쪽(db() with 블록)이 한 번만 한다 — 예전에는 여기서 따로 커밋해
+    입장 한 번에 COMMIT 왕복이 두 번 더 붙었다.
+    """
     now = ts_str()
     tbl = tokens_table(conn)
     if token:
@@ -1110,13 +1247,11 @@ def issue_token(conn, name, token=""):
                              (name, now, token))
             else:
                 conn.execute("UPDATE " + tbl + " SET seen_at=? WHERE token=?", (now, token))
-            conn.commit()
             return token
     token = secrets.token_urlsafe(32)
     conn.execute(
         "INSERT INTO " + tbl + "(token, name, created_at, seen_at, ua)"
         " VALUES(?,?,?,?,?)", (token, name, now, now, _ua()))
-    conn.commit()
     return token
 
 
@@ -1145,23 +1280,67 @@ def pres_position(name):
     return None
 
 
-def login_payload(conn, name, profile_row=None):
+def login_payload(conn, name, profile_row=None, items=None, last_pos="auto",
+                  board_mode="build"):
     """입장/자동 로그인 응답의 공통 부분.
 
     profile_row 를 넘기면 프로필 조회를 건너뛴다(토큰·프로필을 한 번에 읽은 경우).
+    items 를 넘기면 오늘 도장 조회를, last_pos 를 넘기면 마지막 자리 조회를 건너뛴다
+    (자동 로그인처럼 한 문장에 다 실어 온 경우).  board_mode="cached" 면 전광판은
+    이미 만들어 둔 게 있을 때만 실어 보내고(DB 왕복 없음), 없으면 클라이언트가
+    /api/board 로 따로 받는다.
     """
     row = profile_row
     if row is None:
         row = conn.one("SELECT * FROM w3d_profiles WHERE name=?", (name,))
     if not row:
         return None
-    items = today_items(conn, name)
-    return {
+    if items is None:
+        items = today_items(conn, name)
+    if last_pos == "auto":
+        last_pos = pres_position(name) or last_position(conn, name)
+    out = {
         "profile": profile_dict(row),
         "today": {"day": today_str(), "items": items, "n": len(items)},
-        "board": build_board(conn),
-        "last_pos": pres_position(name) or last_position(conn, name),
+        "last_pos": last_pos,
     }
+    if board_mode == "cached":
+        board = board_cached()
+        if board is not None:
+            out["board"] = board
+    else:
+        out["board"] = build_board(conn)
+    return out
+
+
+# ------------------------------------------- ⚡ 자동 로그인 한 문장 (PostgreSQL)
+# 기기 토큰 → 프로필 → 오늘 도장 → 마지막 자리를 한 번에.  왕복 5번 → 1번.
+_SESSION_SQL = """
+SELECT p.name, p.cloth, p.hair, p.gender, p.coins, p.owned, p.equipped,
+       p.created_at, p.updated_at, t.seen_at AS seen_at,
+       (SELECT string_agg(c.item, ',')
+          FROM w3d_checks c
+         WHERE c.name = p.name AND c.day = %(day)s) AS items,
+       pr.x AS last_x, pr.z AS last_z, pr.ry AS last_ry
+  FROM {t} t
+  LEFT JOIN w3d_profiles p ON p.name = t.name
+  LEFT JOIN w3d_presence pr ON pr.name = p.name
+ WHERE t.token = %(token)s
+"""
+
+
+def session_items(row):
+    got = set((row.get("items") or "").split(",")) - {""}
+    return [i for i in ITEM_IDS if i in got]
+
+
+def session_last_pos(row):
+    x = row.get("last_x")
+    if x is None:
+        return None
+    return {"x": float(row["last_x"]), "z": float(row.get("last_z") or 0),
+            "ry": float(row.get("last_ry") or 0)}
+
 
 
 @app.route("/api/enter", methods=["POST"])
@@ -1186,7 +1365,7 @@ def api_enter():
             "profile": profile_dict(row),
             "today": {"day": today_str(), "items": items, "n": len(items)},
             "board": build_board(conn),
-            "last_pos": last_position(conn, name),
+            "last_pos": pres_position(name) or last_position(conn, name),
         }
     return set_token_cookie(jsonify(result), token)
 
@@ -1198,36 +1377,72 @@ def api_session():
     found=true 면 이 기기는 예전에 입장했던 기기라, 입장 화면 없이 그 캐릭터로
     바로 들어간다 (외형·코인·도장·마지막 위치까지 그대로).
 
-    앱을 열 때마다 부르는 곳이라 왕복을 아낀다: 토큰과 프로필을 한 번에 읽고,
-    마지막 위치는 방금까지 라운지에 있었으면 메모리에서, seen_at 은 한 시간에
-    한 번만 새로 적는다.
+    앱을 열 때마다 부르는 곳이라 **왕복 1번**으로 만든다:
+      · 기기 토큰·프로필·오늘 도장·마지막 위치를 한 문장(JOIN + 스칼라 서브쿼리)으로
+        읽고 autocommit 으로 보내 COMMIT 왕복도 없다(예전 5번 → 1번).
+      · 전광판은 캐시에 있으면 같이 실어 보내고, 없으면 클라이언트가 입장과
+        동시에 /api/board 로 따로 받는다 (입장을 막지 않는다).
+      · last_seen 갱신은 응답을 보낸 뒤 백그라운드 스레드가 맡는다.
     """
     token = token_from_request(body() if request.method == "POST" else None)
     if not token:
         return jsonify(ok=True, found=False)
+    day = today_str()
     with db() as conn:
         tbl = tokens_table(conn)
-        row = conn.one("SELECT t.seen_at AS seen_at, p.* FROM " + tbl + " t"
-                       " LEFT JOIN w3d_profiles p ON p.name=t.name"
-                       " WHERE t.token=?", (token,))
+        fast = DB_KIND == "postgres"
+        row = None
+        if fast:
+            try:
+                row = conn.one_named(_SESSION_SQL.format(t=tbl),
+                                     {"token": token, "day": day})
+            except Exception:
+                traceback.print_exc()
+                fast = False
+        if not fast:
+            row = _session_row_slow(conn, tbl, token, day)
         if not row:
             return jsonify(ok=True, found=False)
-        name = row["name"]
+        name = row.get("name")
         if not name:                  # 프로필이 사라졌으면 토큰도 정리한다
             conn.execute("DELETE FROM " + tbl + " WHERE token=?", (token,))
             return jsonify(ok=True, found=False)
-        payload = login_payload(conn, name, profile_row=row)
+        if fast:
+            payload = login_payload(
+                conn, name, profile_row=row, items=session_items(row),
+                last_pos=pres_position(name) or session_last_pos(row),
+                board_mode="cached")
+        else:
+            payload = login_payload(conn, name, profile_row=row,
+                                    board_mode="cached")
         if not payload:
             conn.execute("DELETE FROM " + tbl + " WHERE token=?", (token,))
             return jsonify(ok=True, found=False)
-        now_ts = ts_str()
-        seen = row["seen_at"] or ""
-        if not seen or seen[:13] != now_ts[:13]:     # 1시간에 한 번만
-            conn.execute("UPDATE " + tbl + " SET seen_at=? WHERE token=?",
-                         (now_ts, token))
-        result = {"ok": True, "found": True, "token": token, "name": name}
-        result.update(payload)
+        seen = row.get("seen_at") or ""
+    if not seen or seen[:13] != ts_str()[:13]:     # 1시간에 한 번만
+        _touch_token_seen(tbl, token)
+    result = {"ok": True, "found": True, "token": token, "name": name}
+    result.update(payload)
     return set_token_cookie(jsonify(result), token)
+
+
+def _session_row_slow(conn, tbl, token, day):
+    """예전 방식(SQLite · 빠른 길이 실패했을 때) — 토큰과 프로필을 한 번에 읽는다."""
+    return conn.one("SELECT t.seen_at AS seen_at, p.* FROM " + tbl + " t"
+                    " LEFT JOIN w3d_profiles p ON p.name=t.name"
+                    " WHERE t.token=?", (token,))
+
+
+def _touch_token_seen(tbl, token):
+    """기기 토큰의 마지막 사용 시각을 응답을 보낸 뒤에 적는다 (입장을 막지 않게)."""
+    def work():
+        try:
+            with db() as conn:
+                conn.execute("UPDATE " + tbl + " SET seen_at=? WHERE token=?",
+                             (ts_str(), token))
+        except Exception:
+            pass
+    threading.Thread(target=work, daemon=True).start()
 
 
 @app.route("/api/logout", methods=["POST"])
@@ -1318,7 +1533,36 @@ def api_check():
         return err("알 수 없는 코어 항목이에요.")
     if not isinstance(data.get("checked"), bool):
         return err("checked 값이 필요해요.")
+    global _FAST_CHECK
+    dry = data.get("dry") is True
+    if dry and DB_KIND != "postgres":
+        return err("점검(dry) 요청은 PostgreSQL 에서만 쓸 수 있어요.")
     with db() as conn:
+        if DB_KIND == "postgres" and _FAST_CHECK:
+            failed = ""
+            try:
+                fast = check_once(conn, name, item, data["checked"], dry=dry)
+            except Exception as exc:
+                traceback.print_exc()
+                _FAST_CHECK = False     # 이 프로세스에서는 예전 방식으로
+                failed = "%s: %s" % (exc.__class__.__name__, str(exc)[:160])
+                print("[wezest-3d] 도장 한번-쓰기 실패 → 예전 방식으로 전환: %s"
+                      % failed, flush=True)
+                fast = None
+            if fast is not None:
+                items, coins, earned, added, removed = fast
+                if (added or removed) and not dry:
+                    _board_changed()     # 전광판이 바뀐 도장을 바로 보여 주게
+                return jsonify({"ok": True, "items": items, "n": len(items),
+                                "coins": coins, "earned": earned,
+                                "added": added, "removed": removed,
+                                "fast": True, "dry": dry})
+            if failed and dry:   # 점검 요청이면 실패 이유를 그대로 돌려준다
+                return err("도장 처리에 실패했어요: " + failed, 500)
+            if dry:      # 점검용 요청은 실제로 쓰지 않는다 (프로필 생성도 안 함)
+                return err("점검(dry) 요청은 이 이름으로 처리할 수 없어요.")
+        if dry:
+            return err("빠른 처리를 쓸 수 없을 때는 점검(dry)을 받지 않아요.", 503)
         ensure_profile(conn, name)
         items, earned = apply_check(conn, name, item, data["checked"])
         result = {"ok": True, "items": items, "n": len(items),
