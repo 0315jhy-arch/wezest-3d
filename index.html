@@ -866,6 +866,36 @@ texBox(19,3.6,.18,woodTex,7,1.4,0,2.9,-21.72);
   const lens=CY(.1,.1,.03,0xffe9bb,-31+i*1.6,5.6,-19.77,scene,12);
   lens.rotation.x=.7;lens.material=new THREE.MeshBasicMaterial({color:0xffedb8});
   lens.castShadow=false;}})();
+/* 천장 (카메라가 천장 위로 올라가면 자동으로 숨겨 실내가 보이게) */
+let ceilingGroup=new THREE.Group();scene.add(ceilingGroup);
+(function(){
+ const ceilTex=canvasTex(512,512,(ctx,w,h)=>{
+  ctx.fillStyle="#fbf6ea";ctx.fillRect(0,0,w,h);
+  for(let i=0;i<900;i++){ctx.fillStyle="rgba(190,170,140,"+(Math.random()*.06)+")";
+   ctx.fillRect(Math.random()*w,Math.random()*h,2,2);}
+  ctx.strokeStyle="#e3d5ba";ctx.lineWidth=4;
+  ctx.strokeRect(0,0,w,h);ctx.beginPath();
+  ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();});
+ ceilTex.wrapS=ceilTex.wrapT=THREE.RepeatWrapping;ceilTex.repeat.set(11,7.3);
+ const ceil=new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w,ROOM.d),
+  new THREE.MeshStandardMaterial({map:ceilTex,roughness:.95,side:THREE.DoubleSide}));
+ ceil.rotation.x=Math.PI/2;ceil.position.y=8;ceililingGroup.add(ceil);
+ const beamMat=M(0xf0e4cc,.95);
+ for(let x=-30;x<=30;x+=10){const b=mesh(new THREE.BoxGeometry(.45,.4,ROOM.d),beamMat,x,7.8,0,ceilingGroup);b.castShadow=false;}
+ for(let z=-18;z<=18;z+=9){const b=mesh(new THREE.BoxGeometry(ROOM.w,.4,.45),beamMat,0,7.8,z,ceilingGroup);b.castShadow=false;}
+ const lightMat=new THREE.MeshBasicMaterial({color:0xfff6dc,side:THREE.DoubleSide});
+ const frameMat=M(0xdccbb0,.9);
+ for(let x=-25;x<=25;x+=10)for(let z=-13.5;z<=13.5;z+=9){
+  const f=mesh(new THREE.BoxGeometry(3.3,.1,1.5),frameMat,x,7.94,z,ceilingGroup);f.castShadow=false;
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(3.05,1.28),lightMat);
+  p.rotation.x=Math.PI/2;p.position.set(x,7.88,z);ceilingGroup.add(p);}
+ for(let x=-20;x<=20;x+=20){ /* 에어컨 디퓨저 */
+  const v=mesh(new THREE.BoxGeometry(2.2,.12,2.2),M(0xe9e2d2,.9),x,7.93,0,ceilingGroup);v.castShadow=false;
+  for(let i=-2;i<=2;i++){const slat=mesh(new THREE.BoxGeometry(1.9,.05,.16),M(0xcbbfa4,.9),x,7.86,i*.36,ceilingGroup);slat.castShadow=false;}}
+ for(let x=-28;x<=28;x+=7)for(let z=-18;z<=18;z+=9){ /* 다운라이트 */
+  const d=CY(.14,.17,.08,0xfff6e0,x,7.95,z,ceilingGroup,12);
+  d.material=new THREE.MeshBasicMaterial({color:0xfff0d0});d.castShadow=false;}
+})();
 /* NUTRILITE 진열벽 (뒷벽 왼쪽) */
 (function(){const g=new THREE.Group();g.position.set(-27,0,-21.05);scene.add(g);
  const signTex=canvasTex(512,110,(ctx,w,h)=>{
@@ -2229,6 +2259,7 @@ function animate(){requestAnimationFrame(animate);
   camTarget.y+Math.sin(camPitch)*camDist,
   camTarget.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
  camera.lookAt(camTarget);
+ if(ceilingGroup)ceilingGroup.visible=camera.position.y<8.4;
  renderer.render(scene,camera);}
 animate();
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;
