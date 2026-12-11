@@ -31,7 +31,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-11.4"
+APP_REV = "2026-12-11.5"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
