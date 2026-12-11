@@ -30,6 +30,8 @@ import w3d_schema
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
+# 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
+APP_REV = "2026-12-11.3"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -1203,7 +1205,8 @@ def push_client_script():
 
 @app.route("/api/health")
 def health():
-    return jsonify({"ok": True, "app": "wezest-3d", "db": DB_KIND,
+    return jsonify({"ok": True, "app": "wezest-3d", "rev": APP_REV,
+                    "db": DB_KIND,
                     "db_error": _DB_ERROR,
                     "pool": ("on" if _POOL is not None else
                              ("off: " + _POOL_ERROR if _POOL_ERROR else "off")),
