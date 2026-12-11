@@ -936,7 +936,7 @@ let ceilingGroup=new THREE.Group();scene.add(ceilingGroup);
  ceilTex.wrapS=ceilTex.wrapT=THREE.RepeatWrapping;ceilTex.repeat.set(11,7.3);
  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w,ROOM.d),
   new THREE.MeshStandardMaterial({map:ceilTex,roughness:.95,side:THREE.DoubleSide}));
- ceil.rotation.x=Math.PI/2;ceil.position.y=8;ceililingGroup.add(ceil);
+ ceil.rotation.x=Math.PI/2;ceil.position.y=8;ceilingGroup.add(ceil);
  const beamMat=M(0xf0e4cc,.95);
  for(let x=-30;x<=30;x+=10){const b=mesh(new THREE.BoxGeometry(.45,.4,ROOM.d),beamMat,x,7.8,0,ceilingGroup);b.castShadow=false;}
  for(let z=-18;z<=18;z+=9){const b=mesh(new THREE.BoxGeometry(ROOM.w,.4,.45),beamMat,0,7.8,z,ceilingGroup);b.castShadow=false;}
