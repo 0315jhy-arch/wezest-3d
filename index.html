@@ -111,10 +111,9 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <button id="albumBtn" type="button">📷 사진첩</button>
 <button id="rankBtn" type="button">🏆 순위</button>
 <button id="shopBtn" type="button">🛍️ 옷장</button>
-<button id="wishBtn" type="button">🎄 소원</button>
 <button id="talkBtn" type="button">💬 한마디</button>
 <button id="bgmBtn" type="button">🎵 BGM</button>
-<button id="homeBtn" type="button">🏠 입구로</button></div>
+</div>
 <div id="emoteBar"></div>
 <div id="sheetScrim"><div id="sheet">
 <div id="sheetHead"><div id="sheetTitle"></div><button id="sheetClose" type="button">✕</button></div>
@@ -907,15 +906,12 @@ function openWish(){
   wishes.push(v);try{localStorage.setItem("wezest3d.wishes",JSON.stringify(wishes));}catch(e){}
   renderWishes();toast("🎄 소원이 트리에 걸렸어요!");
   if(me)me.say("소원 빌었어요 🎄");});}
-document.getElementById("wishBtn").addEventListener("click",()=>{if(entered)openZoneSheet("wish_tree");});
 document.getElementById("talkBtn").addEventListener("click",()=>{if(!entered)return;
  openModal("💬 한마디","파트너들에게 한마디를 남겨보세요.","남기기",true,"한마디를 적어주세요",(v)=>{
   if(!v){toast("한마디를 적어주세요");return;}
   myBubble=v;myBubbleTs=Date.now();if(me)me.say(v,4.5);sendPresence();
   if(!checkItem("online","💬 온라인 소통 완료! "+checkedCount()+"/10"))
    toast("한마디를 남겼어요 💬");});});
-document.getElementById("homeBtn").addEventListener("click",()=>{if(!me)return;
- standUp(true);me.group.position.set(0,0,10);walkTarget=null;toast("🏠 입구로 왔어요");});
 /* ===== 입력: 드래그/탭/핀치/조이스틱/키 ===== */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 const pointers=new Map();let downAt=0,downPos=null,dragMoved=0,lastPinch=0;
