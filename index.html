@@ -2040,6 +2040,7 @@ let ceilingGroup=new THREE.Group();scene.add(ceilingGroup);
  entrySign.position.set(5.02,4.55,0);entrySign.rotation.y=Math.PI/2;g.add(entrySign);
  zoneTap(entrySign,"ride");})();
 /* 중앙 식물 아일랜드 + 주황 의자 + 바다 LED 기둥 */
+let ledDraw=null,ledLast=0;
 (function(){const g=new THREE.Group();g.position.set(0,0,-9.8);scene.add(g);
  const baseI=CY(1,1,.85,0xd8d2c6,0,.43,0,g,40);baseI.scale.set(5.1,1,1.25);
  const topI=CY(1,1,.16,0xf8f4ea,0,.94,0,g,40);topI.scale.set(5.3,1,1.42);
@@ -2067,18 +2068,32 @@ let ceilingGroup=new THREE.Group();scene.add(ceilingGroup);
  /* 식물 아일랜드 의자 제거 */
  const pillar=new THREE.Group();pillar.position.set(-6.6,0,-9.8);scene.add(pillar);
  RB(1.15,4.7,.55,0xe8e2d6,0,2.35,0,pillar,.06).castShadow=false;
+ const ledCv=document.createElement("canvas");ledCv.width=256;ledCv.height=1024;
+ const ledTex=new THREE.CanvasTexture(ledCv);ledTex.colorSpace=THREE.SRGBColorSpace;
  const led=new THREE.Mesh(new THREE.PlaneGeometry(.95,4.3),
-  new THREE.MeshBasicMaterial({map:canvasTex(200,900,(ctx,w,h)=>{
-   const gr=ctx.createLinearGradient(0,0,0,h);
-   gr.addColorStop(0,"#7aa8c4");gr.addColorStop(.42,"#9cc4d8");
-   gr.addColorStop(.62,"#b8dce8");gr.addColorStop(1,"#8ab4cc");
-   ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);
-   ctx.fillStyle="#fdf6d8";ctx.beginPath();ctx.arc(138,150,42,0,7);ctx.fill();
-   ctx.fillStyle="rgba(255,255,255,.75)";
-   for(let i=0;i<26;i++){ctx.beginPath();
-    ctx.ellipse(Math.random()*w,430+Math.random()*440,26+Math.random()*44,5,0,0,7);ctx.fill();}
-   ctx.fillStyle="rgba(180,230,255,.5)";
-   for(let i=0;i<16;i++)ctx.fillRect(Math.random()*w,Math.random()*380,3,3);})}));
+  new THREE.MeshBasicMaterial({map:ledTex,toneMapped:false}));
+ const ledMsg="WEZEST 화이팅! 💪 오늘도 10코어 완성! ✨ ";
+ ledDraw=(t)=>{const ctx=ledCv.getContext("2d"),w=256,h=1024;
+  const gr=ctx.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,"#5f97c4");gr.addColorStop(.45,"#8fbcd8");
+  gr.addColorStop(.7,"#b8dce8");gr.addColorStop(1,"#7aa8cc");
+  ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="rgba(253,246,216,.9)";ctx.beginPath();ctx.arc(196,120,40,0,7);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.45)";
+  for(let i=0;i<14;i++){const wy=560+((i*67+t*.03)%460);
+   ctx.beginPath();ctx.ellipse(40+(i*53)%180,wy,34+(i%3)*16,5,0,0,7);ctx.fill();}
+  /* 세로로 흘러 올라가는 문구 */
+  const chars=[...ledMsg],chH=104,total=chars.length*chH;
+  const off=(t*.11)%total;
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.font="900 84px 'Pretendard','Apple SD Gothic Neo',sans-serif";
+  for(let rep=-1;rep<2;rep++)for(let i=0;i<chars.length;i++){
+   const y=h-((i*chH+off+rep*total)%total)-chH/2;
+   if(y<-chH||y>h+chH)continue;
+   ctx.fillStyle="rgba(30,60,110,.55)";ctx.fillText(chars[i],w/2+3,y+4);
+   ctx.fillStyle="#ffffff";ctx.fillText(chars[i],w/2,y);}
+  ledTex.needsUpdate=true;};
+ ledDraw(0);
  led.position.set(0,2.4,.3);pillar.add(led);
  obstacle(-6.6,-9.8,.85);})();
 
@@ -4239,6 +4254,7 @@ function animate(){requestAnimationFrame(animate);
   n.ch.update(dt,mv,.55);}
  /* 트리 전구 반짝 */
  treeLights.forEach((b,i)=>{b.visible=Math.sin(now*.004+i*1.7)>-0.75;});
+ if(ledDraw&&now-ledLast>33){ledLast=now;ledDraw(now);}
  star.rotation.y+=dt*1.2;
  if(snow.visible){const pos=snowGeo.attributes.position;
   for(let i=0;i<pos.count;i++){let y=pos.getY(i)-dt*1.6;if(y<0)y=16;pos.setY(i,y);}
