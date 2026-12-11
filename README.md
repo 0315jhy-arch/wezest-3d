@@ -73,11 +73,17 @@ python app.py
   2.7초, `/api/feed` 1.6초가 걸렸다. 이제 앱이 연 연결 1~8개를 돌려쓴다
   (`_postgres_pool`). 풀을 못 쓰면 예전처럼 매번 접속으로 자동 후퇴한다.
   상태는 `/api/health` 의 `pool` 값에서 볼 수 있다(`on` / `off: …`).
-- **전광판 캐시**: `build_board()` 결과를 4초간 기억하고, 도장·이벤트가 바뀌면
-  `_board_changed()` 로 즉시 버린다. 프로필 수만큼 되풀이하던 도장 질의(N+1)와
-  피드 좋아요 질의(N+1)도 한 번에 묶었다.
-- **프로모션 실패 캐시**: 외부 페이지를 못 읽으면 10분간 다시 시도하지 않는다
-  (예전에는 요청마다 최대 8초씩 스레드를 붙잡았다).
+- **위치(presence)는 메모리**: 3초 하트비트가 다섯 번 DB 를 왕복하던 것을 없앴다.
+  워커 1개 전제(render.yaml `--workers 1`)이고, 마지막 자리만 30초에 한 번 저장한다.
+- **전광판 캐시**: `build_board()` 결과를 12초 기억하고, 있으면 DB 에 들르지 않는다.
+  도장·이벤트가 바뀌면 `_board_changed()` 로 즉시 버린다.
+- **왕복 줄이기**: `try_execute` 가 SAVEPOINT 3왕복 → 1문장(`ON CONFLICT DO NOTHING`),
+  어워드 점수 6질의 → 1(UNION ALL), 자동 로그인 토큰+프로필 1질의, 도장 10문장 → 7.
+- **프로모션 실패 캐시**: 외부 페이지를 못 읽으면 10분간 다시 시도하지 않는다.
+- 기동 시 마이그레이션의 표별 `information_schema` 조회(11왕복)를 한 번에.
+
+  엔드포인트별 DB 문장 수는 `python3 bench/count_queries.py` 로 확인할 수 있다
+  (이 환경 기준 왕복 1회 ≈ 0.7초).
 
 **화면(3D)**
 - 폰에서는 `pixelRatio` 1.5, 그림자 1024 + PCF (데스크톱은 2 / 2048 / PCFSoft).
@@ -89,11 +95,11 @@ python app.py
 - 폴링에 in-flight 가드(겹쳐 보내지 않음), 화면이 숨겨지면 쉼, presence 3초·board 15초.
 
 **측정 도구** (`bench/`, 헤드리스 크로미움 · 아이폰 크기)
-- `bench/smoke.sh` — 주요 API 가 그대로 동작하는지
+- `bench/smoke.sh` — 주요 API 가 그대로 동작하는지(두 사람이 서로 보이는지 포함)
 - `bench/run.sh [이름] [초]` — 로드·fps·프레임 시간·API 시간 기록(JSON)
 - `bench/attrib.sh` — 그림자/pixelRatio/backdrop-filter 를 꺼 보며 비용 비교
 - `bench/shot.sh [이름]` — 화면 스크린샷(`bench/results/`)
-- `bench/test_pool.py` — 연결 풀 통합 코드 검사
+- `bench/check_all.sh` — 연결 풀·어워드 점수·엔드포인트별 DB 문장 수
 
 
 ## 🔔 웹푸시 알림

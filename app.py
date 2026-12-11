@@ -339,21 +339,21 @@ class Conn:
     _sp_counter = 0
 
     def try_execute(self, sql, params=()):
-        """INSERT 등 실행. 무결성 오류(중복)면 False, 그 외 오류는 전파.
-        savepoint를 써서 실패해도 같은 트랜잭션의 앞선 작업은 유지된다."""
-        Conn._sp_counter += 1
-        sp = "sp_%d" % Conn._sp_counter
-        self.execute("SAVEPOINT " + sp)
+        """INSERT 등 실행. 이미 있는 행이면 False, 그 외 오류는 전파.
+
+        예전에는 SAVEPOINT → INSERT → RELEASE 로 세 번 왕복했다.  지금은
+        `ON CONFLICT DO NOTHING` 한 문장으로 처리해 (중복이면 0행) 한 번만
+        다녀온다 — 이 서버에서는 왕복 하나가 0.7초라 큰 차이다.
+        """
+        text = sql.rstrip().rstrip(";")
+        if "ON CONFLICT" not in text.upper():
+            text += " ON CONFLICT DO NOTHING"
+        cur = self.execute(text, params)
         try:
-            self.execute(sql, params)
-        except Exception as exc:
-            self.execute("ROLLBACK TO SAVEPOINT " + sp)
-            self.execute("RELEASE SAVEPOINT " + sp)
-            if _is_integrity_error(exc):
-                return False
-            raise
-        self.execute("RELEASE SAVEPOINT " + sp)
-        return True
+            ok = cur.rowcount > 0
+        finally:
+            cur.close()
+        return ok
 
     def commit(self):
         self.raw.commit()
@@ -830,25 +830,25 @@ def apply_check(conn, name, item, checked, day=None):
     """도장 토글 + 코인 규칙. (items, earned) 반환."""
     day = day or today_str()
     _board_changed()
-    existing = conn.one(
-        "SELECT item FROM w3d_checks WHERE name=? AND day=? AND item=?",
-        (name, day, item))
+    have = {r["item"] for r in conn.all(
+        "SELECT item FROM w3d_checks WHERE name=? AND day=?", (name, day))}
     earned = 0
-    if checked and not existing:
+    if checked and item not in have:
         conn.execute(
-            "INSERT INTO w3d_checks(name, day, item, created_at) VALUES(?,?,?,?)",
-            (name, day, item, ts_str()))
+            "INSERT INTO w3d_checks(name, day, item, created_at) VALUES(?,?,?,?)"
+            " ON CONFLICT DO NOTHING", (name, day, item, ts_str()))
+        have.add(item)
         earned = award_coins(conn, name, day, "check:" + item, 1)
-        items = today_items(conn, name, day)
+        items = [i for i in ITEM_IDS if i in have]
         add_event(conn, "%s님이 %s를 완료하였어요 (%d/10)"
                   % (name, ITEM_LABEL[item], len(items)))
         return items, earned
-    if not checked and existing:
-        conn.execute(
-            "DELETE FROM w3d_checks WHERE name=? AND day=? AND item=?",
-            (name, day, item))
+    if not checked and item in have:
+        conn.execute("DELETE FROM w3d_checks WHERE name=? AND day=? AND item=?",
+                     (name, day, item))
+        have.discard(item)
         earned = revoke_coins(conn, name, day, "check:" + item)
-    return today_items(conn, name, day), earned
+    return [i for i in ITEM_IDS if i in have], earned
 
 
 # ---------------------------------------------------------------- 월말 어워드
@@ -1137,9 +1137,22 @@ def last_position(conn, name):
     return {"x": float(row["x"]), "z": float(row["z"]), "ry": float(row["ry"])}
 
 
-def login_payload(conn, name):
-    """입장/자동 로그인 응답의 공통 부분."""
-    row = conn.one("SELECT * FROM w3d_profiles WHERE name=?", (name,))
+def pres_position(name):
+    """방금까지 라운지에 있던 사람이면 메모리에서 바로 (DB 왕복 없이)."""
+    e = _PRES.get(name)
+    if e and time.time() - e["updated"] < 20:
+        return {"x": e["x"], "z": e["z"], "ry": e["ry"]}
+    return None
+
+
+def login_payload(conn, name, profile_row=None):
+    """입장/자동 로그인 응답의 공통 부분.
+
+    profile_row 를 넘기면 프로필 조회를 건너뛴다(토큰·프로필을 한 번에 읽은 경우).
+    """
+    row = profile_row
+    if row is None:
+        row = conn.one("SELECT * FROM w3d_profiles WHERE name=?", (name,))
     if not row:
         return None
     items = today_items(conn, name)
@@ -1147,7 +1160,7 @@ def login_payload(conn, name):
         "profile": profile_dict(row),
         "today": {"day": today_str(), "items": items, "n": len(items)},
         "board": build_board(conn),
-        "last_pos": last_position(conn, name),
+        "last_pos": pres_position(name) or last_position(conn, name),
     }
 
 
@@ -1184,22 +1197,34 @@ def api_session():
 
     found=true 면 이 기기는 예전에 입장했던 기기라, 입장 화면 없이 그 캐릭터로
     바로 들어간다 (외형·코인·도장·마지막 위치까지 그대로).
+
+    앱을 열 때마다 부르는 곳이라 왕복을 아낀다: 토큰과 프로필을 한 번에 읽고,
+    마지막 위치는 방금까지 라운지에 있었으면 메모리에서, seen_at 은 한 시간에
+    한 번만 새로 적는다.
     """
     token = token_from_request(body() if request.method == "POST" else None)
     if not token:
         return jsonify(ok=True, found=False)
     with db() as conn:
         tbl = tokens_table(conn)
-        row = conn.one("SELECT name FROM " + tbl + " WHERE token=?", (token,))
+        row = conn.one("SELECT t.seen_at AS seen_at, p.* FROM " + tbl + " t"
+                       " LEFT JOIN w3d_profiles p ON p.name=t.name"
+                       " WHERE t.token=?", (token,))
         if not row:
             return jsonify(ok=True, found=False)
         name = row["name"]
-        payload = login_payload(conn, name)
-        if not payload:                  # 프로필이 사라졌으면 토큰도 정리한다
+        if not name:                  # 프로필이 사라졌으면 토큰도 정리한다
             conn.execute("DELETE FROM " + tbl + " WHERE token=?", (token,))
             return jsonify(ok=True, found=False)
-        conn.execute("UPDATE " + tbl + " SET seen_at=? WHERE token=?",
-                     (ts_str(), token))
+        payload = login_payload(conn, name, profile_row=row)
+        if not payload:
+            conn.execute("DELETE FROM " + tbl + " WHERE token=?", (token,))
+            return jsonify(ok=True, found=False)
+        now_ts = ts_str()
+        seen = row["seen_at"] or ""
+        if not seen or seen[:13] != now_ts[:13]:     # 1시간에 한 번만
+            conn.execute("UPDATE " + tbl + " SET seen_at=? WHERE token=?",
+                         (now_ts, token))
         result = {"ok": True, "found": True, "token": token, "name": name}
         result.update(payload)
     return set_token_cookie(jsonify(result), token)
@@ -2487,35 +2512,28 @@ def _award_scores(conn, month):
         if name in scores:
             scores[name][key] += 1
 
-    for r in conn.all("SELECT name FROM w3d_checks WHERE day LIKE ?",
-                      (month + "-%",)):
-        bump(r["name"], "core")
-    for r in conn.all("SELECT name FROM w3d_zone_sessions WHERE month=?",
-                      (month,)):
-        bump(r["name"], "sessions")
-    for r in conn.all("SELECT name FROM w3d_zone_joins WHERE day LIKE ?",
-                      (month + "-%",)):
-        bump(r["name"], "joins")
-    for r in conn.all("SELECT name FROM w3d_zone_photos WHERE month=?",
-                      (month,)):
-        bump(r["name"], "photos")
-    for r in conn.all("SELECT name FROM w3d_reviews WHERE day LIKE ?",
-                      (month + "-%",)):
-        bump(r["name"], "comments")
+    # 항목마다 따로 질의하던 것을 한 문장으로 모은다 (왕복 6번 → 1번).
+    day_like = month + "-%"
     for r in conn.all(
-            "SELECT p.name AS name FROM w3d_feed_likes l"
+            "SELECT 'core' AS kind, name FROM w3d_checks WHERE day LIKE ?"
+            " UNION ALL SELECT 'sessions', name FROM w3d_zone_sessions WHERE month=?"
+            " UNION ALL SELECT 'joins', name FROM w3d_zone_joins WHERE day LIKE ?"
+            " UNION ALL SELECT 'photos', name FROM w3d_zone_photos WHERE month=?"
+            " UNION ALL SELECT 'comments', name FROM w3d_reviews WHERE day LIKE ?"
+            " UNION ALL SELECT 'reactions', p.name FROM w3d_feed_likes l"
             " JOIN w3d_feed_posts p ON p.id=l.post_id WHERE p.month=?",
-            (month,)):
-        bump(r["name"], "reactions")
+            (day_like, month, day_like, month, day_like, month)):
+        bump(r["name"], r["kind"])
+    cheer_rows = conn.all(
+        "SELECT to_name, COUNT(*) AS c FROM w3d_cheers WHERE month=?"
+        " GROUP BY to_name", (month,))
+    cheer_by = {r["to_name"]: int(r["c"]) for r in cheer_rows}
     out = []
     for s in scores.values():
         s["score"] = (s["core"] * 2 + s["sessions"] * 5 + s["joins"] * 3
                       + s["photos"] * 3 + s["comments"] * 2
                       + s["reactions"])
-        cheers = conn.one(
-            "SELECT COUNT(*) AS c FROM w3d_cheers"
-            " WHERE month=? AND to_name=?", (month, s["name"]))
-        s["cheers"] = int(cheers["c"])
+        s["cheers"] = cheer_by.get(s["name"], 0)
         out.append(s)
     out.sort(key=lambda s: (-s["score"], s["name"]))
     return out
