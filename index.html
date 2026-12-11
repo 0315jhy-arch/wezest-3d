@@ -282,7 +282,7 @@ const container=document.getElementById("scene");
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xf7efdd);
 scene.fog=new THREE.Fog(0xf7efdd,105,190);
-const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,220);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,220);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -2009,7 +2009,7 @@ npcs.forEach(n=>{n.ch.group.position.x*=SPREAD;n.ch.group.position.z*=SPREAD;
 /* ===== 상태/이동 ===== */
 let entered=false,currentSeat=null,walkTarget=null,pendingSeat=null;
 /* 입장 구도: 입구(유리문)에서 전광판 쪽 안쪽을 바라봄 */
-let camYaw=2.995,camPitch=.64,camDist=6.6;
+let camYaw=2.995,camPitch=.52,camDist=9.5;
 const camTarget=new THREE.Vector3(3,1.3,-24.6);
 /* 입장 인트로: 입구 위 높은 곳에서 매장 외관 전체 → 시선 떨어지며 입구로 진입 */
 let intro=null;
@@ -2139,7 +2139,7 @@ el.addEventListener("pointermove",e=>{
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pointers.size===2){const pts=[...pointers.values()];
   const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-  if(lastPinch)camDist=Math.max(8,Math.min(46,camDist*lastPinch/d));
+  if(lastPinch)camDist=Math.max(5,Math.min(46,camDist*lastPinch/d));
   lastPinch=d;dragMoved+=5;return;}
  dragMoved+=Math.abs(dx)+Math.abs(dy);
  if(dragMoved>6){camYaw-=dx*.0055;
@@ -2159,7 +2159,7 @@ function pointerUp(e){
               z:Math.max(-ROOM.d/2+1.4,Math.min(ROOM.d/2-1.4,p.z))};}}
 el.addEventListener("pointerup",pointerUp);
 el.addEventListener("pointercancel",e=>{pointers.delete(e.pointerId);lastPinch=0;});
-el.addEventListener("wheel",e=>{skipIntro();camDist=Math.max(8,Math.min(46,camDist+e.deltaY*.02));},{passive:true});
+el.addEventListener("wheel",e=>{skipIntro();camDist=Math.max(5,Math.min(46,camDist+e.deltaY*.02));},{passive:true});
 addEventListener("keydown",e=>{skipIntro();keys[e.key.toLowerCase()]=true;});
 addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;});
 const joy=document.getElementById("joy"),knob=document.getElementById("joyKnob");
@@ -2203,7 +2203,7 @@ document.getElementById("enterBtn").addEventListener("click",async()=>{
  if(me)scene.remove(me.group);
  me=makeCharacter({cloth:selCloth,hair:selHair,name:myName,gender:selGender,dress:selGender!=="m",accessory:myEquipped.accessory||""});
  me.group.position.set(3,0,-27.5);me.group.rotation.y=-0.146;
- camYaw=2.995;camPitch=.64;camDist=6.6;camTarget.set(3,1.3,-27.5);startIntro();
+ camYaw=2.995;camPitch=.52;camDist=9.5;camTarget.set(3,1.3,-27.5);startIntro();
  document.getElementById("startScrim").classList.remove("open");
  joy.style.display="block";document.getElementById("emoteBar").style.display="flex";
  entered=true;renderStamps();updateCoinBadge();
