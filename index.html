@@ -1313,8 +1313,8 @@ zoneRug("product",-24.5,-8,3.1,0xf2e8f6,1.0);zoneSignTap("✨ 빅제품 진열",
   mark(item,{type:"bigProduct",id:p[2]});});
  obstacle(-27.4,-8,2);})();
 /* ✨ 더마 아키텍트 E-N (케어 베드) */
-zoneRug("derma",24.5,-13,3.1,0xf6e8ee,1.0);zoneSignTap("✨ 더마 아키텍트",27.8,-13,-Math.PI/2,"derma");
-(function(){const g=new THREE.Group();g.position.set(25.2,0,-13);g.rotation.y=-Math.PI/2;scene.add(g);
+zoneRug("derma",30,-13,3.1,0xf6e8ee,1.0);zoneSignTap("✨ 더마 아키텍트",31.8,-13,-Math.PI/2,"derma");
+(function(){const g=new THREE.Group();g.position.set(30.7,0,-13);g.rotation.y=-Math.PI/2;scene.add(g);
  RB(1.3,.5,3.4,PAL.white,0,.55,0,g,.18);RB(1.15,.22,1.0,0xf3e8d2,0,.88,-1.1,g,.1);
  RB(1.15,.18,2.2,0xf8eef2,0,.86,.5,g,.09);
  [[-.5,-1.5],[.5,-1.5],[-.5,1.5],[.5,1.5]].forEach(p=>CY(.05,.04,.35,PAL.woodD,p[0],.18,p[1],g,8));
@@ -1333,9 +1333,9 @@ zoneRug("derma",24.5,-13,3.1,0xf6e8ee,1.0);zoneSignTap("✨ 더마 아키텍트"
   CY(.09,.09,b[1],b[2],b[0],.5+b[1]/2,.9,g,14).castShadow=false;
   CY(.05,.05,.09,0xc9a86a,b[0],.55+b[1],.9,g,10).castShadow=false;});
  RB(.7,.5,.5,PAL.woodL,1.0,.25,.9,g,.05);
- const seat={x:25.2,z:-13,ry:-Math.PI/2,timer:"derma",zone:"더마 아키텍트",seatY:.95,group:g};
- seats.push(seat);obstacle(25.2,-13,1.3);zoneTap(g,"derma");})();
-chair(22.6,-15.2,Math.PI*.75,0xe8c4d4,null,"더마 아키텍트");
+ const seat={x:30.7,z:-13,ry:-Math.PI/2,timer:"derma",zone:"더마 아키텍트",seatY:.95,group:g};
+ seats.push(seat);obstacle(30.7,-13,1.3);zoneTap(g,"derma");})();
+chair(28.1,-15.2,Math.PI*.75,0xe8c4d4,null,"더마 아키텍트");
 /* 가운데 북쪽 존들 */
 zoneRug("explain",-25,-16.5,2.6,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존",-25,-19.8,0,"explain");
 (function(){const g=new THREE.Group();g.position.set(-25,0,-18.6);scene.add(g);
@@ -2013,7 +2013,7 @@ snow.visible=false;scene.add(snow);
  section(18,-12,8.4,6.4,0xcfdfec);section(18,12,7.8,6.4,0xdbd2ea);
  section(-24.5,0,5.4,6.8,0xf0dfba);section(24.5,0,5.4,6.8,0xeccfc4);
  section(-4,16.5,9.6,7.6,0xf0e2ba);section(24.5,8,5.4,6.8,0xd8e8cc);
- section(-24.5,-8,5.4,6.8,0xe2d4ec);section(24.5,-13,5.4,6.8,0xf0d2de);
+ section(-24.5,-8,5.4,6.8,0xe2d4ec);section(30,-13,5.4,6.8,0xf0d2de);
  section(-11,-18.2,6.0,5.4,0xf0e0b2);section(9,-9.5,6.6,5.8,0xf0e0b2);
  section(-27.2,9.4,7.4,5.8,0xeccdb2);section(8.5,18.5,6.2,5.8,0xd8e8cc);
  section(11,-18.6,7.8,6.0,0xc8dcea);section(-27.2,18,7.4,6.4,0xecc8da);
@@ -2447,7 +2447,7 @@ const ZONES=[{name:"것모닝 카페",x:-18,z:-12},{name:"책읽기존",x:-9,z:6
  {name:"음원듣기존",x:18,z:-12},{name:"SOOP 미팅존",x:18,z:12},
  {name:"25센트 라이드",x:-24.5,z:0},{name:"리플렉서 발마사지존",x:24.5,z:0},
  {name:"퀸쿡존",x:-4,z:16.5},{name:"마음 나눔방",x:24.5,z:8},
- {name:"빅제품 진열",x:-24.5,z:-8},{name:"더마 아키텍트",x:24.5,z:-13},
+ {name:"빅제품 진열",x:-24.5,z:-8},{name:"더마 아키텍트",x:30,z:-13},
  {name:"사업 설명존",x:-25,z:-16.5},{name:"신뢰 쌓기존",x:9,z:-9.5},
  {name:"상담존",x:-27.2,z:9.4},{name:"소비자 관리존",x:8.5,z:18.5},
  {name:"Amway 제품 상담소",x:-13.9,z:14.7},{name:"프로모션 게시판",x:-11,z:-18},
@@ -3089,7 +3089,7 @@ const ZONE_META={
  audio:{title:"🎧 음원듣기존",desc:"타이머 20분 이상 들으면 음원듣기 도장 자동 체크",g:true,timer:"audio",presets:[["지금 20분","음원 같이 듣기 🎧"],["오늘 밤 9시","성공 음원 듣기"],["내일 아침 8시","출근길 음원"]],x:18,z:-10},
  reflexer:{title:"🦶 리플렉서 발마사지존",desc:"타이머 10분 이상이면 제품 애용 도장 자동 체크",g:true,timer:"massage",presets:[["지금 10분","발마사지 같이 🦶"],["오늘 밤 10시","리플렉서 케어"],["주말 오후 3시","발 피로 풀기"]],x:22,z:0},
  ride:{title:"🚴‍♀️ 25센트 라이드",desc:"30분 타면 체력단련 도장 자동 체크",g:true,timer:"ride",presets:[["오늘 밤 9시","같이 타요 🚴‍♀️"],["내일 아침 8시","10분 라이드"],["지금 10분","오프닝 라이드"]],x:-22,z:0},
- derma:{title:"✨ 더마 아키텍트",desc:"타이머 10분 이상 케어하면 제품 애용 도장 자동 체크",g:true,timer:"derma",presets:[["오늘 밤 10시","더마 10분 케어 ✨"],["내일 저녁 8시","같이 케어해요"],["주말 오후 3시","피부 기록 같이"]],x:22,z:-13},
+ derma:{title:"✨ 더마 아키텍트",desc:"타이머 10분 이상 케어하면 제품 애용 도장 자동 체크",g:true,timer:"derma",presets:[["오늘 밤 10시","더마 10분 케어 ✨"],["내일 저녁 8시","같이 케어해요"],["주말 오후 3시","피부 기록 같이"]],x:27.5,z:-13},
  queen:{title:"🍳 퀸쿡존",desc:"암웨이 퀸 냄비로 한 그릇 · 레시피 보고 같이 요리해요",g:true,presets:[["오늘 밤 7시","저수분 수육 같이 🍳"],["내일 저녁 6시","노오븐 케이크"],["주말 오전 11시","퀸 레시피 한 그릇"]],x:-4,z:13.6},
  sofa:{title:"🛋️ 중앙 소파",desc:"중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리",g:true,presets:[["지금 소파에서","옹기종기 수다 🛋️"],["오늘 밤 9시","10코어 마무리 얘기"],["주말 오후 3시","팀 수다방"]],x:-11,z:-5},
  wish_tree:{title:"🎄 소원 트리",desc:"2027 삿포로 · 소원을 달고 같이 기도해요",g:true,presets:[["오늘 밤 9시","소원 달고 같이 기도 🙏"],["내일 아침 7시","삿포로 소원 빌기 🎄"],["주말 오후 3시","우리 팀 소원 모으기"]],x:6,z:6},
