@@ -124,6 +124,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 .prod-card{border:1px solid #e8dcc2;border-radius:16px;padding:12px 14px;margin-bottom:9px;background:#fff}
 .prod-card .nm{font-weight:900;color:#4a3423;font-size:15px}
 .prod-card .ds{font-size:13px;line-height:1.65;color:#7a6750;margin-top:4px}
+.chip.sel{background:#4a3423;color:#fff6e6;border-color:#4a3423}
 .chip-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:11px}
 .chip{border:1px solid #e0cda6;background:#fffaf0;color:#6b563e;font-weight:700;font-size:12.5px;padding:7px 13px;border-radius:999px;cursor:pointer;font-family:inherit}
 .answer-box{background:#f6fbf2;border:1px solid #dcead0;border-radius:16px;padding:13px 15px;font-size:13.5px;line-height:1.7;color:#4a5a3e;white-space:pre-wrap;display:none}
@@ -136,6 +137,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <button id="moreBtn" type="button">☰ 더보기</button>
 <div id="menuList">
 <button id="stampBtn" type="button">📋 10코어 판</button>
+<button id="promiseBtn" type="button">🤝 약속</button>
 <button id="feedBtn" type="button">📰 피드</button>
 <button id="albumBtn" type="button">📷 사진첩</button>
 <button id="rankBtn" type="button">🏆 순위</button>
@@ -1860,17 +1862,17 @@ async function openSoopSheet(){openSheet("💻 SOOP 미팅존","<p class='sheet-
 function openCafeSheet(){openZoneSheet("cafe");}
 /* ===== 존별 시트 (기존 라운지 존 탭 기능 이식) ===== */
 const ZONE_META={
- cafe:{title:"🌅 것모닝 카페",desc:"것모닝 인증 · 커피 한 잔 · 것모닝 인증을 올리고, 아래에서 같이할 시간도 잡아 보세요.",g:true,presets:[["내일 아침 7시","것모닝 같이 🌅"],["내일 아침 8시","유산균 루틴 인증"],["주말 오전 9시","것모닝 수다 ☕"]],x:-18,z:-10},
+ cafe:{title:"🌅 것모닝 카페",desc:"것모닝 인증 · 커피 한 잔",g:true,presets:[["내일 아침 7시","것모닝 같이 🌅"],["내일 아침 8시","유산균 루틴 인증"],["주말 오전 9시","것모닝 수다 ☕"]],x:-18,z:-10},
  book:{title:"📖 책읽기존",desc:"타이머 10분 이상 읽고 멈추면 책 읽기 도장 자동 체크",g:true,timer:"book",presets:[["지금 10분","같이 책 읽기 📖"],["오늘 밤 10시","한 챕터 읽기"],["내일 아침 7시","모닝 독서"]],x:-18,z:10},
  audio:{title:"🎧 음원듣기존",desc:"타이머 20분 이상 들으면 음원듣기 도장 자동 체크",g:true,timer:"audio",presets:[["지금 20분","음원 같이 듣기 🎧"],["오늘 밤 9시","성공 음원 듣기"],["내일 아침 8시","출근길 음원"]],x:18,z:-10},
  reflexer:{title:"🦶 리플렉서 발마사지존",desc:"타이머 10분 이상이면 제품 애용 도장 자동 체크",g:true,timer:"massage",presets:[["지금 10분","발마사지 같이 🦶"],["오늘 밤 10시","리플렉서 케어"],["주말 오후 3시","발 피로 풀기"]],x:22,z:0},
- ride:{title:"🚴‍♀️ 25센트 라이드",desc:"30분 타면 체력단련 도장 자동 체크 · 약속을 올리고 인증샷을 나눠 보세요.",g:true,timer:"ride",presets:[["오늘 밤 9시","같이 타요 🚴‍♀️"],["내일 아침 8시","10분 라이드"],["지금 10분","오프닝 라이드"]],x:-22,z:0},
- derma:{title:"✨ 더마 아키텍트",desc:"10분 케어 · 피부 기록 존 · 약속을 올리고 인증샷을 나눠 보세요.",g:true,presets:[["오늘 밤 10시","더마 10분 케어 ✨"],["내일 저녁 8시","같이 케어해요"],["주말 오후 3시","피부 기록 같이"]],x:22,z:-8},
- queen:{title:"🍳 퀸쿡존",desc:"암웨이 퀸 냄비로 한 그릇 · 레시피 보고 같이 요리해요 · 아래에서 같이 요리할 시간도 잡아 보세요.",g:true,presets:[["오늘 밤 7시","저수분 수육 같이 🍳"],["내일 저녁 6시","노오븐 케이크"],["주말 오전 11시","퀸 레시피 한 그릇"]],x:-22,z:8},
- sofa:{title:"🛋️ 중앙 소파",desc:"중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리 · 약속을 올리고 인증샷을 나눠 보세요.",g:true,presets:[["지금 소파에서","옹기종기 수다 🛋️"],["오늘 밤 9시","10코어 마무리 얘기"],["주말 오후 3시","팀 수다방"]],x:-11,z:-5},
+ ride:{title:"🚴‍♀️ 25센트 라이드",desc:"30분 타면 체력단련 도장 자동 체크",g:true,timer:"ride",presets:[["오늘 밤 9시","같이 타요 🚴‍♀️"],["내일 아침 8시","10분 라이드"],["지금 10분","오프닝 라이드"]],x:-22,z:0},
+ derma:{title:"✨ 더마 아키텍트",desc:"10분 케어 · 피부 기록 존",g:true,presets:[["오늘 밤 10시","더마 10분 케어 ✨"],["내일 저녁 8시","같이 케어해요"],["주말 오후 3시","피부 기록 같이"]],x:22,z:-8},
+ queen:{title:"🍳 퀸쿡존",desc:"암웨이 퀸 냄비로 한 그릇 · 레시피 보고 같이 요리해요",g:true,presets:[["오늘 밤 7시","저수분 수육 같이 🍳"],["내일 저녁 6시","노오븐 케이크"],["주말 오전 11시","퀸 레시피 한 그릇"]],x:-22,z:8},
+ sofa:{title:"🛋️ 중앙 소파",desc:"중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리",g:true,presets:[["지금 소파에서","옹기종기 수다 🛋️"],["오늘 밤 9시","10코어 마무리 얘기"],["주말 오후 3시","팀 수다방"]],x:-11,z:-5},
  wish_tree:{title:"🎄 소원 트리",desc:"2027 삿포로 · 소원을 달고 같이 기도해요",g:true,presets:[["오늘 밤 9시","소원 달고 같이 기도 🙏"],["내일 아침 7시","삿포로 소원 빌기 🎄"],["주말 오후 3시","우리 팀 소원 모으기"]],x:6,z:6},
  shelf:{title:"🤖 Amway 제품 상담소",desc:"AI 제품 상담 · 제품 존 · 제품·섭취·가격을 편하게 물어보세요.",x:-14.5,z:12},
- promo:{title:"📋 프로모션 게시판",desc:"매월 · 실시간 자동 업데이트 — 한국암웨이 진행 중 프로모션을 파트너들과 같이 보고, 필요한 건 여기서 약속을 잡아요.",g:true,presets:[["오늘 밤 9시","12월 프로모션 같이 보기"],["내일 오전 10시","CORE 오픈 준비"],["주말 오후 2시","에키네시아 안내 연습"]],x:14.5,z:-12},
+ promo:{title:"📋 프로모션 게시판",desc:"매월 · 한국암웨이 진행 중 프로모션을 파트너들과 같이 봐요.",g:true,presets:[["오늘 밤 9시","12월 프로모션 같이 보기"],["내일 오전 10시","CORE 오픈 준비"],["주말 오후 2시","에키네시아 안내 연습"]],x:14.5,z:-12},
  pv:{title:"📊 내 사업현황 PV",desc:"이번 달 내 PV·후원 실적은 암웨이 LOS MAP에서 확인해요.",x:0,z:-12},
  soop:{title:"💻 SOOP 미팅존",desc:"월·목 10:30~12:00 · 19:30~21:00 온라인 미팅 · 같이 들어오는 온라인 미팅 시간이에요.",x:18,z:10},
  album:{title:"📸 WEZEST 사진첩",desc:"우리가 같이 찍은 사진을 모아 두는 게시판 · 함께 찍은 사진을 올리고 같이 봐요.",x:14.5,z:12},
@@ -1896,75 +1898,92 @@ function showBigProduct(id){const p=PRODUCT_LINES[id];if(!p){openZoneSheet(id===
  '<button class="btn primary" id="prodAll" type="button">빅제품 전체 보기</button></div>');
  document.getElementById("prodMore").addEventListener("click",()=>showBigProduct(id));
  document.getElementById("prodAll").addEventListener("click",()=>openZoneSheet("product"));}
-function zoneExtrasHtml(zone){return '<div id="zoneExtras"><p class="sheet-note">함께할 시간 불러오는 중…</p></div>';}
-async function loadZoneExtras(zone){
- const box=document.getElementById("zoneExtras");if(!box)return;
- const meta=ZONE_META[zone];let data=null;
- try{data=await api("/api/zones?zone="+encodeURIComponent(zone));}catch(e){}
- if(!document.getElementById("zoneExtras"))return;
- const sessions=(data&&data.sessions)||[],photos=(data&&data.photos)||[];
- const photoLabel=zone==="cafe"?"것모닝 인증 모음":"존 인증샷";
- const hidePhoto=zone==="wish_tree";
- box.innerHTML='<div class="sec-title">🤝 함께할 시간 <small style="color:#a08a6c">'+sessions.length+"개</small></div>"+
-  (sessions.length?sessions.slice(0,6).map(s=>
-   '<div class="wish-item"><b>'+esc(s.time)+"</b> · "+esc(s.title)+
-   '<div style="font-size:12px;color:#8a755c;margin:3px 0">'+esc(s.name)+" 님이 열었어요 · "+s.join_count+"명 함께"+
-   (s.joins.length?" · "+s.joins.map(n=>esc(n)+"님").join(", "):"")+"</div>"+
-   '<div class="row" style="justify-content:flex-start;margin-top:6px">'+
-   '<button class="btn" data-join="'+s.id+'" type="button">'+(s.joins.includes(myName)?"✓ 참여 중":"🙋 참여")+"</button>"+
-   (s.name===myName?'<button class="btn" data-edit-session="'+s.id+'" type="button">✏️ 고치기</button>'+
-    '<button class="btn" data-del-session="'+s.id+'" type="button">🗑 지우기</button>':"")+"</div></div>").join("")
-   :'<p class="sheet-note">아직 약속이 없어요. 첫 약속을 올려보세요!</p>')+
-  '<div class="chip-row" style="margin-top:10px">'+(meta.presets||[]).map((p,i)=>
-   '<button class="chip" data-preset="'+i+'" type="button">'+esc(p[0])+" · "+esc(p[1])+"</button>").join("")+"</div>"+
-  '<input type="text" id="zsTime" maxlength="20" placeholder="오늘 밤 9시">'+
-  '<input type="text" id="zsTitle" maxlength="40" placeholder="같이 타요 🚴‍♀️">'+
-  '<div class="row" style="margin:0 0 6px"><button class="btn primary" id="zsSubmit" type="button">약속 올리기</button></div>'+
-  (hidePhoto?'<div class="row"><button class="btn" id="zoneGo" type="button">🚶 이 존으로</button></div>'
-  :'<div class="sec-title">📷 '+photoLabel+' <small style="color:#a08a6c">'+((data&&data.photo_count)||0)+"장</small></div>"+
-  (photos.length?'<div class="album-grid">'+photos.map(p=>
-   '<figure><img src="'+p.photo+'" alt=""><figcaption>'+esc(p.name)+"님"+(p.caption?" · "+esc(p.caption):"")+"</figcaption></figure>").join("")+"</div>"
-   :'<p class="sheet-note">이번 달 인증샷이 아직 없어요.</p>')+
-  '<div class="file-row" style="margin-top:10px"><label>📷 인증샷 고르기<input type="file" id="zpFile" accept="image/*"></label>'+
-  '<img id="zpPreview" style="display:none" alt=""></div>'+
-  '<input type="text" id="zpCaption" maxlength="40" placeholder="인증샷 한 마디 (선택)">'+
-  '<div class="row"><button class="btn" id="zpSubmit" type="button">📷 인증샷 올리기</button>'+
-  '<button class="btn" id="zoneGo" type="button">🚶 이 존으로</button></div>'+
-  '<p class="sheet-note">참여·인증샷은 합쳐서 하루 이 존에서 코인 🪙+20 한 번 받아요.</p>');
- const store={photo:""};if(!hidePhoto)bindPhoto("zpFile","zpPreview",store);
- box.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
-  const p=meta.presets[+b.dataset.preset];
-  document.getElementById("zsTime").value=p[0];document.getElementById("zsTitle").value=p[1];}));
+/* ===== 🤝 약속 게시판 (한곳에서 올리고 확인하고 같이 가기) ===== */
+const PROMISE_ACTS=[["ride","🚴 라이드"],["book","📚 책읽기"],["audio","🎧 음원듣기"],
+ ["reflexer","🦶 리플렉서"],["cafe","☕ 것모닝 카페"],["soop","🎥 SOOP 미팅"],
+ ["queen","🍳 퀸쿡"],["derma","✨ 더마 케어"],["consult","💬 상담"],
+ ["trust","💛 신뢰 쌓기"],["consumer","🤝 소비자 관리"],["explain","📈 사업 설명"],
+ ["mind","🌿 마음 나눔"],["wish_tree","🎄 소원 트리"],["sofa","🛋️ 중앙 소파"]];
+function actLabel(zone){const a=PROMISE_ACTS.find(x=>x[0]===zone);
+ return a?a[1]:((ZONE_META[zone]||{}).title||zone);}
+async function openPromiseSheet(prefZone){
+ openSheet("🤝 약속 게시판",'<p class="sheet-note">무엇을 같이 할지 한곳에 올리고, 확인해서 같이 들어와요. 참여하면 하루 한 번 존마다 코인 🪙+20!</p>'+
+ '<div class="sec-title">✏️ 약속 올리기</div>'+
+ '<div class="chip-row" id="pmActs">'+PROMISE_ACTS.map(a=>
+  '<button class="chip" data-act="'+a[0]+'" type="button">'+a[1]+"</button>").join("")+"</div>"+
+ '<div class="chip-row" id="pmPresets"></div>'+
+ '<input type="text" id="pmTime" maxlength="20" placeholder="언제? 예: 오늘 밤 9시">'+
+ '<input type="text" id="pmTitle" maxlength="40" placeholder="무엇을 같이 해요? 예: 음원 같이 듣기 🎧">'+
+ '<div class="row" style="margin:0 0 6px"><button class="btn primary" id="pmSubmit" type="button">🤝 약속 올리기</button></div>'+
+ '<div class="sec-title">📌 올라온 약속 <small style="color:#a08a6c" id="pmCount"></small></div>'+
+ '<div id="pmList"><p class="sheet-note">불러오는 중…</p></div>');
+ let selAct=prefZone&&PROMISE_ACTS.some(a=>a[0]===prefZone)?prefZone:"audio";
  let editId=null;
- document.getElementById("zsSubmit").addEventListener("click",async()=>{
-  const time=document.getElementById("zsTime").value.trim(),title=document.getElementById("zsTitle").value.trim();
-  if(!time||!title){toast("시간과 한마디를 적어주세요");return;}
+ const actBox=document.getElementById("pmActs"),presetBox=document.getElementById("pmPresets");
+ function renderActs(){
+  actBox.querySelectorAll("[data-act]").forEach(b=>
+   b.classList.toggle("sel",b.dataset.act===selAct));
+  const presets=(ZONE_META[selAct]||{}).presets||[];
+  presetBox.innerHTML=presets.map((p,i)=>
+   '<button class="chip" data-preset="'+i+'" type="button">'+esc(p[0])+" · "+esc(p[1])+"</button>").join("");
+  presetBox.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+   const p=presets[+b.dataset.preset];
+   document.getElementById("pmTime").value=p[0];
+   document.getElementById("pmTitle").value=p[1];}));}
+ actBox.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",()=>{
+  selAct=b.dataset.act;renderActs();}));
+ renderActs();
+ async function loadList(){
+  const box=document.getElementById("pmList");if(!box)return;
+  let sessions=[];
+  try{const r=await api("/api/zones?zone=all");sessions=r.sessions||[];}catch(e){}
+  if(!document.getElementById("pmList"))return;
+  document.getElementById("pmCount").textContent=sessions.length+"개";
+  box.innerHTML=sessions.length?sessions.map(s=>{
+   const joined=s.joins.includes(myName),mine=s.name===myName;
+   return '<div class="wish-item"><b>'+esc(actLabel(s.zone))+"</b> · "+esc(s.time)+
+    '<div style="font-size:14.5px;margin:2px 0">'+esc(s.title)+"</div>"+
+    '<div style="font-size:12px;color:#8a755c">'+esc(s.name)+"님이 열었어요 · "+s.join_count+"명 함께"+
+    (s.joins.length?" · "+s.joins.map(n=>esc(n)+"님").join(", "):"")+"</div>"+
+    '<div class="row" style="justify-content:flex-start;margin-top:6px">'+
+    '<button class="btn" data-join="'+s.id+'" type="button">'+(joined?"✓ 같이해요":"🙋 같이하기")+"</button>"+
+    ((joined||mine)?'<button class="btn primary" data-go="'+s.zone+'" type="button">🚶 같이 가기</button>':"")+
+    (mine?'<button class="btn" data-edit="'+s.id+'" type="button">✏️ 고치기</button>'+
+     '<button class="btn" data-del="'+s.id+'" type="button">🗑 지우기</button>':"")+
+    "</div></div>";}).join("")
+   :'<p class="sheet-note">아직 약속이 없어요. 위에서 첫 약속을 올려보세요!</p>';
+  box.querySelectorAll("[data-join]").forEach(b=>b.addEventListener("click",async()=>{
+   try{const r=await api("/api/zone_join",{name:myName,id:+b.dataset.join});
+    if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
+    toast(r.joined?"같이하기로 했어요 🙋"+(r.earned?" · 🪙+"+r.earned:""):"참여를 취소했어요");
+    loadList();}catch(e){toast(e.message);}}));
+  box.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{
+   const meta=ZONE_META[b.dataset.go];if(!meta)return;
+   closeSheet();standUp(true);pendingSeat=null;
+   walkTarget={x:meta.x,z:meta.z};
+   toast("🚶 "+actLabel(b.dataset.go)+" 약속 장소로 같이 가요");}));
+  box.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>{
+   const s=sessions.find(x=>x.id===+b.dataset.edit);if(!s)return;
+   editId=s.id;selAct=s.zone;renderActs();
+   document.getElementById("pmTime").value=s.time;
+   document.getElementById("pmTitle").value=s.title;
+   document.getElementById("pmSubmit").textContent="✏️ 수정 저장";
+   document.getElementById("pmTime").focus();}));
+  box.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{
+   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
+   try{await api("/api/zone_session_delete",{name:myName,id:+b.dataset.del});
+    toast("약속을 지웠어요");loadList();}catch(e){toast(e.message);}}));}
+ document.getElementById("pmSubmit").addEventListener("click",async()=>{
+  const time=document.getElementById("pmTime").value.trim(),
+   title=document.getElementById("pmTitle").value.trim();
+  if(!time||!title){toast("시간과 무엇을 할지 적어주세요");return;}
   try{if(editId)await api("/api/zone_session_edit",{name:myName,id:editId,time,title});
-   else await api("/api/zone_session",{name:myName,zone,time,title});
-   toast(editId?"약속을 고쳤어요 ✏️":"약속을 올렸어요 🤝");loadZoneExtras(zone);
-  }catch(e){toast(e.message);}});
- box.querySelectorAll("[data-join]").forEach(b=>b.addEventListener("click",async()=>{
-  try{const r=await api("/api/zone_join",{name:myName,id:+b.dataset.join});
-   if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
-   toast(r.joined?"참여했어요 🙋"+(r.earned?" · 🪙+"+r.earned:""):"참여를 취소했어요");
-   loadZoneExtras(zone);}catch(e){toast(e.message);}}));
- box.querySelectorAll("[data-edit-session]").forEach(b=>b.addEventListener("click",()=>{
-  const s=sessions.find(x=>x.id===+b.dataset.editSession);if(!s)return;editId=s.id;
-  document.getElementById("zsTime").value=s.time;document.getElementById("zsTitle").value=s.title;
-  document.getElementById("zsSubmit").textContent="✏️ 수정 저장";}));
- box.querySelectorAll("[data-del-session]").forEach(b=>b.addEventListener("click",async()=>{
-  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
-  try{await api("/api/zone_session_delete",{name:myName,id:+b.dataset.delSession});
-   toast("약속을 지웠어요");loadZoneExtras(zone);}catch(e){toast(e.message);}}));
- if(!hidePhoto)document.getElementById("zpSubmit").addEventListener("click",async()=>{
-  if(!store.photo){toast("인증샷을 골라주세요");return;}
-  try{const r=await api("/api/zone_photo",{name:myName,zone,photo:store.photo,
-    caption:document.getElementById("zpCaption").value.trim()});
-   if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
-   toast("인증샷을 올렸어요 📷"+(r.earned?" · 🪙+"+r.earned:""));loadZoneExtras(zone);
-  }catch(e){toast(e.message);}});
- document.getElementById("zoneGo").addEventListener("click",()=>{
-  closeSheet();standUp(true);pendingSeat=null;walkTarget={x:meta.x,z:meta.z};});}
+   else await api("/api/zone_session",{name:myName,zone:selAct,time,title});
+   toast(editId?"약속을 고쳤어요 ✏️":"약속을 올렸어요 🤝");
+   editId=null;document.getElementById("pmSubmit").textContent="🤝 약속 올리기";
+   document.getElementById("pmTime").value="";document.getElementById("pmTitle").value="";
+   loadList();}catch(e){toast(e.message);}});
+ loadList();}
 let zoneTimerInt=null;
 function timerBlockHtml(zone){const meta=ZONE_META[zone],t=TIMERS[meta.timer];
  const label={book:"📖 책 읽기 타이머",audio:"🎧 음원듣기 타이머",massage:"🦶 리플렉서 타이머",ride:"🚴 25센트 라이드"}[meta.timer];
@@ -2012,6 +2031,15 @@ function bindTimerBlock(zone){const meta=ZONE_META[zone],t=TIMERS[meta.timer];
   const el=core.timers.ride||0;
   if(el<1800){toast("30분을 채우면 완료 인증할 수 있어요");return;}
   openFeedSheet();toast("라운지에서 자전거 "+Math.round(el/60)+"분 완주! 🚴 오늘인증으로 올려보세요");});}
+async function loadGmList(){const box=document.getElementById("gmList");if(!box)return;
+ try{const r=await api("/api/zones?zone=cafe");const photos=r.photos||[];
+  box.innerHTML='<div class="sec-title">🌅 것모닝 인증 모음 <small style="color:#a08a6c">'+
+   (r.photo_count||0)+"장</small></div>"+
+   (photos.length?'<div class="album-grid">'+photos.map(p=>
+    '<figure><img src="'+p.photo+'" alt=""><figcaption>'+esc(p.name)+"님"+
+    (p.caption?" · "+esc(p.caption):"")+"</figcaption></figure>").join("")+"</div>"
+    :'<p class="sheet-note">이번 달 것모닝 인증이 아직 없어요.</p>');
+ }catch(e){}}
 async function openZoneSheet(zone){
  const meta=ZONE_META[zone];if(!meta)return;
  if(zone==="album"){openAlbumSheet();return;}
@@ -2027,7 +2055,8 @@ async function openZoneSheet(zone){
   '<div class="file-row"><label>📷 사진 선택<input type="file" id="gmFile" accept="image/*"></label>'+
   '<img id="gmPreview" style="display:none" alt=""></div>'+
   '<input type="text" id="gmMemo" maxlength="40" placeholder="한 줄 메모 (예: 3일째 것모닝 완료!)">'+
-  '<div class="row" style="margin:0 0 8px"><button class="btn primary" id="gmSubmit" type="button">것모닝 인증 올리기</button></div>';
+  '<div class="row" style="margin:0 0 8px"><button class="btn primary" id="gmSubmit" type="button">것모닝 인증 올리기</button></div>'+
+  '<div id="gmList"></div>';
  if(meta.item)specific+='<div class="row" style="margin:0 0 8px"><button class="btn primary" id="zoneCheckBtn" type="button">'+
   (core.checked[meta.item]?"✅ 오늘 완료했어요":meta.btn)+"</button></div>";
  if(zone==="queen")specific+='<div id="queenBox"></div>';
@@ -2036,14 +2065,15 @@ async function openZoneSheet(zone){
  if(zone==="event")specific+='<div id="eventBox"><p class="sheet-note">불러오는 중…</p></div>';
  if(zone==="wish_tree")specific+='<div id="wishBox"></div>';
  openSheet(meta.title,'<p class="sheet-note">'+esc(meta.desc)+"</p>"+specific+
-  (meta.g?zoneExtrasHtml(zone):"")+
   '<div class="row"><button class="btn" id="zoneGo2" type="button">🚶 이 존으로</button>'+
+  (meta.g?'<button class="btn" id="zonePromise" type="button">🤝 약속 올리기</button>':"")+
   '<button class="btn" id="zoneClose2" type="button">닫기</button></div>');
  document.getElementById("zoneClose2").addEventListener("click",closeSheet);
  document.getElementById("zoneGo2").addEventListener("click",()=>{
   closeSheet();standUp(true);pendingSeat=null;walkTarget={x:meta.x,z:meta.z};});
  if(meta.timer)bindTimerBlock(zone);
- if(meta.g)loadZoneExtras(zone);
+ const zp=document.getElementById("zonePromise");
+ if(zp)zp.addEventListener("click",()=>openPromiseSheet(zone));
  const cb=document.getElementById("zoneCheckBtn");
  if(cb)cb.addEventListener("click",()=>{
   if(core.checked[meta.item]){toast("이미 완료한 항목이에요 ✓");return;}
@@ -2056,8 +2086,9 @@ async function openZoneSheet(zone){
      caption:document.getElementById("gmMemo").value.trim()});
     if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
     toast("🌅 것모닝 인증 완료!"+(r.earned?" · 🪙+"+r.earned:""));
-    if(me)me.say("굿모닝! ☕");loadZoneExtras("cafe");
+    if(me)me.say("굿모닝! ☕");loadGmList();
    }catch(e){toast(e.message);}});}
+ if(zone==="cafe")loadGmList();
  if(zone==="queen")renderQueenBox();
  if(zone==="promo")loadPromoBox();
  if(zone==="award")loadAwardBox();
@@ -2181,6 +2212,7 @@ document.addEventListener("click",e=>{if(!menuEl.contains(e.target))menuEl.class
 menuEl.querySelectorAll("#menuList button").forEach(b=>
  b.addEventListener("click",()=>menuEl.classList.remove("open")));
 document.getElementById("stampBtn").addEventListener("click",()=>{if(entered)openStampSheet();});
+document.getElementById("promiseBtn").addEventListener("click",()=>{if(entered)openPromiseSheet();});
 document.getElementById("feedBtn").addEventListener("click",()=>{if(entered)openFeedSheet();});
 document.getElementById("albumBtn").addEventListener("click",()=>{if(entered)openAlbumSheet();});
 document.getElementById("rankBtn").addEventListener("click",()=>{if(entered)openRankSheet();});
@@ -2245,18 +2277,19 @@ function hudActionsFor(zone){
   soop:{icon:"🎥",label:"SOOP 미팅",fn:()=>{if(entered)openSoopSheet();}},
   queen:{icon:"🍳",label:"레시피 보기",fn:()=>{if(entered)openZoneSheet("queen");}},
   wish:{icon:"🎄",label:"소원 트리",fn:()=>{walkTarget={x:5.4,z:5.4};toast("🎄 소원트리로 가요");}},
-  talk:{icon:"💬",label:"한마디",fn:()=>document.getElementById("talkBtn").click()}};
- if(currentSeat&&currentSeat.timer==="ride")return [A.music,A.audio,A.board];
+  talk:{icon:"💬",label:"한마디",fn:()=>document.getElementById("talkBtn").click()},
+  promise:{icon:"🤝",label:"약속",fn:()=>{if(entered)openPromiseSheet();}}};
+ if(currentSeat&&currentSeat.timer==="ride")return [A.music,A.audio,A.promise];
  if(currentSeat&&currentSeat.timer==="book")return [A.stamp,A.board];
  if(currentSeat&&currentSeat.timer==="audio")return [A.audio,A.stamp];
  if(currentSeat&&currentSeat.timer==="massage")return [A.stamp,A.board];
  if(zone.includes("카페"))return [A.cafe,A.stamp];
  if(zone.includes("SOOP"))return [A.soop,A.stamp];
  if(zone.includes("퀸"))return [A.queen,A.stamp];
- if(zone.includes("라이드")||zone.includes("운동"))return [A.music,A.audio,A.board];
+ if(zone.includes("라이드")||zone.includes("운동"))return [A.music,A.audio,A.promise];
  if(zone.includes("책")||zone.includes("독서"))return [A.stamp,A.board];
  if(zone.includes("음원"))return [A.audio,A.stamp];
- return [A.stamp,A.board,A.wish,A.talk];}
+ return [A.stamp,A.promise,A.wish,A.talk];}
 let hudKey="";
 function updateHud(){const zone=currentZoneName();
  const label=ZONE_LABEL[zone]||zone;

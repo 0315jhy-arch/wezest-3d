@@ -1225,7 +1225,11 @@ def _session_dict(conn, row):
 def api_zones():
     zone = request.args.get("zone", "")
     with db() as conn:
-        if zone:
+        if zone == "all":
+            sessions = [_session_dict(conn, r) for r in conn.all(
+                "SELECT * FROM zone_sessions ORDER BY id DESC LIMIT 60")]
+            result = {"ok": True, "zone": "all", "sessions": sessions}
+        elif zone:
             if zone not in ZONE_IDS:
                 return err("알 수 없는 존이에요.", 404)
             sessions = [_session_dict(conn, r) for r in conn.all(
