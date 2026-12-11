@@ -1336,7 +1336,7 @@ zoneRug("album",12.2,16.2,2.0,0xe8f0e4,.85);
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
  obstacle(12.5,16.8,1.4);zoneTap(g,"album");})();
 /* 📊 내 사업현황존: 셀프체크아웃 키오스크 스타일 (사진 참고) */
-zoneRug("pv",11,-18.6,3.4,0xdce8f0,.8);zoneSignTap("📊 내 사업현황",11,-16.2,0,"pv");
+zoneRug("pv",11,-18.6,3.4,0xdce8f0,.8);
 (function(){const goal=["OPV 없애기","신규소비자 제품전달","뉴핀 달성하기"][new Date().getMonth()%3];
  const g=new THREE.Group();scene.add(g);
  const white=new THREE.MeshStandardMaterial({color:0xf7f5f0,roughness:.32,metalness:.05});
@@ -1602,12 +1602,6 @@ let ceilingGroup=new THREE.Group();scene.add(ceilingGroup);
 (function(){const g=new THREE.Group();g.position.set(27,0,-21.05);scene.add(g);
  texBox(9.6,5.4,.22,brickTex,4,2.6,0,2.7,-.35,g);
  RB(9.8,1.15,.5,0xf6efe0,0,5.45,.1,g,.04).castShadow=false;
- const title=new THREE.Mesh(new THREE.PlaneGeometry(7.6,.95),
-  new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(760,100,(ctx,w,h)=>{
-   ctx.clearRect(0,0,w,h);ctx.textAlign="center";ctx.textBaseline="middle";
-   ctx.font="300 72px Arial,sans-serif";ctx.shadowColor="rgba(255,255,255,.8)";ctx.shadowBlur=10;
-   ctx.fillStyle="#7a94ac";ctx.fillText("A R T I S T R Y",w/2,h/2);})}));
- title.position.set(0,5.45,.38);g.add(title);
  const blues=[0xa8c8d8,0xc4d8e2,0xffffff,0x9db8cc,0xe2eef4];
  for(let bay=0;bay<3;bay++){const bx=-3.05+bay*3.05;
   RB(2.9,4.3,.7,0xf4f6f8,bx,2.15,-.05,g,.04).castShadow=false;
