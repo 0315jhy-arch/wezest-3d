@@ -1913,8 +1913,7 @@ let ceilingGroup=new THREE.Group();scene.add(ceilingGroup);
   const band=mesh(new THREE.CylinderGeometry(4.95,4.95,.85,28,1,true,seg[0],seg[1]),
    new THREE.MeshStandardMaterial({color:0xf8f4ea,roughness:.8,side:THREE.DoubleSide}),
    0,4.55,0,g);band.castShadow=false;});
- const logo=signPlane("🚴 25 CENT RIDE",5.4,1.0,"#ffffff","#3f9e4d",52);
- logo.position.set(4.98,4.55,0);logo.rotation.y=Math.PI/2;g.add(logo);})();
+ /* 뒷벽 25 CENT RIDE 글씨 제거 */})();
 /* 중앙 식물 아일랜드 + 주황 의자 + 바다 LED 기둥 */
 (function(){const g=new THREE.Group();g.position.set(0,0,-9.8);scene.add(g);
  const baseI=CY(1,1,.85,0xd8d2c6,0,.43,0,g,40);baseI.scale.set(5.1,1,1.25);
