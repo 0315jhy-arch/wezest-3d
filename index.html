@@ -1865,7 +1865,18 @@ let ceilingGroup=new THREE.Group();scene.add(ceilingGroup);
 /* ARTISTRY 코너 (뒷벽 오른쪽) */
 (function(){const g=new THREE.Group();g.position.set(27,0,-21.05);scene.add(g);
  texBox(9.6,5.4,.22,brickTex,4,2.6,0,2.7,-.35,g);
- RB(9.8,1.15,.5,0xf6efe0,0,5.45,.1,g,.04).castShadow=false;
+ /* ARTISTRY 간판: 다크 밴드 + 흰 글씨 (매장 사진 참고) */
+ RB(10.4,1.5,.55,0x14181f,0,5.7,.12,g,.04).castShadow=false;
+ const artSign=new THREE.Mesh(new THREE.PlaneGeometry(10.2,1.42),
+  new THREE.MeshBasicMaterial({map:canvasTex(1536,214,(ctx,w,h)=>{
+   ctx.fillStyle="#14181f";ctx.fillRect(0,0,w,h);
+   ctx.textAlign="center";ctx.textBaseline="middle";
+   ctx.shadowColor="rgba(190,220,255,.95)";ctx.shadowBlur=26;
+   ctx.fillStyle="#ffffff";ctx.font="300 118px 'Helvetica Neue',Arial,sans-serif";
+   try{ctx.letterSpacing="34px";}catch(e){}
+   ctx.fillText("ARTISTRY",w/2+17,h/2+4);
+   ctx.shadowBlur=10;ctx.fillText("ARTISTRY",w/2+17,h/2+4);})}));
+ artSign.position.set(0,5.7,.42);g.add(artSign);zoneTap(artSign,"derma");
  const blues=[0xa8c8d8,0xc4d8e2,0xffffff,0x9db8cc,0xe2eef4];
  for(let bay=0;bay<3;bay++){const bx=-3.05+bay*3.05;
   RB(2.9,4.3,.7,0xf4f6f8,bx,2.15,-.05,g,.04).castShadow=false;
