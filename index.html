@@ -672,7 +672,7 @@ renderWishes();
 mark(tree,{type:"wish"});
 obstacle(7.2,7.2,1.7);
 pendant(-18,-12);pendant(-8,-13);pendant(8,-13);pendant(18,-12);
-pendant(-18,12);pendant(18,12);pendant(0,13);pendant(-24,6);pendant(24,6);
+pendant(-18,12);pendant(18,12);pendant(0,13);pendant(24,6);
 pendant(-12,-5);pendant(12,5);
 
 /* ===== 존들 (가장자리에서 안쪽으로 들여 자유롭게 배치) ===== */
@@ -891,19 +891,89 @@ reflexer(24.5,-3);reflexer(24.5,0);reflexer(24.5,3);
    const leg=CY(.04,.04,1.05,0xc08c50,25.9+dx,.58,z+dz,g,8);
    leg.rotation.z=dx>0?-.12:.12;leg.rotation.x=dz>0?.12:-.12;}));});
  mark(g,{type:"zone",zone:"reflexer"});})();
-/* 🍳 퀸쿡존 W-S */
-zoneRug("queen",-24.5,8,3.4,0xf6ecd8,1.15);zoneSignTap("🍳 퀸쿡존",-27.8,8,Math.PI/2,"queen");
-(function(){const g=new THREE.Group();g.position.set(-27.4,0,8);g.rotation.y=Math.PI/2;scene.add(g);
- RB(5.4,1.2,1.1,PAL.white,0,.6,0,g,.08);RB(5.6,.12,1.3,PAL.woodL,0,1.26,0,g,.05);
- RB(1.5,.06,1.0,PAL.dark,-1.2,1.35,0,g,.03);
- [[-1.55,-.25],[-.85,.25]].forEach(p=>CY(.3,.3,.04,0x4a4a4a,p[0],1.4,p[1],g,20));
- CY(.34,.3,.34,0xc0c6ce,-1.55,1.58,-.25,g,20);CY(.36,.36,.06,PAL.dark,-1.55,1.78,-.25,g,20);
- CY(.36,.3,.1,PAL.dark,-.85,1.46,.25,g,20);RB(.55,.05,.11,PAL.dark,-.35,1.48,.25,g,.02);
- RB(1.15,2.5,1.0,0xe8ecf2,2.35,1.25,-.1,g,.08);RB(.07,.8,.07,0xb8bcc2,1.85,1.6,.45,g,.03);
- RB(5.4,1.1,.35,PAL.woodL,0,3.0,-.45,g,.05);
- for(let i=0;i<6;i++)CY(.13,.11,.34,[PAL.pink,PAL.butter,PAL.sky][i%3],-2.2+i*.85,2.72,-.4,g,12);
- obstacle(-27.4,8,2.1);zoneTap(g,"queen");})();
-stool(-25.4,6.2,PAL.peach,null,"퀸쿡존");stool(-25.4,8,PAL.peach,null,"퀸쿡존");stool(-25.4,9.8,PAL.peach,null,"퀸쿡존");
+/* 🍳 퀸쿡존 W-S : 사진 참고 — 긴 흰 대리석 아일랜드 + 퀸 냄비 + 칼꽂이 + 다크 주방 벽 + 라인 조명 */
+zoneRug("queen",-25.6,8,3.6,0xf6ecd8,1.25);zoneSignTap("🍳 퀸쿡존",-21.4,8,-Math.PI/2,"queen");
+(function(){const g=new THREE.Group();g.position.set(-26,0,8);scene.add(g);
+ const steel=new THREE.MeshStandardMaterial({color:0xd7dde2,roughness:.28,metalness:.88});
+ const darkWall=new THREE.MeshStandardMaterial({color:0x3d434b,roughness:.8,metalness:.1});
+ /* 뒤쪽 다크 주방 벽 + 선반 + 하부장 */
+ const wall=mesh(new THREE.BoxGeometry(.35,4.8,9.2),darkWall,-5.7,2.4,0,g);wall.castShadow=false;
+ RB(.5,1.15,9.2,0x4a5058,-5.45,.58,0,g,.04);
+ [-3.4,-1.15,1.15,3.4].forEach(dz=>{RB(.06,.85,1.9,0x565e66,-5.18,.6,dz,g,.02).castShadow=false;
+  RB(.05,.06,.7,0xc9a86a,-5.13,1.02,dz,g,.01).castShadow=false;});
+ RB(.85,.1,9.2,0xf7f4ee,-5.35,1.2,0,g,.03);
+ [3.1,4.05].forEach(y=>{RB(.7,.08,8.6,0x6b563e,-5.3,y,0,g,.02);
+  const strip=RB(.06,.05,8.6,0xfff2d8,-4.98,y-.08,0,g,.01);
+  strip.material=new THREE.MeshBasicMaterial({color:0xfff0d0});strip.castShadow=false;});
+ for(let i=0;i<9;i++){const dz=-3.8+i*.95;
+  if(i%3===0){const bowl=CY(.3,.18,.2,0xf7f4ee,-5.3,3.25,dz,g,18);bowl.castShadow=false;}
+  else if(i%3===1){CY(.14,.14,.42,[0xe8dcc4,0xb7c3bd,0xe3c2b4][i%3],-5.3,3.36,dz,g,12).castShadow=false;}
+  else{CY(.2,.16,.3,0xd7dde2,-5.3,3.3,dz,g,14).castShadow=false;}
+  CY(.16,.13,.34,[0xf3ead8,0xd3c6bd,0x93b29a][i%3],-5.3,4.32,dz+.3,g,12).castShadow=false;}
+ const qsign=signPlane("QUEEN COOK",3.4,.75,"#3d434b","#f0c078",56);
+ qsign.rotation.y=Math.PI/2;qsign.position.set(-5.48,4.62,0);g.add(qsign);
+ /* 긴 흰 대리석 아일랜드 */
+ const marbleTex=canvasTex(512,512,(ctx,w,h)=>{ctx.fillStyle="#faf8f4";ctx.fillRect(0,0,w,h);
+  for(let i=0;i<26;i++){ctx.strokeStyle="rgba(190,185,175,"+(.12+Math.random()*.2)+")";
+   ctx.lineWidth=1+Math.random()*2;ctx.beginPath();
+   let x=Math.random()*w,y=0;ctx.moveTo(x,y);
+   while(y<h){y+=40+Math.random()*60;x+=(Math.random()-.5)*70;ctx.lineTo(x,y);}ctx.stroke();}});
+ marbleTex.wrapS=marbleTex.wrapT=THREE.RepeatWrapping;marbleTex.repeat.set(1,3);
+ const base=RB(2.7,1.02,7.6,0xf3efe7,0,.55,0,g,.06);
+ RB(2.5,.14,7.3,0x8a8074,0,.07,0,g,.03).castShadow=false;
+ const top=mesh(new THREE.BoxGeometry(3.05,.15,8.05),
+  new THREE.MeshStandardMaterial({map:marbleTex,roughness:.18,metalness:.05}),0,1.14,0,g);
+ [-3.95,3.95].forEach(dz=>RB(3.05,1.1,.14,0xf7f4ee,0,.58,dz,g,.04));
+ /* 퀸 냄비 스테이션: 양쪽 3자리씩 인덕션 + 뚜껑 냄비 + 조리도구 통 */
+ function queenPot(x,z){const pg=new THREE.Group();pg.position.set(x,1.22,z);g.add(pg);
+  RB(1.0,.07,1.2,0xe9e6de,0,.035,0,pg,.03);
+  const ring=CY(.44,.44,.02,0x2a2e34,0,.08,0,pg,28);ring.castShadow=false;
+  const body=CY(.43,.4,.36,0xd7dde2,0,.27,0,pg,30);setMat(body,steel);
+  const rim=mesh(new THREE.TorusGeometry(.43,.03,10,34),steel,0,.45,0,pg);rim.rotation.x=Math.PI/2;
+  const lid=SP(.43,0xd7dde2,0,.44,0,pg);lid.scale.y=.42;setMat(lid,steel);
+  CY(.09,.11,.09,0x1d1f22,0,.64,0,pg,14);
+  [-1,1].forEach(sd=>{const hd=mesh(new THREE.TorusGeometry(.13,.032,8,18,Math.PI),MATBLACK,.45*sd,.32,0,pg);
+   hd.rotation.z=sd>0?-Math.PI/2:Math.PI/2;});
+  return pg;}
+ function crock(x,z){const cg=new THREE.Group();cg.position.set(x,1.22,z);g.add(cg);
+  const cup=CY(.18,.16,.44,0xf7f4ee,0,.22,0,cg,20);setMat(cup,MATGLOSS);
+  const ladle=tube([-.05,.35,0],[-.22,.95,.08],.022,steel,cg);
+  const scoop=SP(.11,0xd7dde2,-.24,1.0,.09,cg);scoop.scale.set(1,.55,1);setMat(scoop,steel);
+  tube([.06,.35,-.04],[.2,.92,-.12],.022,M(0xb98a5e,.7),cg);
+  const spat=RB(.16,.3,.03,0xc96a52,.23,1.02,-.14,cg,.02);spat.rotation.z=-.25;
+  [-.03,.05].forEach((dx,i)=>{const chop=CY(.014,.014,.8,0x8a5f3d,dx,.72,.1+i*.05,cg,6);
+   chop.rotation.z=.22-i*.14;chop.rotation.x=-.18;});
+  return cg;}
+ [-2.6,0,2.6].forEach(dz=>{[-.88,.88].forEach(dx=>{
+   queenPot(dx,dz);crock(dx*.62,dz+(dx<0?-.78:.78));});});
+ /* 우드 칼꽂이 (검은 손잡이 칼) */
+ [-1.3,1.3].forEach(dz=>{const kg=new THREE.Group();kg.position.set(0,1.22,dz);g.add(kg);
+  const block=mesh(new THREE.CylinderGeometry(.62,.62,.55,3),M(0xd9a86c,.75),0,.3,0,kg);
+  block.rotation.z=Math.PI/2;block.rotation.y=Math.PI;block.scale.set(1,1,1.25);
+  for(let i=0;i<5;i++){const kx=-.16+(i%2)*.32,kz=-.34+i*.17;
+   const blade=RB(.03,.34,.09,0xd7dde2,kx,.72,kz,kg,.01);setMat(blade,steel);
+   blade.rotation.z=(i%2?-.28:.28);
+   const handle=RB(.07,.34,.11,0x1d1f22,kx+(i%2?.1:-.1),.98,kz,kg,.03);
+   handle.rotation.z=(i%2?-.28:.28);}});
+ /* 천장 긴 라인 조명 2줄 */
+ [-.95,.95].forEach(dx=>{
+  RB(.22,.14,7.8,0x3d434b,dx,5.35,0,g,.04).castShadow=false;
+  const bar=RB(.14,.05,7.6,0xffffff,dx,5.26,0,g,.02);
+  bar.material=new THREE.MeshBasicMaterial({color:0xffffff});bar.material.toneMapped=false;
+  bar.castShadow=false;
+  [-3.4,0,3.4].forEach(dz=>CY(.018,.018,5.5,0x8a8074,dx,8.15,dz,g,6).castShadow=false);});
+ obstacle(-26,5.5,1.8);obstacle(-26,8,1.8);obstacle(-26,10.5,1.8);obstacle(-31.6,8,2.6);
+ zoneTap(g,"queen");})();
+/* 퀸쿡 자리: 아일랜드 양쪽 스툴 (앉아서 요리) */
+function queenStool(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ CY(.44,.44,.15,0xf3e8d2,0,.8,0,g,24);CY(.4,.4,.07,PAL.orange,0,.9,0,g,24);
+ CY(.06,.06,.72,PAL.woodD,0,.4,0,g,10);
+ const ring=mesh(new THREE.TorusGeometry(.3,.028,8,24),M(PAL.woodD,.6),0,.26,0,g);
+ ring.rotation.x=Math.PI/2;ring.castShadow=false;
+ CY(.32,.36,.06,PAL.woodD,0,.04,0,g,18);
+ const seat={x,z,ry,timer:null,zone:"퀸쿡존",seatY:.94,group:g};
+ seats.push(seat);mark(g,{type:"seat",seat});return seat;}
+[-2.6,0,2.6].forEach(dz=>{queenStool(-23.6,8+dz,-Math.PI/2);queenStool(-28.5,8+dz,Math.PI/2);});
 /* 🌿 마음 나눔방 E-S (기존 3D 존 유지) */
 zoneRug("mind",24.5,8,3.4,0xe6efe0,1.15);zoneSignTap("🌿 마음 나눔방",27.8,8,-Math.PI/2,"mind");
 sofa(25.8,8,-Math.PI/2,PAL.sage,null,"마음 나눔방",3.0);
@@ -1502,17 +1572,6 @@ snow.visible=false;scene.add(snow);
    new THREE.MeshStandardMaterial({color:0xf6e8c8,roughness:.7,side:THREE.DoubleSide}),0,1.68,0,g);P(shade);
   const bulb=SP(.11,0xffe6b0,0,1.56,0,g);
   bulb.material=new THREE.MeshBasicMaterial({color:0xffedb8});P(bulb);})();
- /* 퀸쿡: 조리도구 걸이 + 도마 + 병 */
- (function(){const g=new THREE.Group();g.position.set(-27.9,0,8);g.rotation.y=Math.PI/2;scene.add(g);
-  P(CY(.03,.03,3.4,0xb9a68e,0,2.55,-.3,g,8)).rotation.z=Math.PI/2;
-  [-1.2,-.4,.4,1.2].forEach((dx,i)=>{
-   P(CY(.02,.02,.4,0x8a5f3d,dx,2.32,-.3,g,6));
-   if(i%2)P(CY(.16,.13,.06,0xc0c6ce,dx,2.08,-.3,g,14));
-   else P(RB(.09,.34,.04,PAL.woodL,dx,2.05,-.3,g,.02));});
-  const board=P(RB(.8,.05,.55,0xe3c298,1.5,1.36,.15,g,.02));board.rotation.y=.3;
-  [[-2.2,0xe0a8a0],[-1.9,0xa8c0b8],[2.1,0xf0c090]].forEach(j=>{
-   P(CY(.13,.13,.42,0xffffff,j[0],1.56,.1,g,14));
-   P(CY(.135,.135,.1,j[1],j[0],1.66,.1,g,14));});})();
  /* 컴퓨터실: 포스트잇 + 케이블 + 머그 */
  [-15.9,-13.5].forEach(dz=>{[-2.1,0,2.1].forEach((dx,i)=>{
   const note=P(RB(.2,.2,.015,[0xffe28a,0xffc4d0,0xb8e6c8][i%3],dx+.48,1.86,dz-.17,scene,.005));
@@ -2671,36 +2730,397 @@ async function renderWishBox(){const box=document.getElementById("wishBox");if(!
   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
   try{await api("/api/wish_delete",{name:myName,id:+b.dataset.wishDel});
    toast("소원을 지웠어요");renderWishBox();}catch(e){toast(e.message);}}));}
+const QUEEN_RECIPES = [
+  /* ---------------- 샐러드 ---------------- */
+  {
+    id: "salad_chicken", name: "닭가슴살 스팀 샐러드", emoji: "🥗", course: "salad", pot: "퀸 중형 소스팬",
+    tags: ["샐러드", "닭가슴살", "스팀", "저수분", "다이어트", "샐러드"],
+    time: "15분", level: "3단 3분 → 1단 7분", serve: "2인분",
+    ing: ["닭가슴살 2쪽", "베이비채소 한 줌", "방울토마토 6개", "오이 1/2개", "올리브오일 1큰술", "레몬즙 1큰술", "소금·후추"],
+    steps: [
+      "닭가슴살에 소금·후추를 뿌리고 퀸 중형 소스팬에 물 2큰술만 부어요.",
+      "뚜껑을 닫고 3단에서 3분, 1단으로 줄여 7분 익혀요. 불을 끄고 5분 그대로 두면 촉촉해요.",
+      "채소를 씻어 물기를 빼고 그릇에 담아요.",
+      "닭가슴살을 찢어 올리고 올리브오일·레몬즙·소금으로 마무리해요."
+    ]
+  },
+  {
+    id: "salad_pumpkin", name: "단호박·계란 샐러드", emoji: "🎃", course: "salad", pot: "퀸 중형 소스팬",
+    tags: ["샐러드", "단호박", "계란", "달걀", "채소", "브런치"],
+    time: "20분", level: "3단 5분 → 1단 10분", serve: "2인분",
+    ing: ["단호박 1/4개", "계란 2개", "양상추 4장", "그릭요거트 3큰술", "올리브오일 1큰술", "소금·후추"],
+    steps: [
+      "단호박을 한입 크기로 썰어 퀸 중형 소스팬에 올리고 물 100ml를 부어요.",
+      "뚜껑을 닫고 3단 5분, 1단 10분 쪄요.",
+      "계란은 따로 삶아 반으로 갈라요.",
+      "양상추·단호박·계란을 담고 요거트·올리브오일·소금으로 마무리해요."
+    ]
+  },
+  {
+    id: "salad_potato", name: "감자 에그 샐러드", emoji: "🥔", course: "salad", pot: "퀸 중형 소스팬",
+    tags: ["샐러드", "감자", "계란", "포테이토", "반찬"],
+    time: "18분", level: "2단 12분", serve: "2인분",
+    ing: ["감자 2개", "계란 2개", "오이 1/2개", "마요네즈 2큰술", "겨자 1/2작은술", "소금·후추"],
+    steps: [
+      "감자를 껍질째 퀸 중형 소스팬에 넣고 잠길 만큼 물을 부어 2단에서 12분 삶아요.",
+      "같은 팬에 계란을 넣어 7분 삶고 찬물에 식혀요.",
+      "감자·계란·오이를 한입 크기로 썰어요.",
+      "마요네즈·겨자·소금·후추로 버무려요."
+    ]
+  },
+  {
+    id: "salad_avocado", name: "새우 아보카도 샐러드", emoji: "🍤", course: "salad", pot: "퀸 중형 프라이팬",
+    tags: ["샐러드", "새우", "아보카도", "오일", "브런치"],
+    time: "12분", level: "2단 4분", serve: "2인분",
+    ing: ["새우 10마리", "아보카도 1개", "베이비채소 한 줌", "올리브오일 1큰술", "레몬 1/2개", "소금·후추"],
+    steps: [
+      "퀸 중형 프라이팬에 올리브오일을 두르고 2단에서 새우를 2분씩 앞뒤로 익혀요.",
+      "아보카도를 한입 크기로 썰어요.",
+      "채소·아보카도·새우를 담고 레몬즙·소금·후추로 마무리해요."
+    ]
+  },
+
+  /* ---------------- 메인 ---------------- */
+  {
+    id: "jeyuk", name: "퀸 제육볶음", emoji: "🌶️", course: "main", pot: "퀸 웍",
+    tags: ["제육", "제육볶음", "돼지고기", "앞다리", "고추장", "볶음"],
+    time: "20분", level: "3단 5분 → 2단 10분", serve: "2~3인분",
+    ing: ["돼지 앞다리 400g", "양파 1개", "대파 1대", "고추장 2큰술", "고춧가루 1큰술", "간장 1큰술", "설탕 1큰술", "마늘 2큰술"],
+    steps: [
+      "고기에 고추장·고춧가루·간장·설탕·마늘을 넣고 10분 재워요.",
+      "퀸 웍을 3단으로 올려 고기를 5분 볶아요.",
+      "양파·대파를 넣고 2단에서 10분 더 볶아요.",
+      "국물이 살짝 졸면 불을 끄고 깨를 뿌려요."
+    ]
+  },
+  {
+    id: "bulgogi", name: "퀸 소불고기", emoji: "🥩", course: "main", pot: "퀸 대형 프라이팬",
+    tags: ["불고기", "소불고기", "소고기", "간장", "당면", "일품요리"],
+    time: "18분", level: "3단 4분 → 2단 10분", serve: "2~3인분",
+    ing: ["소고기 불고기용 400g", "양파 1개", "당근 1/2개", "간장 3큰술", "설탕 1.5큰술", "배즙 3큰술", "마늘 1큰술", "참기름 1큰술"],
+    steps: [
+      "간장·설탕·배즙·마늘·참기름을 섞어 고기를 15분 재워요.",
+      "퀸 대형 프라이팬을 3단으로 올려 고기를 펼쳐 4분 지져요.",
+      "양파·당근을 넣고 2단에서 10분 볶아요.",
+      "국물이 졸면 불을 끄고 참기름·깨로 마무리해요."
+    ]
+  },
+  {
+    id: "galbijjim", name: "퀸 소갈비찜", emoji: "🍖", course: "main", pot: "퀸 6L 도우팬(스튜팟)",
+    tags: ["갈비찜", "소갈비", "찜", "명절", "간장"],
+    time: "55분", level: "3단 10분 → 1단 40분", serve: "3~4인분",
+    ing: ["소갈비 800g", "무 1/3개", "당근 1개", "대파 1대", "간장 4큰술", "설탕 2큰술", "배즙 5큰술", "마늘 6쪽"],
+    steps: [
+      "갈비를 찬물에 30분 담가 핏물을 빼고 끓는 물에 3분 데쳐요.",
+      "퀸 6L 도우팬에 갈비·간장·설탕·배즙·마늘·물 500ml를 넣고 3단에서 10분 끓여요.",
+      "1단으로 줄여 30분 익힌 뒤 무·당근을 넣고 10분 더 졸여요.",
+      "대파를 넣고 국물이 살짝 남을 때 불을 꺼요."
+    ]
+  },
+  {
+    id: "dakbokkeum", name: "퀸 닭볶음탕", emoji: "🐔", course: "main", pot: "퀸 6L 도우팬(스튜팟)",
+    tags: ["닭볶음탕", "닭도리탕", "닭", "매운", "찜"],
+    time: "35분", level: "3단 8분 → 1단 25분", serve: "3인분",
+    ing: ["닭 800g", "감자 2개", "당근 1개", "양파 1개", "고추장 2큰술", "고춧가루 1큰술", "간장 2큰술", "물 500ml"],
+    steps: [
+      "닭을 끓는 물에 3분 데쳐 물기를 빼요.",
+      "퀸 6L 도우팬에 닭·고추장·고춧가루·간장·물을 넣고 3단에서 8분 끓여요.",
+      "감자·당근·양파를 넣고 1단에서 20분 끓여요.",
+      "국물이 걸쭉해지면 5분 더 졸여 마무리해요."
+    ]
+  },
+  {
+    id: "ojinguh", name: "퀸 오징어볶음", emoji: "🦑", course: "main", pot: "퀸 웍",
+    tags: ["오징어볶음", "오징어", "매운", "볶음", "숙주"],
+    time: "15분", level: "3단 4분 → 2단 7분", serve: "2~3인분",
+    ing: ["오징어 2마리", "숙주 한 줌", "양파 1개", "고추장 2큰술", "고춧가루 1큰술", "설탕 1큰술", "마늘 1큰술"],
+    steps: [
+      "오징어를 손질해 한입 크기로 썰어요.",
+      "퀸 웍에 고추장·고춧가루·설탕·마늘을 넣고 3단에서 4분 볶아요.",
+      "오징어·양파를 넣고 2단에서 5분 볶아요.",
+      "숙주를 넣고 2분만 더 볶아 숨을 죽여요."
+    ]
+  },
+  {
+    id: "curry", name: "퀸 카레", emoji: "🍛", course: "main", pot: "퀸 대형 소스팬",
+    tags: ["카레", "카레라이스", "감자", "당근", "한 그릇"],
+    time: "25분", level: "3단 5분 → 1단 15분", serve: "3인분",
+    ing: ["카레가루 3큰술", "돼지고기 200g", "감자 2개", "당근 1개", "양파 1개", "물 600ml", "밥 3공기"],
+    steps: [
+      "퀸 대형 소스팬에 기름을 두르고 3단에서 고기·양파를 5분 볶아요.",
+      "감자·당근·물을 넣고 1단에서 15분 끓여요.",
+      "카레가루를 물에 풀어 넣고 2단에서 5분 더 끓여요.",
+      "밥 위에 듬뿍 끼얹어요."
+    ]
+  },
+  {
+    id: "pasta", name: "퀸 토마토 스파게티", emoji: "🍝", course: "main", pot: "퀸 대형 소스팬",
+    tags: ["파스타", "스파게티", "토마토", "면", "이탈리안"],
+    time: "22분", level: "3단 5분 → 2단 12분", serve: "2인분",
+    ing: ["스파게티 면 180g", "토마토소스 300ml", "양파 1개", "마늘 4쪽", "올리브오일 2큰술", "소금·후추", "파마산 치즈"],
+    steps: [
+      "퀸 대형 소스팬에 물을 넉넉히 끓여 소금을 넣고 면을 8분 삶아요.",
+      "면을 건지고 팬을 비운 뒤 올리브오일·마늘·양파를 3단에서 볶아요.",
+      "토마토소스를 넣고 2단에서 5분 끓인 뒤 면을 넣어 버무려요.",
+      "소금·후추로 간을 맞추고 치즈를 뿌려요."
+    ]
+  },
+  {
+    id: "panpizza", name: "퀸 팬피자", emoji: "🍕", course: "main", pot: "퀸 대형 프라이팬",
+    tags: ["피자", "팬피자", "치즈", "브런치", "아이 간식"],
+    time: "20분", level: "1단 약불", serve: "2인분",
+    ing: ["또르띠야 2장", "피자소스 3큰술", "모짜렐라 치즈 150g", "페퍼로니·파프리카·올리브", "올리브오일 약간"],
+    steps: [
+      "퀸 대형 프라이팬에 유산지를 깔고 또르띠야를 올려요.",
+      "피자소스를 펴 바르고 치즈와 토핑을 올려요.",
+      "뚜껑을 닫고 1단 약불에서 10분, 치즈가 녹을 때까지 익혀요.",
+      "뚜껑을 열고 2분 더 두면 바닥이 바삭해져요."
+    ]
+  },
+  {
+    id: "suyuk", name: "저수분 수육", emoji: "🥩", course: "main", pot: "퀸 6L 도우팬(스튜팟)",
+    tags: ["수육", "돼지고기", "목살", "삼겹살", "보쌈"],
+    time: "25분 + 뜸 10분", level: "3단 5분 → 1단 20분", serve: "2~3인분",
+    ing: ["목살·삼겹살 600g", "대파 1대", "양파 1/2개", "마늘 6쪽", "통후추 10알", "물 100ml", "소금·새우젓"],
+    steps: [
+      "고기는 찬물에 20분 담가 핏물을 빼고 키친타월로 물기를 닦아요.",
+      "퀸 6L 도우팬 바닥에 대파·양파·마늘·통후추를 깔고 고기를 올린 뒤 물 100ml만 부어요.",
+      "뚜껑을 닫고 인덕션 3단에서 5분, 김이 오르면 1단으로 줄여 20분 익혀요.",
+      "불을 끄고 뚜껑 그대로 10분 뜸을 들이면 속까지 촉촉해요.",
+      "결대로 썰어 소금이나 새우젓에 찍어 먹어요."
+    ]
+  },
+  {
+    id: "chicken", name: "퀸 통닭구이", emoji: "🍗", course: "main", pot: "퀸 대형 프라이팬",
+    tags: ["통닭", "닭", "구이", "치킨", "로스트"],
+    time: "45분", level: "3단 5분 → 1단 35분", serve: "2~3인분",
+    ing: ["닭 1마리(1kg)", "소금·후추", "올리브오일 2큰술", "마늘 5쪽", "레몬 1/2개", "로즈메리 약간"],
+    steps: [
+      "닭을 흐르는 물에 씻어 물기를 바싹 닦고 소금·후추로 밑간해 20분 두어요.",
+      "퀸 대형 프라이팬에 올리브오일을 두르고 껍질면을 아래로 닭을 올려요.",
+      "3단에서 5분 껍질을 지지고 뒤집은 뒤 마늘·로즈메리를 넣어요.",
+      "뚜껑을 닫고 1단에서 35분 익혀요.",
+      "레몬을 짜고 5분 뜸을 들인 뒤 잘라 담아요."
+    ]
+  },
+  {
+    id: "japchae", name: "퀸 잡채", emoji: "🍜", course: "main", pot: "퀸 웍",
+    tags: ["잡채", "당면", "소고기", "잔치", "시금치"],
+    time: "20분", level: "3단 → 2단", serve: "3~4인분",
+    ing: ["당면 150g", "소고기 150g", "시금치 한 줌", "당근 1/2개", "양파 1개", "표고 3개", "간장·설탕·참기름"],
+    steps: [
+      "당면은 물에 20분 불려 두고, 채소는 곱게 채 썰어요.",
+      "퀸 웍에 간장·설탕을 넣고 소고기를 볶아 꺼내요.",
+      "같은 웍에 채소를 볶고 물 300ml와 당면을 넣어 2단에서 8분 졸여요.",
+      "고기를 다시 넣고 참기름·깨를 넣어 버무려요.",
+      "불을 끄고 뚜껑을 열어 둔 채로 5분 두면 당면이 탄력 있게 완성돼요."
+    ]
+  },
+  {
+    id: "samgyetang", name: "퀸 삼계탕", emoji: "🐔", course: "main", pot: "퀸 6L 도우팬(스튜팟)",
+    tags: ["삼계탕", "닭", "인삼", "보양", "국"],
+    time: "1시간", level: "3단 10분 → 1단 50분", serve: "1~2인분",
+    ing: ["닭 1마리", "찹쌀 1/2컵", "수삼 1뿌리", "대추 4알", "마늘 8쪽", "물 1.5L", "소금"],
+    steps: [
+      "찹쌀은 30분 불리고 닭은 내장을 빼 씻어요.",
+      "닭 배 속에 찹쌀·수삼·대추·마늘을 채워요.",
+      "퀸 6L 도우팬에 닭과 물 1.5L를 넣고 3단에서 10분 끓여요.",
+      "1단으로 줄여 50분 고소하게 끓여요.",
+      "소금으로 간을 맞춰 마지막 2분간 더 끓여요."
+    ]
+  },
+  {
+    id: "eggpot", name: "퀸 계란찜", emoji: "🥚", course: "main", pot: "퀸 중형 소스팬",
+    tags: ["계란찜", "계란", "달걀", "반찬"],
+    time: "13분", level: "2단 8분 → 1단 5분", serve: "2~3인분",
+    ing: ["계란 3개", "물 150ml", "소금 1/3찻숟", "대파 약간", "참기름 약간"],
+    steps: [
+      "계란을 풀어 체에 걸러 알끈을 걸러요.",
+      "물·소금을 섞어 퀸 중형 소스팬에 붓고 2단에서 8분 뚜껑을 닫고 익혀요.",
+      "가장자리가 익으면 주걱으로 안쪽을 한 번 모아요.",
+      "1단으로 줄여 5분 더 익혀요.",
+      "대파·참기름을 올려 마무리해요."
+    ]
+  },
+  {
+    id: "tteokbokki", name: "퀸 떡볶이", emoji: "🌶️", course: "main", pot: "퀸 웍",
+    tags: ["떡볶이", "떡", "어묵", "분식", "고추장"],
+    time: "15분", level: "3단 5분 → 2단 10분", serve: "2인분",
+    ing: ["떡 300g", "어묵 2장", "고추장 2큰술", "고춧가루 1큰술", "설탕 1큰술", "물 300ml", "대파 1대"],
+    steps: [
+      "떡은 미지근한 물에 10분 불려 말랑하게 해요.",
+      "퀸 웍에 물·고추장·고춧가루·설탕을 넣고 3단에서 5분 끓여요.",
+      "떡과 어묵을 넣고 2단에서 10분 저어 가며 익혀요.",
+      "국물이 졸면 대파를 넣고 1분만 더 끓여요.",
+      "치즈나 삶은 계란을 올려 마무리해도 좋아요."
+    ]
+  },
+  {
+    id: "jjimdak", name: "퀸 찜닭", emoji: "🍲", course: "main", pot: "퀸 6L 도우팬(스튜팟)",
+    tags: ["찜닭", "닭", "당면", "간장", "감자"],
+    time: "30분", level: "3단 5분 → 1단 25분", serve: "3~4인분",
+    ing: ["닭 800g", "당면 100g", "감자 2개", "당근 1개", "양파 1개", "간장 3큰술", "설탕 1큰술", "마늘 6쪽"],
+    steps: [
+      "닭은 끓는 물에 3분 데쳐 물기를 빼요.",
+      "퀸 6L 도우팬에 닭·간장·설탕·마늘·물 400ml를 넣고 3단에서 5분 끓여요.",
+      "감자·당근·양파를 넣고 1단에서 20분 졸여요.",
+      "불린 당면을 넣고 5분 더 익혀요.",
+      "국물이 살짝 남을 때 불을 꺼요."
+    ]
+  },
+  {
+    id: "rice", name: "퀸 냄비 솥밥", emoji: "🍚", course: "main", pot: "퀸 6L 도우팬(스튜팟)",
+    tags: ["밥", "쌀", "솥밥", "냄비밥"],
+    time: "23분", level: "3단 5분 → 1단 8분 → 뜸 10분", serve: "2인분",
+    ing: ["쌀 2컵", "물 2컵", "소금 약간"],
+    steps: [
+      "쌀을 씻어 30분 불리고 체에 걸러 물기를 빼요.",
+      "퀸 6L 도우팬에 쌀과 물 2컵을 넣고 3단에서 5분 끓여요.",
+      "물이 줄면 1단으로 줄여 8분 익혀요.",
+      "불을 끄고 10분 뜸을 들여요.",
+      "주걱으로 위아래를 한 번 섞으면 고슬고슬해요."
+    ]
+  },
+  {
+    id: "miyeok", name: "퀸 미역국", emoji: "🥣", course: "main", pot: "퀸 대형 소스팬",
+    tags: ["미역국", "미역", "소고기", "생일", "국"],
+    time: "25분", level: "2단 20분", serve: "3~4인분",
+    ing: ["불린 미역 30g", "소고기 100g", "참기름 1큰술", "국간장 2큰술", "마늘 1큰술", "물 1.2L"],
+    steps: [
+      "미역은 10분 불려 여러 번 씻고 한입 크기로 썰어요.",
+      "퀸 대형 소스팬에 참기름과 소고기를 볶다가 미역을 넣어 함께 볶아요.",
+      "물 1.2L를 붓고 2단에서 20분 끓여요.",
+      "국간장·마늘로 간을 맞춰요.",
+      "불을 끄고 5분 두면 미역이 부드러워져요."
+    ]
+  },
+  {
+    id: "potato", name: "퀸 감자조림", emoji: "🥔", course: "main", pot: "퀸 중형 프라이팬",
+    tags: ["감자조림", "감자", "간장", "반찬"],
+    time: "18분", level: "3단 3분 → 1단 15분", serve: "2~3인분",
+    ing: ["감자 4개", "간장 3큰술", "설탕 1.5큰술", "물 200ml", "마늘 2쪽", "참기름 약간"],
+    steps: [
+      "감자를 한입 크기로 썰어 물에 5분 담가요.",
+      "퀸 중형 프라이팬에 감자·간장·설탕·마늘·물을 넣고 3단에서 3분 끓여요.",
+      "1단에서 15분 졸여요.",
+      "국물이 거의 없으면 참기름을 두르고 버무려요.",
+      "깨를 뿌려 마무리해요."
+    ]
+  },
+  {
+    id: "stew", name: "퀸 된장찌개", emoji: "🍲", course: "main", pot: "퀸 중형 소스팬",
+    tags: ["된장찌개", "된장", "찌개", "두부", "애호박"],
+    time: "18분", level: "3단 4분 → 2단 12분", serve: "2~3인분",
+    ing: ["된장 2큰술", "두부 1/2모", "애호박 1/2개", "감자 1개", "양파 1/2개", "멸치육수 600ml", "대파 1대"],
+    steps: [
+      "퀸 중형 소스팬에 멸치육수를 붓고 3단에서 4분 끓여요.",
+      "된장을 풀고 감자·애호박·양파를 넣어 2단에서 8분 끓여요.",
+      "두부를 넣고 4분 더 끓여요.",
+      "대파를 넣고 1분 두었다가 불을 꺼요."
+    ]
+  },
+
+  /* ---------------- 디저트 ---------------- */
+  {
+    id: "castella", name: "노오븐 카스텔라", emoji: "🍰", course: "dessert", pot: "퀸 6L 도우팬(스튜팟)",
+    tags: ["카스텔라", "케이크", "빵", "디저트", "계란"],
+    time: "45분", level: "1단 약불", serve: "퀸 20cm 1대",
+    ing: ["계란 3개", "설탕 70g", "박력분 80g", "우유 30ml", "버터 20g", "꿀 1큰술"],
+    steps: [
+      "계란과 설탕을 흰색이 돌 때까지 5분 이상 격하게 휘핑해요.",
+      "체 친 박력분을 넣고 주걱으로 가볍게 섞은 뒤, 따뜻하게 중탕한 우유·버터·꿀을 넣고 마저 섞어요.",
+      "퀸 6L 도우팬에 유산지를 깔고 반죽을 부어 평평하게 해요.",
+      "뚜껑을 꼭 닫고 1단 약불에서 40~45분 익혀요.",
+      "꼬치로 찍어 아무것도 묻어나지 않으면 완성! 식혀서 썰어요."
+    ]
+  },
+  {
+    id: "chococake", name: "노오븐 초코케이크", emoji: "🍫", course: "dessert", pot: "퀸 6L 도우팬(스튜팟)",
+    tags: ["초코", "케이크", "가토", "디저트", "초콜릿"],
+    time: "35분", level: "1단 약불", serve: "퀸 20cm 1대",
+    ing: ["계란 2개", "설탕 60g", "박력분 60g", "코코아 20g", "우유 40ml", "식용유 25ml", "다크초콜릿 40g"],
+    steps: [
+      "계란과 설탕을 미온수 중탕에서 휘핑해요.",
+      "박력분·코코아를 체 쳐 넣고 가볍게 섞어요. 녹인 초콜릿·우유·식용유를 넣고 마저 섞어요.",
+      "팬에 유산지를 깔고 반죽을 부어요.",
+      "1단 약불에서 30~35분, 뚜껑 꼭 닫고 익혀요.",
+      "식은 뒤 초콜릿을 녹여 앞면에 발라도 좋아요."
+    ]
+  },
+  {
+    id: "bananacake", name: "퀸 바나나케이크", emoji: "🍌", course: "dessert", pot: "퀸 6L 도우팬(스튜팟)",
+    tags: ["바나나", "케이크", "바나나케이크", "디저트", "노오븐"],
+    time: "40분", level: "1단 약불", serve: "2~3인분",
+    ing: ["잘 익은 바나나 2개", "계란 2개", "설탕 50g", "박력분 100g", "베이킹파우더 3g", "식용유 40ml", "호두 약간"],
+    steps: [
+      "바나나를 포크로 으깨요.",
+      "계란·설탕을 휘핑하고 으깬 바나나·식용유를 섞어요.",
+      "박력분·베이킹파우더를 체 쳐 넣고 주걱으로 가볍게 섞어요.",
+      "유산지를 깐 팬에 반죽을 붓고 호두를 올려요.",
+      "뚜껑을 닫고 1단 약불에서 35~40분 익혀요."
+    ]
+  },
+  {
+    id: "brownie", name: "퀸 초코브라우니", emoji: "🍫", course: "dessert", pot: "퀸 6L 도우팬(스튜팟)",
+    tags: ["브라우니", "초코", "초콜릿", "디저트", "쫀득"],
+    time: "32분", level: "1단 약불", serve: "2~3인분",
+    ing: ["다크초콜릿 120g", "버터 80g", "설탕 70g", "계란 2개", "박력분 60g", "코코아 15g", "소금 한 꼬집"],
+    steps: [
+      "퀸 6L 도우팬에 물을 조금 넣고 중탕으로 초콜릿·버터를 녹여요.",
+      "설탕·계란·소금을 넣고 거품기로 2분 섞어요.",
+      "박력분·코코아를 체 쳐 넣고 주걱으로 10번만 섞어요.",
+      "유산지를 깐 팬에 반죽을 넣고 1단 약불에서 25~30분 익혀요.",
+      "가운데가 살짝 촉촉할 때 꺼내 식히면 쫀득한 브라우니가 돼요."
+    ]
+  },
+  {
+    id: "eggtart", name: "퀸 에그타르트", emoji: "🥧", course: "dessert", pot: "퀸 중형 소스팬",
+    tags: ["에그타르트", "타르트", "계란", "디저트", "노오븐"],
+    time: "30분", level: "1단 약불", serve: "4개",
+    ing: ["냉동 타르트지 4개", "계란 1개", "우유 80ml", "설탕 30g", "생크림 30ml", "바닐라 약간"],
+    steps: [
+      "우유·설탕·생크림을 퀸 중형 소스팬에 넣고 1단에서 설탕이 녹을 만큼만 데워요.",
+      "불을 끄고 계란을 풀어 섞은 뒤 체에 걸러요.",
+      "타르트지에 필링을 8부 정도 부어요.",
+      "뚜껑을 닫고 1단 약불에서 15~20분, 필링이 굳으면 완성!",
+      "한 김 식혀 꺼내면 겉은 바삭, 속은 부드러워요."
+    ]
+  }
+];
 function renderQueenBox(){const box=document.getElementById("queenBox");if(!box)return;
  const daySeed=(()=>{const d=new Date();return d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate();})();
- let comboSeed=daySeed;
- const pick=(course,seed)=>{const list=QUEEN_RECIPES.filter(r=>r.course===course);
-  return list[seed%list.length];};
- const card=r=>'<div class="prod-card"><div class="nm">'+r.emoji+" "+esc(r.name)+
-  '</div><div class="ds">'+esc(r.pot)+" · "+esc(r.time)+" · 인덕션 "+esc(r.level)+" · "+esc(r.serve)+"</div>"+
+ const COURSES=[["🥗 샐러드","salad"],["🍖 메인메뉴","main"],["🍰 디저트","dessert"]];
+ const pickSeed=(course,seed)=>{const list=QUEEN_RECIPES.filter(r=>r.course===course);
+  return list[((seed%list.length)+list.length)%list.length];};
+ const pickRandom=course=>{const list=QUEEN_RECIPES.filter(r=>r.course===course);
+  return list[Math.floor(Math.random()*list.length)];};
+ const card=(r,label)=>'<div class="prod-card">'+(label?'<div style="font-size:12px;font-weight:900;color:#c96a52">'+label+'</div>':"")+
+  '<div class="nm">'+r.emoji+" "+esc(r.name)+'</div>'+
+  '<div class="ds">'+esc(r.pot)+" · "+esc(r.time)+" · 인덕션 "+esc(r.level)+" · "+esc(r.serve)+"</div>"+
   '<details><summary style="cursor:pointer;font-weight:800;color:#6b563e;margin-top:6px">재료·만드는 순서</summary>'+
   '<div class="ds"><b>재료</b>: '+r.ing.map(esc).join(", ")+"<br>"+
-  r.steps.map((s,i)=>(i+1)+". "+esc(s)).join("<br>")+"</div></details></div>";
+  r.steps.map((st,i)=>(i+1)+". "+esc(st)).join("<br>")+"</div></details></div>";
+ const renderCombo=random=>{document.getElementById("queenCombo").innerHTML=
+   COURSES.map((c,i)=>card(random?pickRandom(c[1]):pickSeed(c[1],daySeed+i*7),c[0])).join("");};
  const renderList=q=>{const list=QUEEN_RECIPES.filter(r=>!q||
-   (r.name+" "+r.pot+" "+r.tags.join(" ")+" "+r.ing.join(" ")).toLowerCase().includes(q.toLowerCase()));
-  document.getElementById("queenList").innerHTML=list.length?list.map(card).join("")
-   :'<p class="sheet-note">‘'+esc(q)+'’에 맞는 레시피를 못 찾았어요. 다른 재료나 냄비 이름으로 찾아보세요.</p>';};
- const renderCombo=()=>{document.getElementById("queenCombo").innerHTML=
-   [["🥗 샐러드","salad"],["🍖 메인","main"],["🍰 디저트","dessert"]]
-   .map((c,i)=>'<div class="sec-title" style="margin:8px 0 4px">'+c[0]+"</div>"+card(pick(c[1],comboSeed+i*7))).join("");};
- box.innerHTML='<div class="sec-title">🍳 암웨이 퀸 레시피 <small style="color:#a08a6c">28가지</small></div>'+
+   r.course===q||(r.name+" "+r.pot+" "+r.tags.join(" ")+" "+r.ing.join(" ")).toLowerCase().includes(q.toLowerCase()));
+  document.getElementById("queenList").innerHTML=
+   '<div class="sec-title">📖 암웨이 퀸 레시피 전체 <small style="color:#a08a6c">'+list.length+"가지</small></div>"+
+   (list.length?list.map(r=>card(r)).join("")
+   :'<p class="sheet-note">‘'+esc(q)+'’에 맞는 레시피를 못 찾았어요. 다른 재료나 냄비 이름으로 찾아보세요.</p>');};
+ box.innerHTML='<div class="sec-title">🍽️ 오늘의 추천 3종 <small style="color:#a08a6c">샐러드 · 메인 · 디저트</small></div>'+
+  '<div id="queenCombo"></div>'+
+  '<div class="row" style="margin:0 0 14px"><button class="btn primary" id="queenShuffle" type="button">🎲 다시 추천</button></div>'+
   '<p class="sheet-note">퀸 냄비와 인덕션 단수만 알면 바로 되는 레시피예요. 요리명·재료·냄비 이름(프라이팬, 웍, 스튜팟)으로 찾아보세요.</p>'+
-  '<div class="sec-title">🍽️ 오늘의 홈미팅 3종 추천</div><div id="queenCombo"></div>'+
-  '<div class="row" style="margin:0 0 10px"><button class="btn" id="queenShuffle" type="button">🎲 다른 조합 추천받기</button></div>'+
   '<input type="text" id="queenQ" placeholder="예: 샐러드, 수육, 프라이팬, 웍">'+
-  '<div class="chip-row">'+["샐러드","수육","닭","케이크","떡볶이","국","밥","프라이팬","웍","스튜팟"]
-   .map(c=>'<button class="chip" data-queen-chip="'+c+'" type="button">'+c+"</button>").join("")+"</div>"+
+  '<div class="chip-row">'+[["🥗 샐러드","salad"],["🍖 메인","main"],["🍰 디저트","dessert"],["수육","수육"],["닭","닭"],["케이크","케이크"],["떡볶이","떡볶이"],["국","국"],["밥","밥"],["프라이팬","프라이팬"],["웍","웍"],["스튜팟","스튜팟"]]
+   .map(c=>'<button class="chip" data-queen-chip="'+c[1]+'" type="button">'+c[0]+"</button>").join("")+"</div>"+
   '<div id="queenList"></div>';
- renderCombo();renderList("");
- document.getElementById("queenShuffle").addEventListener("click",()=>{comboSeed+=13;renderCombo();});
+ renderCombo(false);renderList("");
+ document.getElementById("queenShuffle").addEventListener("click",()=>renderCombo(true));
  document.getElementById("queenQ").addEventListener("input",e=>renderList(e.target.value.trim()));
  box.querySelectorAll("[data-queen-chip]").forEach(b=>b.addEventListener("click",()=>{
-  document.getElementById("queenQ").value=b.dataset.queenChip;renderList(b.dataset.queenChip);}));}
+  document.getElementById("queenQ").value="";renderList(b.dataset.queenChip);}));}
 
 /* 메뉴 버튼 */
 const stampPanelEl=document.getElementById("stampPanel"),stampToggleEl=document.getElementById("stampToggle");
