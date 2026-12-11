@@ -1222,8 +1222,8 @@ let promoRedraw=null;
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
  obstacle(-14.5,-15.6,1.4);zoneTap(g,"promo");})();
 /* 📸 사진첩 게시판 */
-zoneRug("album",13.9,14.7,2.0,0xe8f0e4,.85);zoneSignTap("📸 WEZEST 사진첩",14.5,16.6,Math.PI,"album");
-(function(){const g=new THREE.Group();g.position.set(14.5,0,15.6);g.rotation.y=Math.PI;scene.add(g);
+zoneRug("album",12.2,16.2,2.0,0xe8f0e4,.85);zoneSignTap("📸 WEZEST 사진첩",12.5,14.6,Math.PI,"album");
+(function(){const g=new THREE.Group();g.position.set(12.5,0,16.8);g.rotation.y=Math.PI;scene.add(g);
  RB(3.6,2.7,.22,PAL.white,0,2.0,0,g,.08);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.35),
   new THREE.MeshBasicMaterial({map:canvasTex(384,280,(ctx,w,h)=>{
@@ -1234,7 +1234,7 @@ zoneRug("album",13.9,14.7,2.0,0xe8f0e4,.85);zoneSignTap("📸 WEZEST 사진첩",
     rr(ctx,p[0],p[1],84,72,12);ctx.fill();});})}));
  scr.position.set(0,2.0,.13);g.add(scr);
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
- obstacle(14.5,15.6,1.4);zoneTap(g,"album");})();
+ obstacle(12.5,16.8,1.4);zoneTap(g,"album");})();
 /* 📊 내 사업현황존: 셀프체크아웃 키오스크 스타일 (사진 참고) */
 zoneRug("pv",0,-14,3.4,0xdce8f0,.8);zoneSignTap("📊 내 사업현황",0,-11.2,Math.PI,"pv");
 (function(){const goal=["OPV 없애기","신규소비자 제품전달","뉴핀 달성하기"][new Date().getMonth()%3];
@@ -1671,7 +1671,7 @@ snow.visible=false;scene.add(snow);
  section(-8.5,-13.5,6.6,5.8);section(8.5,-13.5,6.6,5.8);
  section(-8.5,13.5,6.6,5.8);section(8.5,13.5,6.6,5.8);
  section(0,-14,7.8,6.0);section(0,14,7.8,6.0);
- section(-13.9,14.7,4.8,4.6);section(-13.9,-14.7,4.8,4.6);section(13.9,14.7,4.8,4.6);
+ section(-13.9,14.7,4.8,4.6);section(-13.9,-14.7,4.8,4.6);section(12.2,16.2,4.8,4.6);
  partition(-18,-8.2,7,0);partition(18,-8.2,7,0);
  partition(-18,8.2,7,0);partition(18,8.2,7,0);
  partition(-21,-4,5.6,Math.PI/2);partition(21,4,5.6,Math.PI/2);
@@ -1951,7 +1951,7 @@ const ZONES=[{name:"것모닝 카페",x:-18,z:-12},{name:"책읽기존",x:-18,z:
  {name:"사업 설명존",x:-8.5,z:-13.5},{name:"신뢰 쌓기존",x:8.5,z:-13.5},
  {name:"상담존",x:-8.5,z:13.5},{name:"소비자 관리존",x:8.5,z:13.5},
  {name:"Amway 제품 상담소",x:-13.9,z:14.7},{name:"프로모션 게시판",x:-13.9,z:-14.7},
- {name:"WEZEST 사진첩",x:13.9,z:14.7},
+ {name:"WEZEST 사진첩",x:12.2,z:16.2},
  {name:"내 사업현황",x:0,z:-14},{name:"이벤트존",x:0,z:14},
  ];
 ZONES.forEach(z=>{z.x*=SPREAD;z.z*=SPREAD;
