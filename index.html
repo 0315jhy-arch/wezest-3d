@@ -3244,7 +3244,7 @@ function prefetchZones(){
   ()=>zload("zones:cafe","/api/zones?zone=cafe"),
   ()=>zload("promo","/api/promotions"),
   ()=>zload("feed","/api/feed"),
-  ()=>zload("album","/api/album"),
+  /* 사진첩은 사진이 커서(수백KB~) 미리 받지 않는다 — 열면 서버 캐시로 금방 온다 */
   ()=>zload("shop:"+myName,"/api/shop?name="+encodeURIComponent(myName))];
  let i=0;
  const step=()=>{
