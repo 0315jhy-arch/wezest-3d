@@ -496,10 +496,35 @@ for(let i=0;i<46;i++){const t=i/46,a=t*Math.PI*7,r=1.72-t*1.05,y=1.35+t*3.5;
  bulb.material=new THREE.MeshBasicMaterial({color:bulb.material.color});bulb.castShadow=false;treeLights.push(bulb);}
 let wishes=[];try{wishes=JSON.parse(localStorage.getItem("wezest3d.wishes")||"[]");}catch(e){}
 const wishGroup=new THREE.Group();tree.add(wishGroup);
+function wishMemoTex(name,text,color){
+ return canvasTex(300,210,(ctx,w,h)=>{
+  ctx.fillStyle=color;rr(ctx,4,4,w-8,h-8,18);ctx.fill();
+  ctx.strokeStyle="rgba(160,120,70,.45)";ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle="#d96a5a";ctx.beginPath();ctx.arc(w/2,24,11,0,7);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(w/2-3,20,4,0,7);ctx.fill();
+  ctx.fillStyle="#5a4230";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.font="700 27px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  const chars=[...String(text||"")],lines=[];let line="";
+  for(const ch of chars){if(ctx.measureText(line+ch).width>w-44){lines.push(line);line=ch;}else line+=ch;
+   if(lines.length>=3)break;}
+  if(line&&lines.length<4)lines.push(line);
+  lines.slice(0,4).forEach((ln,i)=>ctx.fillText(ln,w/2,72+i*34));
+  if(name){ctx.font="700 21px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+   ctx.fillStyle="#a86a10";ctx.fillText(name+"님",w/2,h-24);}});}
 function renderWishes(){wishGroup.clear();
- wishes.slice(-24).forEach((w,i)=>{const a=i*2.4,t=(i%8)/8,r=1.6-t*.9,y=1.7+t*3;
-  const o=SP(.14,[0xf2c4ce,0xf6e3a1,0xa8cbe8,0xcdbce6][i%4],Math.cos(a)*r,y,Math.sin(a)*r,wishGroup);
-  o.castShadow=false;});}
+ const colors=["#fff3d6","#ffe3ec","#e2f0ff","#e6f4e3","#f0e6ff"];
+ wishes.slice(-16).forEach((w,i)=>{
+  const text=typeof w==="string"?w:(w.text||""),name=typeof w==="string"?"":(w.name||"");
+  const a=i*2.4,t=(i%8)/8,r=1.75-t*.95,y=1.75+t*3.1;
+  const tex=wishMemoTex(name,text,colors[i%colors.length]);
+  const card=new THREE.Group();
+  card.position.set(Math.cos(a)*r,y,Math.sin(a)*r);
+  card.rotation.y=-a+Math.PI/2;card.rotation.z=(i%3-1)*.07;
+  const geo=new THREE.PlaneGeometry(1.15,.8);
+  const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true});
+  const front=new THREE.Mesh(geo,mat);card.add(front);
+  const back=new THREE.Mesh(geo,mat);back.rotation.y=Math.PI;back.position.z=-.012;card.add(back);
+  wishGroup.add(card);});}
 renderWishes();
 mark(tree,{type:"wish"});
 obstacle(7.2,7.2,1.7);
@@ -1577,6 +1602,7 @@ async function loadZoneExtras(zone){
  if(!document.getElementById("zoneExtras"))return;
  const sessions=(data&&data.sessions)||[],photos=(data&&data.photos)||[];
  const photoLabel=zone==="cafe"?"것모닝 인증 모음":"존 인증샷";
+ const hidePhoto=zone==="wish_tree";
  box.innerHTML='<div class="sec-title">🤝 함께할 시간 <small style="color:#a08a6c">'+sessions.length+"개</small></div>"+
   (sessions.length?sessions.slice(0,6).map(s=>
    '<div class="wish-item"><b>'+esc(s.time)+"</b> · "+esc(s.title)+
@@ -1592,7 +1618,8 @@ async function loadZoneExtras(zone){
   '<input type="text" id="zsTime" maxlength="20" placeholder="오늘 밤 9시">'+
   '<input type="text" id="zsTitle" maxlength="40" placeholder="같이 타요 🚴‍♀️">'+
   '<div class="row" style="margin:0 0 6px"><button class="btn primary" id="zsSubmit" type="button">약속 올리기</button></div>'+
-  '<div class="sec-title">📷 '+photoLabel+' <small style="color:#a08a6c">'+((data&&data.photo_count)||0)+"장</small></div>"+
+  (hidePhoto?'<div class="row"><button class="btn" id="zoneGo" type="button">🚶 이 존으로</button></div>'
+  :'<div class="sec-title">📷 '+photoLabel+' <small style="color:#a08a6c">'+((data&&data.photo_count)||0)+"장</small></div>"+
   (photos.length?'<div class="album-grid">'+photos.map(p=>
    '<figure><img src="'+p.photo+'" alt=""><figcaption>'+esc(p.name)+"님"+(p.caption?" · "+esc(p.caption):"")+"</figcaption></figure>").join("")+"</div>"
    :'<p class="sheet-note">이번 달 인증샷이 아직 없어요.</p>')+
@@ -1601,8 +1628,8 @@ async function loadZoneExtras(zone){
   '<input type="text" id="zpCaption" maxlength="40" placeholder="인증샷 한 마디 (선택)">'+
   '<div class="row"><button class="btn" id="zpSubmit" type="button">📷 인증샷 올리기</button>'+
   '<button class="btn" id="zoneGo" type="button">🚶 이 존으로</button></div>'+
-  '<p class="sheet-note">참여·인증샷은 합쳐서 하루 이 존에서 코인 🪙+20 한 번 받아요.</p>';
- const store={photo:""};bindPhoto("zpFile","zpPreview",store);
+  '<p class="sheet-note">참여·인증샷은 합쳐서 하루 이 존에서 코인 🪙+20 한 번 받아요.</p>');
+ const store={photo:""};if(!hidePhoto)bindPhoto("zpFile","zpPreview",store);
  box.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
   const p=meta.presets[+b.dataset.preset];
   document.getElementById("zsTime").value=p[0];document.getElementById("zsTitle").value=p[1];}));
@@ -1627,7 +1654,7 @@ async function loadZoneExtras(zone){
   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
   try{await api("/api/zone_session_delete",{name:myName,id:+b.dataset.delSession});
    toast("약속을 지웠어요");loadZoneExtras(zone);}catch(e){toast(e.message);}}));
- document.getElementById("zpSubmit").addEventListener("click",async()=>{
+ if(!hidePhoto)document.getElementById("zpSubmit").addEventListener("click",async()=>{
   if(!store.photo){toast("인증샷을 골라주세요");return;}
   try{const r=await api("/api/zone_photo",{name:myName,zone,photo:store.photo,
     caption:document.getElementById("zpCaption").value.trim()});
