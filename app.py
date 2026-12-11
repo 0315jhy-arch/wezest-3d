@@ -195,6 +195,10 @@ _SCHEMA = [
         name TEXT NOT NULL, day TEXT NOT NULL, item TEXT NOT NULL,
         memo TEXT NOT NULL DEFAULT '', ts TEXT NOT NULL,
         PRIMARY KEY(name, day, item))""",
+    """CREATE TABLE IF NOT EXISTS cheer_msgs(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        from_name TEXT NOT NULL, to_name TEXT NOT NULL,
+        ts REAL NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS cheers(
         month TEXT NOT NULL, from_name TEXT NOT NULL,
         to_name TEXT NOT NULL, ts TEXT NOT NULL,
@@ -758,7 +762,30 @@ def api_presence():
                 },
                 "updated": float(r["updated"]),
             })
-    return jsonify({"ok": True, "others": others})
+        cheer_rows = conn.all(
+            "SELECT id, from_name FROM cheer_msgs"
+            " WHERE to_name=? AND ts>=? ORDER BY id",
+            (name, now_epoch - 15))
+        cheers = [{"id": int(r["id"]), "from": r["from_name"]}
+                  for r in cheer_rows]
+    return jsonify({"ok": True, "others": others, "cheers": cheers})
+
+
+@app.route("/api/cheer_msg", methods=["POST"])
+def api_cheer_msg():
+    data = body()
+    name = clean_name(data.get("name"))
+    to_name = clean_name(data.get("to"))
+    if not name or not to_name or name == to_name:
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        ensure_profile(conn, name)
+        conn.execute(
+            "INSERT INTO cheer_msgs(from_name, to_name, ts)"
+            " VALUES(?,?,?)", (name, to_name, time.time()))
+        conn.execute("DELETE FROM cheer_msgs WHERE ts<?",
+                     (time.time() - 3600,))
+    return jsonify({"ok": True})
 
 
 @app.route("/api/board")

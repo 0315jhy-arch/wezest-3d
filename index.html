@@ -2053,7 +2053,7 @@ const NPC_DEFS=[
  {name:"준호",gender:"m",cloth:0x8fb0a2,hair:0x4a3423,x:2,z:10,lines:["미팅 후기 남겼어요 🎥","신뢰 쌓기 완료!"]}];
 const npcs=NPC_DEFS.map((d,i)=>{
  const ch=makeCharacter({cloth:d.cloth,hair:d.hair,name:d.name,gender:d.gender||"f",dress:d.gender!=="m"});
- ch.group.position.set(d.x,0,d.z);
+ ch.group.position.set(d.x,0,d.z);mark(ch.group,{type:"cheer",name:d.name,npc:true});
  return {...d,ch,tx:d.x,tz:d.z,wait:2+i*2,line:0};});
 const WANDER=[[-12,-9],[12,-9],[-12,9],[12,9],[0,-10],[0,10],[-20,0],[20,0],[-9,-6],[9,6],[-9,6],[9,-6],[0,0]];
 WANDER.forEach(p=>{p[0]*=SPREAD;p[1]*=SPREAD;});
@@ -2150,6 +2150,7 @@ function doAction(act){
  if(!act)return;
  if(act.type==="seat"){if(currentSeat===act.seat)standUp();else sitAt(act.seat);}
  else if(act.type==="toast")toast(act.msg);
+ else if(act.type==="cheer")openCheerSheet(act);
  else if(act.type==="poster")openSheet("🖼️ 2027 SAPPORO",
   '<div class="core-big"><div style="font-size:30px;font-weight:900;color:#3a5a7c">2027 SAPPORO</div>'+
   '<p class="sheet-note">VISION TRIP — WEZEST 함께 가요!</p></div>');
@@ -2268,7 +2269,19 @@ if(new URLSearchParams(location.search).get("preview")==="1")
 renderStamps();
 /* ===== 서버 연동 기능 (기존 10코어 라운지 접목) ===== */
 let myCoins=0,myOwned=[],myEquipped={},myBubble="",myBubbleTs=0,myEmote="",myEmoteTs=0;
-const remotePlayers=new Map();
+const remotePlayers=new Map();const seenCheers=new Set();
+function openCheerSheet(act){
+ openSheet("💛 "+act.name+"님",
+  '<p class="sheet-note">'+act.name+'님에게 응원을 보내보세요. 상대 화면에 응원 메시지가 떠요!</p>'+
+  '<div class="row"><button class="btn primary" id="cheerSendBtn" type="button" style="flex:1">💛 응원하기</button></div>');
+ document.getElementById("cheerSendBtn").addEventListener("click",async()=>{
+  closeSheet();playSfx("stamp");
+  if(act.npc){const n=npcs.find(x=>x.name===act.name);
+   if(n){n.ch.say("응원 고마워요! 💛",3.5);n.ch.playEmote("💛");}
+   toast("💛 "+act.name+"님에게 응원을 보냈어요!");return;}
+  try{await api("/api/cheer_msg",{name:myName,to:act.name});
+   toast("💛 "+act.name+"님에게 응원을 보냈어요!");
+  }catch(e){toast("응원을 보내지 못했어요. 다시 시도해주세요");}});}
 async function api(path,body){
  const opt=body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
  const res=await fetch(path,opt);const data=await res.json().catch(()=>null);
@@ -2309,6 +2322,9 @@ async function sendPresence(){if(!entered||!me)return;
    bubble:Date.now()-myBubbleTs<7000?myBubble:"",
    emote:Date.now()-myEmoteTs<5000?myEmote:""});
   syncRemotes(r.others||[]);
+  (r.cheers||[]).forEach(c=>{if(seenCheers.has(c.id))return;seenCheers.add(c.id);
+   toast("💛 "+c.from+"님의 응원을 받았습니다!");playSfx("stamp");
+   if(me)me.say("응원 고마워요! 💛",3);});
  }catch(e){}}
 function syncRemotes(others){const seen=new Set();
  for(const o of others){seen.add(o.name);
@@ -2317,7 +2333,7 @@ function syncRemotes(others){const seen=new Set();
   if(!rp||rp.key!==key){if(rp)scene.remove(rp.ch.group);
    const ch=makeCharacter({cloth:o.cloth,hair:o.hair,name:o.name,gender:o.gender||"f",dress:o.gender!=="m",
     accessory:(o.equipped&&o.equipped.accessory)||""});
-   ch.group.position.set(o.x,0,o.z);
+   ch.group.position.set(o.x,0,o.z);mark(ch.group,{type:"cheer",name:o.name});
    rp={ch,key,tx:o.x,tz:o.z,try_:o.ry,lastBubble:"",lastEmote:""};
    remotePlayers.set(o.name,rp);}
   rp.tx=o.x;rp.tz=o.z;rp.try_=o.ry;
