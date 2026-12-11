@@ -253,7 +253,7 @@ _SCHEMA = [
         memo TEXT NOT NULL DEFAULT '', ts TEXT NOT NULL,
         PRIMARY KEY(name, day, item))""",
     """CREATE TABLE IF NOT EXISTS cheer_msgs(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id {ID},
         from_name TEXT NOT NULL, to_name TEXT NOT NULL,
         ts REAL NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS cheers(
