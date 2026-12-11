@@ -870,7 +870,7 @@ function renderWishes(){wishGroup.clear();
 renderWishes();
 mark(tree,{type:"wish"});
 obstacle(7.2,7.2,1.7);
-pendant(-18,-17.15);pendant(-8,-13);pendant(8,-13);pendant(18,-12);
+pendant(-18,-17.15);pendant(-8,-13);pendant(8,-13);pendant(18.75,-17.6);
 pendant(-7.5,6);pendant(24.5,15.2);pendant(0,13);pendant(29,8);
 pendant(-12,-5);pendant(12,5);
 
@@ -969,9 +969,9 @@ sofa(-7.5,7.8,Math.PI,PAL.sage,"book","책읽기존",3.2);
 chair(-10.9,5.4,Math.PI*.82,0xa9c4ae,"book","책읽기존");
 chair(-4.1,5.4,-Math.PI*.82,0xa9c4ae,"book","책읽기존");
 roundTable(-7.5,5.6,.62,PAL.woodL);
-/* 🎧 음원듣기 NE 안쪽 */
-zoneRug("audio",18,-12,3.4,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",18,-16.3,0,"audio");
-(function(){const g=new THREE.Group();g.position.set(18,0,-15.4);scene.add(g);
+/* 🎧 음원듣기 NE — 북쪽 벽에 바짝 (진열대·아티스트리 코너와 간격 유지) */
+zoneRug("audio",18.75,-17.6,3.4,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",18.75,-21.9,0,"audio");
+(function(){const g=new THREE.Group();g.position.set(18.75,0,-21.0);scene.add(g);
  RB(5.6,2.7,.25,PAL.dark,0,2.1,0,g,.1);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(5.1,2.25),
   new THREE.MeshBasicMaterial({map:canvasTex(512,240,(ctx,w,h)=>{
@@ -986,9 +986,9 @@ zoneRug("audio",18,-12,3.4,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",18,-1
  [-3.4,3.4].forEach(dx=>{RB(.75,1.7,.7,PAL.brown,dx,1.05,0,g,.1);
   CY(.24,.24,.08,PAL.dark,dx,1.35,.38,g,18).rotation.x=Math.PI/2;
   CY(.14,.14,.08,PAL.dark,dx,.75,.38,g,18).rotation.x=Math.PI/2;});
- obstacle(18,-15.4,2.2);zoneTap(g,"audio");})();
-bigSofa(18,-12.7,Math.PI,0xb7c3bd,"audio","음원듣기존",6.4);
-bigSofa(18,-10.1,Math.PI,0xc3cfc7,"audio","음원듣기존",6.4);
+ obstacle(18.75,-21.0,2.2);zoneTap(g,"audio");})();
+bigSofa(18.75,-18.3,Math.PI,0xb7c3bd,"audio","음원듣기존",6.4);
+bigSofa(18.75,-15.7,Math.PI,0xc3cfc7,"audio","음원듣기존",6.4);
 /* 💻 SOOP 미팅 — 삿포로 액자 옆 남쪽 벽에 붙임 */
 zoneRug("soop",24.5,15.2,3.4,0xe2dcf2,.8);
 (function(){const g=new THREE.Group();g.position.set(24.5,0,19.0);g.rotation.y=Math.PI;scene.add(g);
@@ -2189,7 +2189,7 @@ snow.visible=false;scene.add(snow);
    const ring=mesh(new THREE.TorusGeometry(r[0],r[1],8,72),M(r[2],.8),0,.13,0,g);
    ring.rotation.x=Math.PI/2;P(ring);});})();
  section(-18,-17.15,7.9,6.4,0xf0dcc0);section(-7.5,6,8.4,6.4,0xd6e4c8);
- section(18,-12,8.4,6.4,0xcfdfec);section(24.5,15.2,7.8,6.4,0xdbd2ea);
+ section(18.75,-17.6,8.4,6.4,0xcfdfec);section(24.5,15.2,7.8,6.4,0xdbd2ea);
  section(-29,0,5.4,6.8,0xf0dfba);section(28.1,0,5.4,6.8,0xeccfc4);
  section(-4,16.5,9.6,7.6,0xf0e2ba);section(29.5,8,5.4,6.8,0xd8e8cc);
  section(-24.5,-8,5.4,6.8,0xe2d4ec);section(30,-13,5.4,6.8,0xf0d2de);
@@ -2623,7 +2623,7 @@ function skipIntro(){if(!intro)return;intro=null;
  if(me)camTarget.set(me.group.position.x,1.3,me.group.position.z);}
 const keys={};let joyVec={x:0,y:0};
 const ZONES=[{name:"것모닝 카페",x:-18,z:-17.15},{name:"책읽기존",x:-7.5,z:6},
- {name:"음원듣기존",x:18,z:-12},{name:"SOOP 미팅존",x:24.5,z:15.2},
+ {name:"음원듣기존",x:18.75,z:-17.6},{name:"SOOP 미팅존",x:24.5,z:15.2},
  {name:"25센트 라이드",x:-29,z:0},{name:"리플렉서 발마사지존",x:28.1,z:0},
  {name:"퀸쿡존",x:-4,z:16.5},{name:"마음 나눔방",x:29.5,z:8},
  {name:"빅제품 진열",x:-24.5,z:-8},{name:"더마 아키텍트",x:30,z:-13},
@@ -3366,7 +3366,7 @@ function openCafeSheet(){openZoneSheet("cafe");}
 const ZONE_META={
  cafe:{title:"🌅 것모닝 카페",desc:"것모닝 인증 · 커피 한 잔",g:true,presets:[["내일 아침 7시","것모닝 같이 🌅"],["내일 아침 8시","유산균 루틴 인증"],["주말 오전 9시","것모닝 수다 ☕"]],x:-18,z:-15.15},
  book:{title:"📖 책읽기존",desc:"타이머 10분 이상 읽고 멈추면 책 읽기 도장 자동 체크",g:true,timer:"book",presets:[["지금 10분","같이 책 읽기 📖"],["오늘 밤 10시","한 챕터 읽기"],["내일 아침 7시","모닝 독서"]],x:-7.5,z:4},
- audio:{title:"🎧 음원듣기존",desc:"타이머 20분 이상 들으면 음원듣기 도장 자동 체크",g:true,timer:"audio",presets:[["지금 20분","음원 같이 듣기 🎧"],["오늘 밤 9시","성공 음원 듣기"],["내일 아침 8시","출근길 음원"]],x:18,z:-10},
+ audio:{title:"🎧 음원듣기존",desc:"타이머 20분 이상 들으면 음원듣기 도장 자동 체크",g:true,timer:"audio",presets:[["지금 20분","음원 같이 듣기 🎧"],["오늘 밤 9시","성공 음원 듣기"],["내일 아침 8시","출근길 음원"]],x:18.75,z:-15.6},
  reflexer:{title:"🦶 리플렉서 발마사지존",desc:"타이머 10분 이상이면 제품 애용 도장 자동 체크",g:true,timer:"massage",presets:[["지금 10분","발마사지 같이 🦶"],["오늘 밤 10시","리플렉서 케어"],["주말 오후 3시","발 피로 풀기"] ],x:25.6,z:0},
  ride:{title:"🚴‍♀️ 25센트 라이드",desc:"30분 타면 체력단련 도장 자동 체크",g:true,timer:"ride",presets:[["오늘 밤 9시","같이 타요 🚴‍♀️"],["내일 아침 8시","10분 라이드"],["지금 10분","오프닝 라이드"]],x:-26.5,z:0},
  derma:{title:"✨ 더마 아키텍트",desc:"타이머 10분 이상 케어하면 제품 애용 도장 자동 체크",g:true,timer:"derma",presets:[["오늘 밤 10시","더마 10분 케어 ✨"],["내일 저녁 8시","같이 케어해요"],["주말 오후 3시","피부 기록 같이"]],x:27.5,z:-13},
