@@ -496,6 +496,22 @@ function sofaChair(x,z,ry,c,timer,zone){
  [[-.58,-.45],[.58,-.45],[-.58,.45],[.58,.45]].forEach(q=>CY(.05,.04,.26,PAL.woodD,q[0],.13,q[1],g,8));
  const seat={x,z,ry,timer:timer||null,zone:zone||"소파 의자",seatY:.66,group:g};seats.push(seat);mark(g,{type:"seat",seat});
  obstacle(x,z,.85);return seat;}
+function bigSofa(x,z,ry,c,timer,zone,w=6.2){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+ RB(w,.6,1.35,c,0,.5,0,g,.18);
+ const back=RB(w,1.25,.38,c,0,1.18,-.55,g,.17);back.rotation.x=-.1;
+ RB(.45,.95,1.35,c,-w/2+.12,.88,0,g,.17);RB(.45,.95,1.35,c,w/2-.12,.88,0,g,.17);
+ const lx=[-w/3.25,0,w/3.25];
+ lx.forEach((cx,i)=>{
+  RB(w/3.4,.28,1.0,new THREE.Color(c).offsetHSL(0,0,.05).getHex(),cx,.86,.12,g,.12);
+  const pil=RB(.6,.6,.2,[PAL.orange,0xf3e8d2,PAL.sage][i%3],cx,1.22,-.34,g,.15);pil.rotation.x=-.25;pil.rotation.z=.1;});
+ [[-w/2+.3,-.5],[w/2-.3,-.5],[-w/2+.3,.5],[w/2-.3,.5]].forEach(q=>CY(.05,.04,.28,PAL.woodD,q[0],.14,q[1],g,8));
+ /* 좌석 위치: SPREAD/OBJ_SCALE 보정(0.876)으로 실제 쿠션 위치와 맞춤 */
+ const seatList=lx.map(cx=>{const seat={x:x+cx*Math.cos(ry)*.876,z:z-cx*Math.sin(ry)*.876,ry,
+   timer:timer||null,zone:zone||"큰 소파",seatY:.68,group:g};seats.push(seat);return seat;});
+ mark(g,{type:"seat",seat:seatList[1]});
+ lx.forEach(cx=>obstacle(x+cx*Math.cos(ry)*.876,z-cx*Math.sin(ry)*.876,1.0));
+ return seatList;}
 function stool(x,z,c,timer,zone){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  CY(.42,.42,.16,PAL.orange,0,.78,0,g,24);CY(.06,.06,.7,PAL.woodD,0,.38,0,g,10);
  CY(.3,.34,.06,PAL.woodD,0,.04,0,g,18);
@@ -971,9 +987,8 @@ zoneRug("audio",18,-12,3.4,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",18,-1
   CY(.24,.24,.08,PAL.dark,dx,1.35,.38,g,18).rotation.x=Math.PI/2;
   CY(.14,.14,.08,PAL.dark,dx,.75,.38,g,18).rotation.x=Math.PI/2;});
  obstacle(18,-15.4,2.2);zoneTap(g,"audio");})();
-[-2.7,0,2.7].forEach(dx=>sofaChair(18+dx,-12.6,Math.PI,0xb7c3bd,"audio","음원듣기존"));
-sofaChair(14.9,-10.3,Math.PI*.88,0xc3cfc7,"audio","음원듣기존");
-sofaChair(21.1,-10.3,-Math.PI*.88,0xc3cfc7,"audio","음원듣기존");
+bigSofa(18,-12.7,Math.PI,0xb7c3bd,"audio","음원듣기존",6.4);
+bigSofa(18,-10.1,Math.PI,0xc3cfc7,"audio","음원듣기존",6.4);
 /* 💻 SOOP 미팅 SE 안쪽 */
 zoneRug("soop",18,12,3.4,0xe2dcf2,.8);
 (function(){const g=new THREE.Group();g.position.set(18,0,15.8);g.rotation.y=Math.PI;scene.add(g);
