@@ -369,21 +369,76 @@ def _connect_postgres(url):
     return Conn(raw, "postgres")
 
 
+_COLUMN_MIGRATIONS = {
+    # 같은 이름의 표가 이미 있던 DB(Neon 기존 프로젝트 등)에서도
+    # 필요한 칸이 없으면 채워 넣는다.
+    "profiles": {
+        "cloth": "INTEGER NOT NULL DEFAULT 0",
+        "hair": "INTEGER NOT NULL DEFAULT 0",
+        "gender": "TEXT NOT NULL DEFAULT 'f'",
+        "coins": "INTEGER NOT NULL DEFAULT 0",
+        "owned": "TEXT NOT NULL DEFAULT '[]'",
+        "equipped": "TEXT NOT NULL DEFAULT '{}'",
+        "created_at": "TEXT NOT NULL DEFAULT ''",
+        "updated_at": "TEXT NOT NULL DEFAULT ''",
+    },
+    "presence": {
+        "x": "REAL NOT NULL DEFAULT 0", "z": "REAL NOT NULL DEFAULT 0",
+        "ry": "REAL NOT NULL DEFAULT 0",
+        "sitting": "INTEGER NOT NULL DEFAULT 0",
+        "bike": "INTEGER NOT NULL DEFAULT 0",
+        "bubble": "TEXT NOT NULL DEFAULT ''",
+        "emote": "TEXT NOT NULL DEFAULT ''",
+        "updated": "REAL NOT NULL DEFAULT 0",
+    },
+    "feed_posts": {
+        "photo": "TEXT", "kind": "TEXT NOT NULL DEFAULT 'feed'",
+        "day": "TEXT NOT NULL DEFAULT ''",
+        "month": "TEXT NOT NULL DEFAULT ''",
+        "ts": "TEXT NOT NULL DEFAULT ''",
+    },
+    "album": {"caption": "TEXT NOT NULL DEFAULT ''",
+              "ts": "TEXT NOT NULL DEFAULT ''"},
+    "wishes": {"ts": "TEXT NOT NULL DEFAULT ''"},
+    "reviews": {"day": "TEXT NOT NULL DEFAULT ''",
+                "ts": "TEXT NOT NULL DEFAULT ''"},
+    "zone_sessions": {
+        "time_text": "TEXT NOT NULL DEFAULT ''",
+        "title": "TEXT NOT NULL DEFAULT ''",
+        "day": "TEXT NOT NULL DEFAULT ''",
+        "month": "TEXT NOT NULL DEFAULT ''",
+        "ts": "TEXT NOT NULL DEFAULT ''",
+    },
+    "zone_photos": {
+        "caption": "TEXT NOT NULL DEFAULT ''",
+        "day": "TEXT NOT NULL DEFAULT ''",
+        "month": "TEXT NOT NULL DEFAULT ''",
+        "ts": "TEXT NOT NULL DEFAULT ''",
+    },
+    "item_memos": {"memo": "TEXT NOT NULL DEFAULT ''",
+                   "ts": "TEXT NOT NULL DEFAULT ''"},
+    "cheer_msgs": {"ts": "REAL NOT NULL DEFAULT 0"},
+}
+
+
 def _init_schema(conn):
     id_ddl = ("BIGSERIAL PRIMARY KEY" if conn.kind == "postgres"
               else "INTEGER PRIMARY KEY AUTOINCREMENT")
     for ddl in _SCHEMA:
         conn.execute(ddl.replace("{ID}", id_ddl))
-    # 기존 DB 마이그레이션: profiles.gender (기본 여자)
-    if conn.kind == "postgres":
-        cols = [r["column_name"] for r in conn.all(
-            "SELECT column_name FROM information_schema.columns"
-            " WHERE table_name='profiles'")]
-    else:
-        cols = [r["name"] for r in conn.all("PRAGMA table_info(profiles)")]
-    if "gender" not in cols:
-        conn.execute("ALTER TABLE profiles ADD COLUMN gender"
-                     " TEXT NOT NULL DEFAULT 'f'")
+    # 기존 DB 마이그레이션: 없는 칸 채우기
+    for table, columns in _COLUMN_MIGRATIONS.items():
+        if conn.kind == "postgres":
+            cols = [r["column_name"] for r in conn.all(
+                "SELECT column_name FROM information_schema.columns"
+                " WHERE table_name=?", (table,))]
+        else:
+            cols = [r["name"] for r in conn.all(
+                "PRAGMA table_info(%s)" % table)]
+        for col, ddl in columns.items():
+            if col not in cols:
+                conn.execute("ALTER TABLE %s ADD COLUMN %s %s"
+                             % (table, col, ddl))
     conn.commit()
 
 
