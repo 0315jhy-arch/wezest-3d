@@ -58,7 +58,13 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 .gbtn{flex:1;padding:11px 0;border-radius:14px;border:2px solid #e0cda6;background:#fffdf7;font-family:inherit;font-size:15px;font-weight:800;color:#8a755c;cursor:pointer}
 .gbtn.sel{border-color:#e08a4c;background:#fff3e0;color:#5a4230}
 #startScrim{background:linear-gradient(180deg,#f7ecd7,#f3e2c4 70%,#ecd9b8);z-index:70}
-#startCard h2{font-size:24px}#startCard .sub{font-size:12px;font-weight:800;letter-spacing:.28em;color:#a98a68;margin-bottom:4px}
+#startCard{text-align:center}
+#startCard .blocks{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
+#startCard .blocks span{width:34px;height:10px;border-radius:5px}
+#startCard h2{font-size:30px;line-height:1.15;letter-spacing:.01em}
+#enterBtn{width:100%;margin-top:14px;padding:16px 0;border:none;border-radius:16px;background:linear-gradient(180deg,#f59a4c,#e87f2e);color:#fff;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(232,127,46,.35)}
+#enterBtn:active{transform:scale(.98)}
+#startCard .foot{margin-top:12px;font-size:11.5px;color:#b09a7c}#startCard .sub{font-size:12px;font-weight:800;letter-spacing:.28em;color:#a98a68;margin-bottom:4px}
 #coinBadge{display:inline-block;margin-left:6px;background:#fff3d6;color:#a86a10;font-size:11.5px;font-weight:900;padding:2px 9px;border-radius:999px}
 #emoteBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:21;display:none;gap:6px}
 #emoteBar button{border:1px solid rgba(190,160,120,.4);background:rgba(255,255,255,.95);font-size:17px;width:40px;height:40px;border-radius:50%;cursor:pointer;box-shadow:0 4px 12px rgba(120,90,50,.2)}
@@ -209,12 +215,13 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <div class="row"><button class="btn" id="modalCancel" type="button">닫기</button>
 <button class="btn primary" id="modalOk" type="button">확인</button></div></div></div>
 <div class="scrim open" id="startScrim"><div class="card" id="startCard">
-<div class="sub">VIRTUAL LOUNGE</div><h2>WEZEST 10 CORE LOUNGE</h2>
-<p>암웨이 센터 라운지를 3D로 걸어다녀 보세요.
-존에서 활동하면 오늘의 10코어가 자동으로 체크돼요.</p>
+<div class="blocks"><span style="background:#f2c4ce"></span><span style="background:#a8cbe8"></span><span style="background:#f6e3a1"></span><span style="background:#93b29a"></span><span style="background:#cdbce6"></span></div>
+<div class="sub">WEZEST TEAM · VIRTUAL LOUNGE</div><h2>WEZEST<br>10 CORE LOUNGE</h2>
+<p>암웨이 센터 라운지를 3D로 걸어다녀 보세요.<br>존에서 활동하면 오늘의 10코어가 자동으로 체크돼요.</p>
 <input id="nameInput" maxlength="10" placeholder="이름을 입력하세요">
-<div class="lbl">성별</div><div class="row" style="margin-top:6px"><button class="gbtn sel" id="genderF" type="button">👩 여자</button><button class="gbtn" id="genderM" type="button">👨 남자</button></div>
-<div class="row"><button class="btn primary" id="enterBtn" type="button" style="padding:13px 42px;font-size:15.5px">입장하기</button></div>
+<div class="row" style="margin-top:10px"><button class="gbtn sel" id="genderF" type="button">👩 여자</button><button class="gbtn" id="genderM" type="button">👨 남자</button></div>
+<button id="enterBtn" type="button">입장하기</button>
+<div class="foot">이름과 성별만 적으면 바로 입장해요 · 옷은 안에서 옷장에서 바꿀 수 있어요</div>
 </div></div>
 <div id="toast"></div>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
@@ -266,6 +273,44 @@ core.checked=core.checked||{};core.timers=core.timers||{};
 function saveCore(){try{localStorage.setItem(todayKey(),JSON.stringify(core));}catch(e){}}
 const checkedCount=()=>ITEMS.filter(i=>core.checked[i.id]).length;
 let toastTimer=null;
+/* ===== UI 효과음 (합성 차임, 미디어 요소 재생으로 무음모드 대응) ===== */
+const sfxCache={};
+function renderSfx(notes){
+ const sr=44100,dur=Math.max(...notes.map(n=>n[1]))+.7;
+ const ctx=new OfflineAudioContext(1,sr*dur,sr);
+ notes.forEach(([freq,at])=>{
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type="sine";o.frequency.value=freq;
+  g.gain.setValueAtTime(0,at);
+  g.gain.linearRampToValueAtTime(.22,at+.015);
+  g.gain.exponentialRampToValueAtTime(.0001,at+.65);
+  o.connect(g).connect(ctx.destination);o.start(at);o.stop(at+.7);
+  const o2=ctx.createOscillator(),g2=ctx.createGain();
+  o2.type="sine";o2.frequency.value=freq*2;
+  g2.gain.setValueAtTime(0,at);
+  g2.gain.linearRampToValueAtTime(.05,at+.01);
+  g2.gain.exponentialRampToValueAtTime(.0001,at+.3);
+  o2.connect(g2).connect(ctx.destination);o2.start(at);o2.stop(at+.35);});
+ return ctx.startRendering().then(buf=>{
+  const ch=buf.getChannelData(0),len=ch.length;
+  const wav=new ArrayBuffer(44+len*2),v=new DataView(wav);
+  const ws=(o,s2)=>{for(let i=0;i<s2.length;i++)v.setUint8(o+i,s2.charCodeAt(i));};
+  ws(0,"RIFF");v.setUint32(4,36+len*2,true);ws(8,"WAVEfmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,"data");
+  v.setUint32(40,len*2,true);
+  for(let i=0;i<len;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,ch[i]))*32767,true);
+  return URL.createObjectURL(new Blob([wav],{type:"audio/wav"}));});}
+function playSfx(kind){
+ try{
+  const notes={enter:[[659.25,0],[783.99,.12],[1046.5,.24]],
+   stamp:[[1046.5,0],[1318.5,.1]],
+   complete:[[523.25,0],[659.25,.11],[783.99,.22],[1046.5,.33]]}[kind];
+  if(!notes)return;
+  if(!sfxCache[kind])sfxCache[kind]=renderSfx(notes);
+  sfxCache[kind].then(url=>{const a=new Audio(url);a.volume=.9;a.play().catch(()=>{});});
+ }catch(e){}}
 function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2800);}
 function renderStamps(){document.getElementById("stampCount").textContent=checkedCount();
  const g=document.getElementById("stampGrid");g.innerHTML="";
@@ -275,6 +320,7 @@ let serverCheck=null;
 function checkItem(id,msg){if(core.checked[id])return false;
  if(serverCheck){serverCheck(id,true,msg);return true;}core.checked[id]=true;saveCore();renderStamps();
  const label=(ITEMS.find(i=>i.id===id)||{}).label||id;toast(msg||("🎉 "+label+" 완료! "+checkedCount()+"/10"));
+ playSfx(checkedCount()===10?"complete":"stamp");
  if(checkedCount()===10)setTimeout(()=>toast("🏆 오늘의 10코어 완성! 정말 대단해요!"),1600);return true;}
 
 /* ===== 씬 기본 ===== */
@@ -2200,7 +2246,7 @@ function swatches(id,colors,sel,cb){const box=document.getElementById(id);
    d.classList.add("sel");cb(c);});box.appendChild(d);});}
 try{const sn=localStorage.getItem("wezest3d.name");
  if(sn)document.getElementById("nameInput").value=sn;}catch(e){}
-document.getElementById("enterBtn").addEventListener("click",async()=>{
+document.getElementById("enterBtn").addEventListener("click",async()=>{playSfx("enter");
  myName=document.getElementById("nameInput").value.trim()||"게스트";
  try{localStorage.setItem("wezest3d.name",myName);
   localStorage.setItem("wezest3d.gender",selGender);}catch(e){}
@@ -2247,6 +2293,7 @@ serverCheck=async(id,checked,msg)=>{
   applyToday(r);if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
   const label=(ITEMS.find(i=>i.id===id)||{}).label||id;
   if(checked&&!was){toast(msg||("🎉 "+label+" 완료! "+checkedCount()+"/10"+(r.earned?" · 🪙+"+r.earned:"")));
+   playSfx(checkedCount()===10?"complete":"stamp");
    if(checkedCount()===10)setTimeout(()=>toast("🏆 오늘의 10코어 완성! 정말 대단해요!"),1600);}
   else if(!checked)toast(label+" 체크를 취소했어요");
   fetchBoard();
