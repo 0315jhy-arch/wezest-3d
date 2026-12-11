@@ -622,8 +622,11 @@ bike(-24.5,-3);bike(-24.5,0);bike(-24.5,3);
 /* 🦶 리플렉서 E */
 zoneRug("reflexer",24.5,0,3.4,0xf2e2e2,1.3);zoneSignTap("🦶 리플렉서존",27.6,0,-Math.PI/2,"reflexer");
 function reflexer(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=-Math.PI/2;scene.add(g);
- const rec=RB(1.15,.32,1.9,PAL.sageD,0,.55,-.75,g,.14);rec.rotation.x=-.5;
- RB(1.15,.3,1.1,PAL.sage,0,.48,.15,g,.13);
+ const fabric=0xb9b4ac,fabricD=0xa8a29a;
+ const back=RB(1.25,1.15,.28,fabric,0,1.18,-.62,g,.16);back.rotation.x=-.12;
+ RB(1.3,.34,1.15,fabricD,0,.62,-.05,g,.14);
+ [-.52,.52].forEach(dx=>[-.42,.38].forEach(dz=>{
+  const leg=CY(.035,.035,.62,0xd8d2c4,dx,.31,dz,g,8);leg.rotation.x=dz<0?.1:-.1;}));
  RB(1.5,.85,1.25,PAL.white,0,.48,1.25,g,.3);
  RB(1.55,.28,1.3,0xb8bcc2,0,.14,1.25,g,.12);
  [-.36,.36].forEach(dx=>{const hole=CY(.27,.27,.1,0x2e2a26,dx,.92,1.3,g,20);hole.scale.z=1.35;
@@ -635,6 +638,60 @@ function reflexer(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotatio
  const seat={x,z:z-.2,ry:-Math.PI/2,timer:"massage",zone:"리플렉서 발마사지존",seatY:.66,group:g};
  seats.push(seat);mark(g,{type:"seat",seat});obstacle(x,z+1.1,1);return seat;}
 reflexer(24.5,-3);reflexer(24.5,0);reflexer(24.5,3);
+/* 리플렉서존 매장 연출: 우드 플랫폼·배경 패널·포스터·사이드 스툴 */
+(function(){const g=new THREE.Group();scene.add(g);
+ const deckTex=canvasTex(512,512,(ctx,w,h)=>{
+  ctx.fillStyle="#e3c298";ctx.fillRect(0,0,w,h);
+  for(let i=0;i<8;i++){ctx.fillStyle=i%2?"#dec09a":"#e8caa6";ctx.fillRect(0,i*64,w,64);
+   ctx.strokeStyle="rgba(160,120,80,.5)";ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(0,i*64);ctx.lineTo(w,i*64);ctx.stroke();
+   for(let j=0;j<26;j++){ctx.strokeStyle="rgba(170,130,85,"+(Math.random()*.16)+")";ctx.lineWidth=2;
+    const y=i*64+Math.random()*64;ctx.beginPath();ctx.moveTo(0,y);
+    ctx.bezierCurveTo(w*.3,y+4,w*.7,y-4,w,y);ctx.stroke();}}});
+ deckTex.wrapS=deckTex.wrapT=THREE.RepeatWrapping;deckTex.repeat.set(2,3);
+ const deck=mesh(new THREE.BoxGeometry(7.6,.34,11.4),
+  new THREE.MeshStandardMaterial({map:deckTex,roughness:.85}),25.6,.17,0,g);
+ deck.castShadow=false;
+ RB(7.6,.16,11.4,0xc9a878,25.6,.02,0,g,.03).castShadow=false;
+ /* 배경 패널 (동쪽 벽 앞) */
+ const woodTex=canvasTex(256,512,(ctx,w,h)=>{
+  ctx.fillStyle="#7a5a42";ctx.fillRect(0,0,w,h);
+  for(let i=0;i<70;i++){ctx.strokeStyle="rgba(60,40,25,"+(Math.random()*.28)+")";ctx.lineWidth=2;
+   const x=Math.random()*w;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+6,h);ctx.stroke();}});
+ const panel=mesh(new THREE.BoxGeometry(.24,5.6,4.6),
+  new THREE.MeshStandardMaterial({map:woodTex,roughness:.9}),29.2,2.8,-3.4,g);
+ panel.castShadow=false;
+ const cream=RB(.2,5.6,6.6,0xf7f1e2,29.25,2.8,2.2,g,.04);cream.castShadow=false;
+ const quote=new THREE.Mesh(new THREE.PlaneGeometry(3.9,2.6),
+  new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(560,380,(ctx,w,h)=>{
+   ctx.clearRect(0,0,w,h);ctx.fillStyle="#fff6e6";ctx.textAlign="center";
+   ctx.font="800 40px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+   ctx.fillText("\u201C인간의 발은 인체공학상",w/2,80);
+   ctx.fillText("최고의 걸작이자 예술품이다.\u201D",w/2,136);
+   ctx.font="400 25px Georgia,serif";ctx.fillStyle="#e8dcc4";
+   ctx.fillText("The human foot is",w/2,196);
+   ctx.fillText("a masterpiece of engineering",w/2,232);
+   ctx.fillText("and a work of art",w/2,268);
+   ctx.font="400 24px 'Apple SD Gothic Neo',sans-serif";
+   ctx.fillText("- 레오나르도 다 빈치",w/2,322);})}));
+ quote.rotation.y=-Math.PI/2;quote.position.set(29.05,3.6,-3.4);g.add(quote);
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(8.6,1.05),
+  new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(1024,128,(ctx,w,h)=>{
+   ctx.clearRect(0,0,w,h);ctx.fillStyle="#4a4238";ctx.textAlign="left";ctx.textBaseline="middle";
+   ctx.font="400 30px Arial,sans-serif";ctx.fillText("Foot Core Total Solution",26,30);
+   ctx.font="800 66px Arial,sans-serif";ctx.fillText("REFLEXER",22,88);
+   ctx.font="300 66px Arial,sans-serif";ctx.fillText("1699",470,88);})}));
+ sign.rotation.y=-Math.PI/2;sign.position.set(29.1,6.35,0);g.add(sign);
+ [[1.1,"발 코어\n토탈 솔루션"],[3.9,"리플렉서\n1699"]].forEach(p=>{
+  const poster=signPlane(p[1],1.9,2.7,"#f3ede0","#6b5a48",54);
+  poster.rotation.y=-Math.PI/2;poster.position.set(29.12,3.5,p[0]);g.add(poster);
+  const fr=RB(.08,2.85,2.05,0xb9a68e,29.2,3.5,p[0],g,.02);fr.castShadow=false;});
+ [-1.5,1.5].forEach(z=>{ /* 우드 사이드 스툴 */
+  CY(.42,.42,.09,0xd9a86c,25.9,1.12,z,g,20);
+  [-.3,.3].forEach(dx=>[-.3,.3].forEach(dz=>{
+   const leg=CY(.04,.04,1.05,0xc08c50,25.9+dx,.58,z+dz,g,8);
+   leg.rotation.z=dx>0?-.12:.12;leg.rotation.x=dz>0?.12:-.12;}));});
+ mark(g,{type:"zone",zone:"reflexer"});})();
 /* 🍳 퀸쿡존 W-S */
 zoneRug("queen",-24.5,8,3.4,0xf6ecd8,1.15);zoneSignTap("🍳 퀸쿡존",-27.8,8,Math.PI/2,"queen");
 (function(){const g=new THREE.Group();g.position.set(-27.4,0,8);g.rotation.y=Math.PI/2;scene.add(g);
