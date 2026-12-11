@@ -2425,6 +2425,59 @@ function emojiSprite(){
   ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(em,96,102);
   tex.needsUpdate=true;sp.visible=true;sp.material.opacity=1;};
  return sp;}
+
+/* ===== 브랜드 의상 로고 텍스처 (25센트라이드/것모닝/퀸 + 암웨이 딱지) ===== */
+const _logoTexCache={};
+function logoTexture(kind){
+ if(_logoTexCache[kind])return _logoTexCache[kind];
+ const cv=document.createElement("canvas");cv.width=512;cv.height=512;
+ const x=cv.getContext("2d");x.clearRect(0,0,512,512);
+ x.textAlign="center";x.textBaseline="middle";x.lineJoin="round";x.lineCap="round";
+ if(kind==="ride"){
+  /* 연두 C 로고 + 사선 */
+  x.strokeStyle="#a8d63a";x.lineWidth=46;
+  x.beginPath();x.arc(150,215,92,Math.PI*.32,Math.PI*1.72);x.stroke();
+  x.beginPath();x.moveTo(96,318);x.lineTo(212,104);x.stroke();
+  x.fillStyle="#a8d63a";x.font="900 34px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  x.fillText("모든 것이 시작되는 순간",330,150);
+  x.fillStyle="#ffffff";x.font="italic 900 86px Arial,sans-serif";
+  x.fillText("25 CENT",300,238);
+  x.font="italic 900 96px Arial,sans-serif";x.fillText("RIDE",300,338);
+  x.strokeStyle="rgba(168,214,58,.85)";x.lineWidth=8;
+  x.beginPath();x.moveTo(90,420);x.quadraticCurveTo(256,382,422,420);x.stroke();
+ }else if(kind==="gut"){
+  /* 주황 스마일 + gut morning */
+  x.strokeStyle="#f59a12";x.lineWidth=34;
+  x.beginPath();x.arc(256,238,168,Math.PI*.08,Math.PI*.92);x.stroke();
+  [[256,52,256,112],[112,92,152,142],[400,92,360,142]].forEach(l=>{
+   x.beginPath();x.moveTo(l[0],l[1]);x.lineTo(l[2],l[3]);x.stroke();});
+  x.fillStyle="#2b2118";x.font="900 92px Arial,sans-serif";
+  x.fillText("gut",256,190);x.fillText("morn",256,282);x.fillText("ing",256,374);
+ }else if(kind==="queen"){
+  /* 왕관 + Amway Queen */
+  x.fillStyle="#f2d38a";x.strokeStyle="#f2d38a";
+  x.beginPath();x.moveTo(166,218);x.lineTo(150,128);x.lineTo(218,178);
+  x.lineTo(256,104);x.lineTo(294,178);x.lineTo(362,128);x.lineTo(346,218);
+  x.closePath();x.fill();
+  [150,256,362].forEach((cx,i)=>{x.beginPath();
+   x.arc(cx,i===1?88:112,17,0,7);x.fill();});
+  x.fillRect(166,232,180,20);
+  x.fillStyle="#ffffff";x.font="700 54px Georgia,serif";
+  x.fillText("Amway Queen",256,318);
+  x.font="700 34px Georgia,serif";x.fillStyle="#ffe9b8";
+  x.fillText("Q U E E N   T i",256,378);
+ }else if(kind==="patch"){
+  /* 암웨이 딱지 */
+  cv.width=384;cv.height=160;
+  x.fillStyle="#ffffff";rr(x,8,8,368,144,34);x.fill();
+  x.strokeStyle="#c9b896";x.lineWidth=6;rr(x,8,8,368,144,34);x.stroke();
+  x.fillStyle="#123a7d";x.font="italic 900 76px Arial,sans-serif";
+  x.fillText("Amway",192,74);
+  x.strokeStyle="#e03a3a";x.lineWidth=11;
+  x.beginPath();x.moveTo(66,122);x.quadraticCurveTo(192,142,318,118);x.stroke();
+ }
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+ tex.anisotropy=4;_logoTexCache[kind]=tex;return tex;}
 function makeCharacter(opts){
  let {cloth=0xe3b7ac,hair=0x5a4030,skin=0xffe3c8,name="",dress=false,accessory="",gender="f",hairstyle="",outfit="",parent=null,hideTag=false}=opts||{};
  const male=gender==="m";if(male)dress=false;
@@ -2444,7 +2497,10 @@ function makeCharacter(opts){
   RB(.25,.07,.44,male?0x22262c:PAL.pink,0,-.63,.07,hip,.03);return hip;}
  const legL=leg(-1),legR=leg(1);
  /* 몸통: 옷 종류별 형태 */
- const torsoC=outfit.endsWith("_suit")?suitC:outfit==="of_m_tux"?tuxC:cloth;
+ const rideTee=outfit==="of_all_ride_tee",gutTee=outfit==="of_all_gut_tee",
+  queenApron=outfit==="of_all_queen_apron";
+ const torsoC=rideTee?0x14161c:gutTee?0xffffff:queenApron?0xf7f2e7:
+  outfit.endsWith("_suit")?suitC:outfit==="of_m_tux"?tuxC:cloth;
  function torsoMesh(c){const t=CAP(male?.43:.4,.42,c,0,1.18,0,body);t.scale.z=.82;return t;}
  function beltRing(c,y=.92,r=male?.43:.4){const b=mesh(new THREE.TorusGeometry(r,.05,8,24),M(c),0,y,0,body);
   b.rotation.x=Math.PI/2;b.scale.y=.82;return b;}
@@ -2463,7 +2519,38 @@ function makeCharacter(opts){
   [-1,1].forEach(sd=>{const lap=RB(.16,.5,.03,shade(suitC,1.35),.2*sd,1.32,.36,body,.01);
    lap.rotation.z=sd*.28;});}
  else{torsoMesh(torsoC);
-  if(outfit==="of_m_shirt"){beltRing(0x4a5568);
+  if(rideTee||gutTee||queenApron){
+   const tr=male?.445:.415;
+   const decal=(kind,y,h,arc,r)=>{
+    const m=mesh(new THREE.CylinderGeometry(r||tr,r||tr,h,28,1,true,-arc/2,arc),
+     new THREE.MeshStandardMaterial({map:logoTexture(kind),transparent:true,
+      roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}),
+     0,y,0,body);m.scale.z=.82;m.castShadow=false;return m;};
+   const patch=()=>{
+    const m=mesh(new THREE.PlaneGeometry(.3,.125),
+     new THREE.MeshStandardMaterial({map:logoTexture("patch"),transparent:true,
+      roughness:.8,polygonOffset:true,polygonOffsetFactor:-3}),
+     .24,1.52,.335,body);m.rotation.y=.42;m.castShadow=false;};
+   if(rideTee){beltRing(0xa8d63a,.9);decal("ride",1.2,.58,1.85);patch();}
+   else if(gutTee){beltRing(0xf59a12,.9);decal("gut",1.2,.58,1.7);patch();}
+   else{
+    /* 빨간 앞치마: 가슴받이 + 치마 패널 + 허리끈 + 주머니 */
+    const apronM=new THREE.MeshStandardMaterial({color:0xc1272d,roughness:.75,
+     side:THREE.DoubleSide});
+    const bib=mesh(new THREE.CylinderGeometry(tr+.012,tr+.03,.52,28,1,true,-.72,1.44),
+     apronM,0,1.34,0,body);bib.scale.z=.82;
+    const skirtP=mesh(new THREE.CylinderGeometry(tr+.03,.58,.78,28,1,true,-.8,1.6),
+     apronM,0,.74,0,body);skirtP.scale.z=.82;
+    beltRing(0x8e1b20,1.1,tr+.03);
+    [-1,1].forEach(sd=>{
+     const strap=RB(.09,.5,.03,0xc1272d,.2*sd,1.66,.16,body,.01);
+     strap.rotation.x=.55;
+     const tie=RB(.34,.07,.03,0x8e1b20,.44*sd,1.08,-.08,body,.01);
+     tie.rotation.y=sd*.5;tie.rotation.z=sd*-.25;});
+    RB(.34,.26,.035,0xa81f24,0,.72,.44,body,.02).castShadow=false;
+    RB(.34,.05,.04,0xf2d38a,0,.86,.45,body,.01).castShadow=false;
+    decal("queen",1.34,.46,1.35,tr+.03);patch();}}
+  else if(outfit==="of_m_shirt"){beltRing(0x4a5568);
    RB(.07,.62,.03,0xffffff,0,1.28,.36,body,.01).castShadow=false;
    [.98,1.18,1.38].forEach(y=>SP(.035,0x8a7a66,0,y,.39,body).castShadow=false);
    RB(.3,.2,.03,0xffffff,-.2,1.42,.35,body,.01).castShadow=false;}
@@ -2493,15 +2580,19 @@ function makeCharacter(opts){
    else{[-1,1].forEach(sd=>{const bow=SP(.09,0xb03a4a,.1*sd,1.54,.38,body);
      bow.scale.set(1.3,.65,.5);bow.rotation.z=sd*.4;});
     SP(.05,0x8e2c3a,0,1.54,.4,body);}}}
- if(outfit==="of_f_dress"||outfit==="of_m_shirt"){
-  const collar=mesh(new THREE.TorusGeometry(.24,.07,8,20),M(0xffffff),0,1.62,0,body);
+ if(outfit==="of_f_dress"||outfit==="of_m_shirt"||rideTee||gutTee){
+  const collar=mesh(new THREE.TorusGeometry(.24,.07,8,20),
+   M(rideTee?0xa8d63a:gutTee?0xf59a12:0xffffff),0,1.62,0,body);
   collar.rotation.x=Math.PI/2-.3;}
  /* 팔 */
  function arm(side){const sh=new THREE.Group();sh.position.set((male?.48:.44)*side,1.5,0);body.add(sh);
-  const sleeveC=outfit.endsWith("_suit")?suitC:outfit==="of_m_tux"?tuxC:
+  const sleeveC=rideTee?0x14161c:gutTee?0xffffff:queenApron?0xf7f2e7:
+   outfit.endsWith("_suit")?suitC:outfit==="of_m_tux"?tuxC:
    outfit.endsWith("_jacket")?dark:cloth;
   const a=CAP(outfit.endsWith("_knit")?.15:.12,.34,sleeveC,0,-.3,0,sh);
   if(outfit.endsWith("_sport"))CAP(.13,.1,0xffffff,0,-.44,0,sh);
+  if(rideTee)CAP(.13,.09,0xa8d63a,0,-.42,0,sh);
+  if(gutTee)CAP(.13,.09,0xf59a12,0,-.42,0,sh);
   SP(.13,skin,0,-.66,0,sh);
   sh.rotation.z=side*.18;return sh;}
  const armL=arm(-1),armR=arm(1);
@@ -3259,7 +3350,7 @@ async function openShopSheet(tab){if(tab)shopTab=tab;
    ["color","🎨 색상"],["accessory","✨ 액세서리"]];
   const myGenderLabel=selGender==="m"?"👨 남자 캐릭터":"👩 여자 캐릭터";
   let html='<p class="sheet-note">보유 코인 🪙 '+myCoins+" · 내 캐릭터: "+
-   myGenderLabel+"<br>헤어·옷은 남자용/여자용으로 나뉘고, 소품·색상은 남녀 공용이에요.</p>";
+   myGenderLabel+"<br>헤어·옷은 남자용/여자용으로 나뉘고, 브랜드 의상·소품·색상은 남녀 공용이에요.</p>";
   if(!shopPreviewSel)shopPreviewInitSel();
   html+='<div class="shop-preview"><canvas id="shopPreviewCanvas"></canvas>'+
    '<div class="shop-preview-bar"><span class="pv-label" id="shopPreviewLabel">👀 '+

@@ -113,6 +113,13 @@ _OUTFITS = [
     ("of_m_jacket", "재킷", 60, "m", "🧥", "세련된 재킷 코디"),
     ("of_m_suit", "정장", 80, "m", "💼", "세미나용 단정한 정장"),
     ("of_m_tux", "턱시도", 120, "m", "🤵", "멋진 파티 턱시도"),
+    # 남녀 공용 브랜드 의상 (가장 비싼 프리미엄, 암웨이 딱지 부착)
+    ("of_all_ride_tee", "25센트라이드 티셔츠", 200, "all", "🚴",
+     "검정 티셔츠에 25 CENT RIDE 로고 · 암웨이 딱지"),
+    ("of_all_gut_tee", "것모닝 티셔츠", 200, "all", "☀️",
+     "gut morning 로고 티셔츠 · 암웨이 딱지"),
+    ("of_all_queen_apron", "퀸 로고 빨간 앞치마", 200, "all", "👑",
+     "빨간 앞치마에 Amway Queen 로고 · 암웨이 딱지"),
 ]
 BASIC_HAIRSTYLE = {"f": "hs_f_long", "m": "hs_m_basic"}
 BASIC_OUTFIT = {"f": "of_f_dress", "m": "of_m_shirt"}
@@ -507,7 +514,7 @@ def ensure_profile(conn, name, cloth=DEFAULT_CLOTH, hair=DEFAULT_HAIR, gender=No
         for kind, basics in (("hairstyle", BASIC_HAIRSTYLE),
                              ("outfit", BASIC_OUTFIT)):
             cur = CATALOG_BY_ID.get(equipped.get(kind) or "")
-            if not cur or cur.get("gender") != g or equipped.get(kind) not in owned:
+            if not cur or not gender_ok(cur, g) or equipped.get(kind) not in owned:
                 equipped[kind] = basics[g]
                 changed = True
         if changed:
