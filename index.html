@@ -2219,7 +2219,7 @@ npcs.forEach(n=>{n.ch.group.position.x*=SPREAD;n.ch.group.position.z*=SPREAD;
 let entered=false,currentSeat=null,walkTarget=null,pendingSeat=null;
 /* 입장 구도: 입구(유리문)에서 전광판 쪽 안쪽을 바라봄 */
 let camYaw=2.995,camPitch=.52,camDist=9.5;
-const camTarget=new THREE.Vector3(3,1.3,-24.6);
+const camTarget=new THREE.Vector3(3,1.3,-21);
 /* 입장 인트로: 입구 위 높은 곳에서 매장 외관 전체 → 시선 떨어지며 입구로 진입 */
 let intro=null;
 function startIntro(){
@@ -2232,7 +2232,8 @@ function startIntro(){
    new THREE.Vector3(-8,19,-72),
    new THREE.Vector3(-3,15,-57),
    new THREE.Vector3(1.5,10.5,-45),
-   new THREE.Vector3(3,6.8,-37),
+   new THREE.Vector3(2.6,4.6,-38),
+   new THREE.Vector3(3,3.4,-32.5),
    endPos]),
   look:new THREE.CatmullRomCurve3([
    new THREE.Vector3(0,6.2,-33),
@@ -2412,8 +2413,8 @@ document.getElementById("enterBtn").addEventListener("click",async()=>{playSfx("
    if(r.board){boardData=r.board;updateBoard();}restored=true;}}catch(e){}
  if(me)scene.remove(me.group);
  me=makeCharacter({cloth:selCloth,hair:selHair,name:myName,gender:selGender,dress:selGender!=="m",accessory:myEquipped.accessory||"",hairstyle:myEquipped.hairstyle||"",outfit:myEquipped.outfit||""});
- me.group.position.set(3,0,-27.5);me.group.rotation.y=-0.146;
- camYaw=2.995;camPitch=.52;camDist=9.5;camTarget.set(3,1.3,-27.5);startIntro();
+ me.group.position.set(3,0,-21);me.group.rotation.y=-0.146;
+ camYaw=2.995;camPitch=.52;camDist=9.5;camTarget.set(3,1.3,-21);startIntro();
  document.getElementById("startScrim").classList.remove("open");
  joy.style.display="block";document.getElementById("emoteBar").style.display="flex";
  entered=true;renderStamps();updateCoinBadge();
@@ -3813,6 +3814,9 @@ function animate(){requestAnimationFrame(animate);
    camTarget.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,
    camTarget.y+Math.sin(camPitch)*camDist,
    camTarget.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
+  if(camera.position.y<8.5){ /* 벽/파사드 뒤로 나가 시야 가리지 않게 실내로 제한 */
+   camera.position.x=Math.max(-46,Math.min(46,camera.position.x));
+   camera.position.z=Math.max(-29,Math.min(31.5,camera.position.z));}
   camera.lookAt(camTarget);}
  if(ceilingGroup)ceilingGroup.visible=camera.position.y<9.5;
  const pf=camera.position.y>8.2?0:camera.position.y>6.8?.3:1;
