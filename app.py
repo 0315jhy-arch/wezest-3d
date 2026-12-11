@@ -364,7 +364,7 @@ def _connect_sqlite():
 def _connect_postgres(url):
     import psycopg
     from psycopg.rows import dict_row
-    raw = psycopg.connect(url, connect_timeout=5, row_factory=dict_row)
+    raw = psycopg.connect(url, connect_timeout=15, row_factory=dict_row)
     return Conn(raw, "postgres")
 
 
@@ -794,7 +794,8 @@ def pwa_icons():
 @app.route("/api/health")
 def health():
     return jsonify({"ok": True, "app": "wezest-3d", "db": DB_KIND,
-                    "db_error": _DB_ERROR})
+                    "db_error": _DB_ERROR,
+                    "last_error": globals().get("_LAST_ERROR", "")})
 
 
 @app.route("/api/enter", methods=["POST"])
@@ -2087,8 +2088,17 @@ def too_large(_e):
     return err("파일이 너무 커요. 약 3MB 이하로 올려주세요.", 413)
 
 
+_LAST_ERROR = ""
+
+
 @app.errorhandler(500)
 def server_error(_e):
+    global _LAST_ERROR
+    exc = getattr(_e, "original_exception", None) or _e
+    msg = re.sub(r"postgres(?:ql)?://\S+", "[주소 가림]", str(exc))
+    msg = re.sub(r"password[^\s]*", "password=[가림]", msg, flags=re.I)
+    _LAST_ERROR = "%s %s: %s" % (request.path, exc.__class__.__name__, msg[:250])
+    print("[wezest-3d] 500 %s" % _LAST_ERROR)
     return err("서버 오류가 발생했어요. 잠시 후 다시 시도해주세요.", 500)
 
 
