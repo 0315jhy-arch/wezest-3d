@@ -2075,24 +2075,30 @@ let ledDraw=null,ledLast=0;
   new THREE.MeshBasicMaterial({map:ledTex,toneMapped:false}));
  const ledMsg="WEZEST 화이팅! 💪 오늘도 10코어 완성! ✨ ";
  ledDraw=(t)=>{const ctx=ledCv.getContext("2d"),w=256,h=1024;
-  const gr=ctx.createLinearGradient(0,0,0,h);
-  gr.addColorStop(0,"#5f97c4");gr.addColorStop(.45,"#8fbcd8");
-  gr.addColorStop(.7,"#b8dce8");gr.addColorStop(1,"#7aa8cc");
-  ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);
-  ctx.fillStyle="rgba(253,246,216,.9)";ctx.beginPath();ctx.arc(196,120,40,0,7);ctx.fill();
-  ctx.fillStyle="rgba(255,255,255,.45)";
-  for(let i=0;i<14;i++){const wy=560+((i*67+t*.03)%460);
-   ctx.beginPath();ctx.ellipse(40+(i*53)%180,wy,34+(i%3)*16,5,0,0,7);ctx.fill();}
-  /* 세로로 흘러 올라가는 문구 */
+  /* 검정 배경 + 은은한 LED 도트 */
+  ctx.fillStyle="#000000";ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="rgba(255,176,46,.07)";
+  for(let dy=10;dy<h;dy+=20)for(let dx=10;dx<w;dx+=20){
+   ctx.beginPath();ctx.arc(dx,dy,2.2,0,7);ctx.fill();}
+  /* 위에서 아래로 흘러내리는, 불빛처럼 빛나는 문구 */
   const chars=[...ledMsg],chH=104,total=chars.length*chH;
   const off=(t*.11)%total;
   ctx.textAlign="center";ctx.textBaseline="middle";
   ctx.font="900 84px 'Pretendard','Apple SD Gothic Neo',sans-serif";
-  for(let rep=-1;rep<2;rep++)for(let i=0;i<chars.length;i++){
-   const y=h-((i*chH+off+rep*total)%total)-chH/2;
+  for(let i=0;i<chars.length;i++){
+   const y=((i*chH+off)%total)-chH/2;
    if(y<-chH||y>h+chH)continue;
-   ctx.fillStyle="rgba(30,60,110,.55)";ctx.fillText(chars[i],w/2+3,y+4);
-   ctx.fillStyle="#ffffff";ctx.fillText(chars[i],w/2,y);}
+   /* 바깥쪽 따뜻한 빛 번짐 */
+   ctx.shadowColor="#ff9a1f";ctx.shadowBlur=34;
+   ctx.fillStyle="#ffb02e";ctx.fillText(chars[i],w/2,y);
+   ctx.fillText(chars[i],w/2,y);
+   /* 안쪽 밝은 빛 */
+   ctx.shadowColor="#ffd76a";ctx.shadowBlur=18;
+   ctx.fillStyle="#ffe9a8";ctx.fillText(chars[i],w/2,y);
+   /* 글자 중심의 하얀 불빛 */
+   ctx.shadowColor="#ffffff";ctx.shadowBlur=8;
+   ctx.fillStyle="#fffdf2";ctx.fillText(chars[i],w/2,y);}
+  ctx.shadowBlur=0;
   ledTex.needsUpdate=true;};
  ledDraw(0);
  led.position.set(0,2.4,.3);pillar.add(led);
