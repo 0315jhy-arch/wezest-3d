@@ -114,7 +114,6 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <button id="wishBtn" type="button">🎄 소원</button>
 <button id="talkBtn" type="button">💬 한마디</button>
 <button id="bgmBtn" type="button">🎵 BGM</button>
-<button id="snowBtn" type="button">❄️ 창밖 눈</button>
 <button id="homeBtn" type="button">🏠 입구로</button></div>
 <div id="emoteBar"></div>
 <div id="sheetScrim"><div id="sheet">
@@ -915,8 +914,6 @@ document.getElementById("talkBtn").addEventListener("click",()=>{if(!entered)ret
   myBubble=v;myBubbleTs=Date.now();if(me)me.say(v,4.5);sendPresence();
   if(!checkItem("online","💬 온라인 소통 완료! "+checkedCount()+"/10"))
    toast("한마디를 남겼어요 💬");});});
-document.getElementById("snowBtn").addEventListener("click",()=>{
- snow.visible=!snow.visible;toast(snow.visible?"❄️ 창밖에 눈이 내려요":"눈이 그쳤어요");});
 document.getElementById("homeBtn").addEventListener("click",()=>{if(!me)return;
  standUp(true);me.group.position.set(0,0,10);walkTarget=null;toast("🏠 입구로 왔어요");});
 /* ===== 입력: 드래그/탭/핀치/조이스틱/키 ===== */
