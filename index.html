@@ -436,10 +436,48 @@ function signPlane(text,w,h,bg,fg,size){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
   new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
  return m;}
-function zoneSign(text,x,z,ry,bg="#fff8ec",fg="#4a3423"){
+/* 벽 부착 간판: 월넛 백보드 + 골드 프레임 + 상단 조명바 (부스 이름 간판 통일) */
+function signBoard(parent,text,w,h,fg){
+ const g=new THREE.Group();parent.add(g);
+ RB(w+.34,h+.32,.16,0x4a3423,0,0,-.1,g,.06).castShadow=false;
+ RB(w+.16,h+.14,.08,0xc9a86a,0,0,-.01,g,.04).castShadow=false;
+ const face=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+  new THREE.MeshBasicMaterial({map:canvasTex(1024,Math.round(1024*h/w),(ctx,cw,ch)=>{
+   const gr=ctx.createLinearGradient(0,0,0,ch);
+   gr.addColorStop(0,"#fffaf0");gr.addColorStop(1,"#f6e8cf");
+   ctx.fillStyle=gr;ctx.fillRect(0,0,cw,ch);
+   ctx.strokeStyle="rgba(201,168,106,.95)";ctx.lineWidth=5;
+   rr(ctx,16,16,cw-32,ch-32,26);ctx.stroke();
+   ctx.strokeStyle="rgba(201,168,106,.45)";ctx.lineWidth=2;
+   rr(ctx,28,28,cw-56,ch-56,20);ctx.stroke();
+   ctx.fillStyle=fg||"#4a3423";ctx.textAlign="center";ctx.textBaseline="middle";
+   let fs=96;ctx.font="800 "+fs+"px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+   while(ctx.measureText(text).width>cw-150&&fs>40){fs-=4;
+    ctx.font="800 "+fs+"px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";}
+   ctx.fillText(text,cw/2,ch/2-14);
+   ctx.strokeStyle="rgba(201,168,106,.9)";ctx.lineWidth=3;ctx.lineCap="round";
+   ctx.beginPath();ctx.moveTo(cw/2-120,ch-42);ctx.lineTo(cw/2-26,ch-42);
+   ctx.moveTo(cw/2+26,ch-42);ctx.lineTo(cw/2+120,ch-42);ctx.stroke();
+   ctx.save();ctx.translate(cw/2,ch-42);ctx.rotate(Math.PI/4);
+   ctx.fillStyle="#c9a86a";ctx.fillRect(-7,-7,14,14);ctx.restore();})}));
+ face.position.z=.045;g.add(face);
+ /* 상단 조명바 + 따뜻한 빛줄기 */
+ RB(w+.34,.1,.34,0x3a2a1e,0,h/2+.26,.07,g,.04).castShadow=false;
+ const strip=RB(w-.2,.045,.06,0xffe6b0,0,h/2+.2,.22,g,.02);
+ strip.material=new THREE.MeshBasicMaterial({color:0xffe6b0});strip.material.toneMapped=false;
+ strip.castShadow=false;
+ [-w/3,0,w/3].forEach(dx=>{const dot=SP(.055,0xfff0c8,dx,h/2+.17,.22,g);
+  dot.material=new THREE.MeshBasicMaterial({color:0xfff0c8});dot.material.toneMapped=false;
+  dot.castShadow=false;});
+ /* 벽 고정 브래킷 + 모서리 나사 */
+ [-w*.38,w*.38].forEach(dx=>RB(.12,.12,.34,0x6b4a33,dx,h/2-.05,-.26,g,.02).castShadow=false);
+ [[-w/2+.14,h/2-.14],[w/2-.14,h/2-.14],[-w/2+.14,-h/2+.14],[w/2-.14,-h/2+.14]].forEach(q=>{
+  const sc=CY(.035,.035,.03,0xc9a86a,q[0],q[1],.055,g,10);
+  sc.rotation.x=Math.PI/2;sc.castShadow=false;});
+ return g;}
+function zoneSign(text,x,z,ry,y){
  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
- /* 막대기 없이 떠 있는 간판 */
- const s=signPlane(text,6.4,1.6,bg,fg,82);s.position.y=3.7;g.add(s);return g;}
+ const s=signBoard(g,text,5.55,1.28);s.position.y=(y==null?3.55:y);return g;}
 function plant(x,z,s=1,parent=scene){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);parent.add(g);
  CY(.34,.26,.55,0xb98a68,0,.28,0,g);CY(.05,.06,.7,PAL.woodD,0,.85,0,g,8);
  [[0,1.55,0,.55],[-.38,1.3,.1,.4],[.38,1.35,-.08,.42],[.05,1.25,.36,.36],[-.1,1.3,-.34,.36]].forEach((p,i)=>{
@@ -889,9 +927,9 @@ pendant(-12,-5);pendant(12,5);
 /* ===== 존들 (가장자리에서 안쪽으로 들여 자유롭게 배치) ===== */
 function zoneTap(obj,zone){mark(obj,{type:"zoneSheet",zone});return obj;}
 function zoneRug(zone,x,z,r,c,sz){const m=rug(x,z,r,c,sz);zoneTap(m,zone);return m;}
-function zoneSignTap(text,x,z,ry,zone){const s=zoneSign(text,x,z,ry);zoneTap(s,zone);return s;}
+function zoneSignTap(text,x,z,ry,zone,y){const s=zoneSign(text,x,z,ry,y);zoneTap(s,zone);return s;}
 /* 🌅 것모닝 카페 NW 안쪽 */
-zoneRug("cafe",-18,-17.15,3.4,0xf6e3d3,.8);zoneSignTap("🌅 것모닝 카페",-18,-21.0,0,"cafe");
+zoneRug("cafe",-18,-17.15,3.4,0xf6e3d3,.8);zoneSignTap("🌅 것모닝 카페",-19.2,-22.0,0,"cafe",4.3);
 /* cafe phyto 스타일: 네온 사인 + 그레이 카운터 + 흰 상부장 */
 (function(){const g=new THREE.Group();g.position.set(-18,0,-20.35);scene.add(g);
  const GREY=0x9aa0a3,STONE=0x6f7478,GLASS=new THREE.MeshStandardMaterial({color:0xcfe4ea,roughness:.08,metalness:.1,transparent:true,opacity:.32});
@@ -975,7 +1013,7 @@ chair(-21.6,-16.35,Math.PI/2,PAL.peach,null,"것모닝 카페");chair(-19.2,-16.
 chair(-16.8,-16.35,Math.PI/2,PAL.pink,null,"것모닝 카페");chair(-14.4,-16.35,-Math.PI/2,PAL.pink,null,"것모닝 카페");
 stool(-19.4,-18.75,PAL.peach,null,"것모닝 카페");stool(-16.6,-18.75,PAL.peach,null,"것모닝 카페");
 /* 📖 독서존: 옛 이벤트존 자리(서쪽 벽) — 책장은 서쪽 벽, 소파는 동쪽(광장)을 향함 */
-zoneRug("book",-27.2,18,3.4,0xdcead8,.8).rotation.y=Math.PI/2;zoneSignTap("📚 독서존",-30.6,18,Math.PI/2,"book");
+zoneRug("book",-27.2,18,3.4,0xdcead8,.8).rotation.y=Math.PI/2;zoneSignTap("📚 독서존",-32.7,18.6,Math.PI/2,"book",3.9);
 /* 책장 2개를 소파(x=-29) 등받이 바로 뒤 서쪽 벽에 바짝 붙임 (남쪽 벽 안 넘게 간격 압축) */
 zoneTap(bookshelf(-29.9,15.8,Math.PI/2,4.2),"book");zoneTap(bookshelf(-29.9,20.2,Math.PI/2,4.2),"book");
 sofa(-29,18,Math.PI/2,PAL.sage,"book","책읽기존",3.2);
@@ -983,7 +1021,7 @@ chair(-26.6,14.6,Math.PI*.32,0xa9c4ae,"book","책읽기존");
 chair(-26.6,21.4,Math.PI*.68,0xa9c4ae,"book","책읽기존");
 roundTable(-26.8,18,.62,PAL.woodL);
 /* 🎧 음원듣기 NE — 북쪽 벽에 바짝 (진열대·아티스트리 코너와 간격 유지) */
-zoneRug("audio",18.75,-17.6,3.4,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",18.75,-21.9,0,"audio");
+zoneRug("audio",18.75,-17.6,3.4,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",19.2,-22.0,0,"audio",4.25);
 (function(){const g=new THREE.Group();g.position.set(18.75,0,-21.0);scene.add(g);
  RB(5.6,2.7,.25,PAL.dark,0,2.1,0,g,.1);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(5.1,2.25),
@@ -1013,7 +1051,7 @@ zoneRug("soop",24.5,15.2,3.4,0xe2dcf2,.8);
    ctx.font="900 54px sans-serif";ctx.fillText("🎥 soop 미팅",w/2,102);
    ctx.font="700 31px sans-serif";ctx.fillText("화면을 눌러 후기를 남겨주세요",w/2,164);})}));
  scr.position.set(0,2.25,.15);g.add(scr);obstacle(24.5,19.0,2.2);zoneTap(g,"soop");})();
-zoneSignTap("💻 SOOP 미팅존",24.5,20.6,Math.PI,"soop");
+zoneSignTap("💻 SOOP 미팅존",24.5,22.0,Math.PI,"soop",4.25);
 /* 긴 회의실 책상 + 노트북 6대 (양쪽 의자에서 마주 보고 앉기) */
 (function(){const g=new THREE.Group();g.position.set(24.5,0,14.9);scene.add(g);
  RB(2.08,.07,5.68,PAL.woodD,0,.72,0,g,.03);
@@ -1123,7 +1161,7 @@ function bike(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=
  seats.push(seat);mark(g,{type:"seat",seat});obstacle(x,z,.95);return seat;}
 bike(-29,-3);bike(-29,0);bike(-29,3);
 /* 🦶 리플렉서 E */
-zoneRug("reflexer",28.1,0,3.3,0xf2e2e2,1.08);zoneSignTap("🦶 리플렉서존",31.2,0,-Math.PI/2,"reflexer");
+zoneRug("reflexer",28.1,0,3.3,0xf2e2e2,1.08);zoneSignTap("🦶 리플렉서존",32.7,-7.6,-Math.PI/2,"reflexer");
 function reflexer(x,z){const g=new THREE.Group();g.position.set(x,.34,z);g.rotation.y=-Math.PI/2;scene.add(g);
  const fabric=0xb9b4ac,fabricD=0xa8a29a;
  const back=RB(1.25,1.2,.3,fabric,0,1.2,-.62,g,.17);back.rotation.x=-.12;
@@ -1303,13 +1341,13 @@ function queenStool(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);scen
  seats.push(seat);mark(g,{type:"seat",seat});return seat;}
 [-2.6,0,2.6].forEach(dx=>{queenStool(-17.2+dx,14.7,0);queenStool(-17.2+dx,19.7,Math.PI);});
 /* 🌿 마음 나눔방 E-S (기존 3D 존 유지) */
-zoneRug("mind",29.5,8,3.3,0xe6efe0,1.02);zoneSignTap("🌿 마음 나눔방",31.6,8,-Math.PI/2,"mind");
+zoneRug("mind",29.5,8,3.3,0xe6efe0,1.02);zoneSignTap("🌿 마음 나눔방",32.7,8,-Math.PI/2,"mind");
 sofa(31.6,8,-Math.PI/2,PAL.sage,null,"마음 나눔방",3.0);
 chair(27.8,6.2,Math.PI*.75,0xa9c4ae,null,"마음 나눔방");
 chair(27.8,9.8,Math.PI*1.25,0xa9c4ae,null,"마음 나눔방");
 roundTable(28.8,8,.6,PAL.woodL);
 /* ✨ 빅제품 진열 W-N + 가전 3총사 */
-zoneRug("product",-24.5,-8,3.1,0xf2e8f6,1.0);zoneSignTap("✨ 빅제품 진열",-27.8,-8,Math.PI/2,"product");
+zoneRug("product",-24.5,-8,3.1,0xf2e8f6,1.0);zoneSignTap("✨ 빅제품 진열",-27.15,-8,Math.PI/2,"product",4.0);
 (function(){const g=new THREE.Group();g.position.set(-27.4,0,-8);g.rotation.y=Math.PI/2;scene.add(g);
  RB(5.6,3.4,.5,PAL.white,0,1.7,-.2,g,.06);
  RB(5.3,3.1,.06,0xf3ead8,0,1.7,.07,g,.03).castShadow=false;
@@ -1407,7 +1445,7 @@ zoneRug("product",-24.5,-8,3.1,0xf2e8f6,1.0);zoneSignTap("✨ 빅제품 진열",
   mark(item,{type:"bigProduct",id:p[2]});});
  obstacle(-27.4,-8,2);})();
 /* ✨ 더마 아키텍트 E-N (케어 베드) */
-zoneRug("derma",30,-13,3.1,0xf6e8ee,1.0);zoneSignTap("✨ 더마 아키텍트",31.8,-13,-Math.PI/2,"derma");
+zoneRug("derma",30,-13,3.1,0xf6e8ee,1.0);zoneSignTap("✨ 더마 아키텍트",32.7,-13.6,-Math.PI/2,"derma");
 (function(){const g=new THREE.Group();g.position.set(30.7,0,-13);g.rotation.y=-Math.PI/2;scene.add(g);
  RB(1.3,.5,3.4,PAL.white,0,.55,0,g,.18);RB(1.15,.22,1.0,0xf3e8d2,0,.88,-1.1,g,.1);
  RB(1.15,.18,2.2,0xf8eef2,0,.86,.5,g,.09);
@@ -1431,7 +1469,7 @@ zoneRug("derma",30,-13,3.1,0xf6e8ee,1.0);zoneSignTap("✨ 더마 아키텍트",3
  seats.push(seat);obstacle(30.7,-13,1.3);zoneTap(g,"derma");})();
 chair(28.1,-15.2,Math.PI*.75,0xe8c4d4,null,"더마 아키텍트");
 /* 가운데 북쪽 존들 */
-zoneRug("explain",-25,-16.5,2.6,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존",-25,-19.8,0,"explain");
+zoneRug("explain",-25,-16.5,2.6,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존",-25,-22.0,0,"explain",3.9);
 (function(){const g=new THREE.Group();g.position.set(-25,0,-18.6);scene.add(g);
  RB(3.4,2.0,.2,PAL.white,0,1.9,0,g,.08);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.05,1.7),
@@ -1443,14 +1481,14 @@ zoneRug("explain",-25,-16.5,2.6,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존
  scr.position.set(0,1.9,.12);g.add(scr);obstacle(-25,-18.6,1.5);zoneTap(g,"explain");})();
 roundTable(-25,-15.9,.85);chair(-26.4,-15.9,Math.PI/2,PAL.butter,null,"사업 설명존");
 chair(-23.6,-15.9,-Math.PI/2,PAL.butter,null,"사업 설명존");
-zoneRug("trust",11,-18.2,3.0,0xf6ecd8,.85);zoneSignTap("💛 신뢰 쌓기존",11,-15.9,0,"trust");
+zoneRug("trust",11,-18.2,3.0,0xf6ecd8,.85);zoneSignTap("💛 신뢰 쌓기존",9.4,-22.0,0,"trust",5.35);
 sofa(11,-19.9,Math.PI,0xd9b380,null,"신뢰 쌓기존",3.0);
 chair(8.4,-17.3,Math.PI*.8,PAL.peach,null,"신뢰 쌓기존");chair(13.6,-17.3,-Math.PI*.8,PAL.peach,null,"신뢰 쌓기존");
 roundTable(11,-17.9,.62);
-zoneRug("consult",-27.2,9.4,3.0,0xf2e4d8,.85);zoneSignTap("💬 상담존",-30.9,9.4,Math.PI/2,"consult");
+zoneRug("consult",-27.2,9.4,3.0,0xf2e4d8,.85);zoneSignTap("💬 상담존",-32.7,8.8,Math.PI/2,"consult");
 roundTable(-27.2,9.4,.85);chair(-28.6,9.4,Math.PI/2,0xd9a878,null,"상담존");
 chair(-25.8,9.4,-Math.PI/2,0xd9a878,null,"상담존");
-zoneRug("consumer",8.5,18.5,3.0,0xe8efe0,.85);zoneSignTap("🤝 소비자 관리존",8.5,21.4,Math.PI,"consumer");
+zoneRug("consumer",8.5,18.5,3.0,0xe8efe0,.85);zoneSignTap("🤝 소비자 관리존",8.5,22.0,Math.PI,"consumer");
 roundTable(8.5,18.5,.85);chair(7.1,18.5,Math.PI/2,0xa9c49a,null,"소비자 관리존");
 chair(9.9,18.5,-Math.PI/2,0xa9c49a,null,"소비자 관리존");
 /* 🤖 제품상담소: 긴 베이지 카운터 + 모니터 + 카탈로그 벽 (사진 참고) */
@@ -1517,8 +1555,8 @@ zoneRug("shelf",-0.8,18.75,2.6,0xe4eef6,.8);
    const holder=CY(.34,.34,.16,0xc99a63,x,y-.52,1.66,g,18);
    holder.rotation.x=Math.PI/2;holder.scale.y=.55;holder.castShadow=false;}});
  /* 상단 사인 */
- const sign=signPlane("제품상담소",5.2,1.25,"#fff8ec","#c93a4a",62);
- sign.position.set(0,5.55,1.72);sign.rotation.y=Math.PI;g.add(sign);
+ const sign=signBoard(g,"제품상담소",5.2,1.25,"#c93a4a");
+ sign.position.set(0,5.55,1.72);sign.rotation.y=Math.PI;
  obstacle(-0.8,20.45,2.2);obstacle(3.1,19.75,.6);zoneTap(g,"shelf");})();
 chair(-0.8,18.25,0,PAL.sky,null,"Amway 제품 상담소");
 /* 📋 프로모션 게시판 */
@@ -1590,9 +1628,9 @@ zoneRug("pv",9.8,-7.8,3.4,0xdce8f0,.8);
  nut.position.set(0,4.55,.4);shelf.add(nut);
  obstacle(11,-21.3,3.2);
  /* 벽 상단 행잉 사인 */
- const hang=signPlane("내 사업현황",6.4,1.25,"#fff8ec","#2b2b2b",64);
- hang.position.set(9.6,5.9,-9.3);g.add(hang);
- [-2.6,2.6].forEach(x=>CY(.02,.02,2.6,0x8a7a66,9.6+x,7.6,-9.3,g,6).castShadow=false);
+ const hang=signBoard(g,"내 사업현황",6.4,1.25,"#2b2b2b");
+ hang.position.set(9.6,5.9,-9.3);
+ [-2.6,2.6].forEach(x=>CY(.02,.02,2.1,0x8a7a66,9.6+x,7.85,-9.45,g,6).castShadow=false);
  /* 키오스크 4대 (서서 사용) — 옛 신뢰쌓기 자리 */
  [-3.9,-1.3,1.3,3.9].forEach((kx,i)=>{
   const k=new THREE.Group();k.position.set(9.6+kx,0,-8.6);g.add(k);
@@ -1621,7 +1659,7 @@ zoneRug("pv",9.8,-7.8,3.4,0xdce8f0,.8);
   RB(.4,.05,.03,0xc9bda6,.95,.78,.56,k,.01).castShadow=false;
   obstacle(9.6+kx,-8.6,1.05);});
  zoneTap(g,"pv");})();
-zoneRug("event",-7.5,6,3.0,0xf2e2ee,.85).rotation.y=Math.PI/2;zoneSignTap("💎 이벤트존",-7.5,9.7,Math.PI,"event");
+zoneRug("event",-7.5,6,3.0,0xf2e2ee,.85).rotation.y=Math.PI/2;zoneSignTap("💎 이벤트존",-7.5,9.55,Math.PI,"event",4.05);
 (function(){const g=new THREE.Group();g.position.set(-7.5,0,9.4);g.rotation.y=Math.PI;scene.add(g);
  RB(4.6,2.2,.25,0x4a3560,0,2.2,0,g,.1);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(4.25,1.9),
