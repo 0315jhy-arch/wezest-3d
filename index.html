@@ -124,7 +124,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <div id="joy"><div id="joyKnob"></div></div>
 <div id="hud"><div id="hudTitle">WEZEST 10 CORE LOUNGE</div>
 <div id="hudZone">현재 구역 <b>중앙 광장</b></div>
-<button id="seatBtn" type="button">자리 고르기</button>
+<button id="seatBtn" type="button" style="display:none">일어나기</button>
 <div id="timerBarWrap"><div id="timerBar"></div></div></div>
 <div class="scrim" id="modalScrim"><div class="card">
 <h2 id="modalTitle"></h2><p id="modalDesc"></p>
@@ -847,14 +847,14 @@ function collide(p){
   if(d<o.r&&d>.001){p.x=o.x+dx/d*o.r;p.z=o.z+dz/d*o.r;}}}
 function standUp(silent){if(!currentSeat)return;currentSeat=null;
  if(me){me.sitting=false;me.bike=false;}
- document.getElementById("seatBtn").textContent="자리 고르기";
+ document.getElementById("seatBtn").style.display="none";
  document.getElementById("timerChip").style.display="none";
  document.getElementById("timerBarWrap").style.display="none";
  if(!silent)toast("일어났어요");}
 function sitAt(seat){if(!me)return;standUp(true);currentSeat=seat;walkTarget=null;pendingSeat=null;
  me.group.position.set(seat.x,seat.seatY-.2,seat.z);
  me.group.rotation.y=seat.ry;me.sitting=true;me.bike=!!seat.bike;
- document.getElementById("seatBtn").textContent="일어나기";
+ document.getElementById("seatBtn").style.display="";
  if(seat.timer&&TIMERS[seat.timer]&&!core.checked[TIMERS[seat.timer].item])
   toast("⏱ "+seat.zone+" 타이머 시작! 목표 "+Math.round(TIMERS[seat.timer].goal/60)+"분");
  else toast("🪑 "+seat.zone+"에 앉았어요");}
