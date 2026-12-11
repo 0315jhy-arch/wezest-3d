@@ -10,6 +10,8 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 #stampPanel h1{font-size:13px;margin:0;display:inline;color:#6b563e}
 #stampPanel .count{display:inline;font-size:19px;font-weight:900;color:#d93a2b;margin-left:5px}
 #stampPanel .count small{font-size:12px;color:#a08a6c}
+#stampToggle{border:0;background:#faf3e3;color:#8a755c;width:22px;height:22px;border-radius:50%;font-size:11px;cursor:pointer;margin-left:6px;vertical-align:2px;padding:0}
+#stampPanel.folded #stampGrid{display:none}
 #stampGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
 .stamp{cursor:pointer;font-size:11px;padding:5px 7px;border-radius:999px;background:#faf3e3;color:#8a755c;display:flex;align-items:center;gap:4px;white-space:nowrap}
 .stamp .dot{width:14px;height:14px;border-radius:50%;border:1.5px dashed #c9b48f;display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:#fff;flex:none}
@@ -103,7 +105,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 @media(max-width:560px){#hint{display:none}#stampPanel{max-width:166px}.stamp{font-size:10px}#hud{padding:11px 14px 12px}}
 </style></head><body>
 <div id="scene"></div>
-<div id="stampPanel"><h1>오늘의 코어</h1><div class="count"><span id="stampCount">0</span><small>/10</small></div><span id="coinBadge">🪙 0</span><div id="stampGrid"></div></div>
+<div id="stampPanel"><h1>오늘의 코어</h1><div class="count"><span id="stampCount">0</span><small>/10</small></div><span id="coinBadge">🪙 0</span><button id="stampToggle" type="button" aria-label="도장판 접기/펴기">▲</button><div id="stampGrid"></div></div>
 <div id="timerChip"></div>
 <div id="menu">
 <button id="stampBtn" type="button">🔴 도장판</button>
@@ -1692,6 +1694,11 @@ function renderQueenBox(){const box=document.getElementById("queenBox");if(!box)
   document.getElementById("queenQ").value=b.dataset.queenChip;renderList(b.dataset.queenChip);}));}
 
 /* 메뉴 버튼 */
+const stampPanelEl=document.getElementById("stampPanel"),stampToggleEl=document.getElementById("stampToggle");
+function setStampFolded(f){stampPanelEl.classList.toggle("folded",f);stampToggleEl.textContent=f?"▼":"▲";
+ try{localStorage.setItem("wezest3d-stamp-folded",f?"1":"0");}catch(e){}}
+stampToggleEl.addEventListener("click",()=>setStampFolded(!stampPanelEl.classList.contains("folded")));
+try{if(localStorage.getItem("wezest3d-stamp-folded")==="1")setStampFolded(true);}catch(e){}
 document.getElementById("stampBtn").addEventListener("click",()=>{if(entered)openStampSheet();});
 document.getElementById("feedBtn").addEventListener("click",()=>{if(entered)openFeedSheet();});
 document.getElementById("albumBtn").addEventListener("click",()=>{if(entered)openAlbumSheet();});
