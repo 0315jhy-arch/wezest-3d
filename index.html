@@ -344,7 +344,7 @@ function rug(x,z,r,c,ry=1){
    Math.cos(a)*r*.86,.045,Math.sin(a)*r*.86,m);dot.castShadow=false;}
  return m;}
 function signPlane(text,w,h,bg,fg,size){
- const tex=canvasTex(512,Math.round(512*h/w),(ctx,cw,ch)=>{
+ const tex=canvasTex(768,Math.round(768*h/w),(ctx,cw,ch)=>{
   ctx.clearRect(0,0,cw,ch);rr(ctx,6,6,cw-12,ch-12,(ch-12)/2);
   ctx.fillStyle=bg;ctx.fill();ctx.lineWidth=6;ctx.strokeStyle="rgba(154,116,72,.8)";ctx.stroke();
   ctx.fillStyle=fg;ctx.font="800 "+(size||54)+"px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
@@ -355,8 +355,8 @@ function signPlane(text,w,h,bg,fg,size){
  return m;}
 function zoneSign(text,x,z,ry,bg="#fff8ec",fg="#4a3423"){
  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
- CY(.05,.05,2.5,PAL.woodD,-1.15,1.25,0,g,10);CY(.05,.05,2.5,PAL.woodD,1.15,1.25,0,g,10);
- const s=signPlane(text,3.2,.8,bg,fg,50);s.position.y=2.72;g.add(s);return g;}
+ CY(.05,.05,3.0,PAL.woodD,-1.5,1.5,0,g,10);CY(.05,.05,3.0,PAL.woodD,1.5,1.5,0,g,10);
+ const s=signPlane(text,4.2,1.05,bg,fg,58);s.position.y=3.3;g.add(s);return g;}
 function plant(x,z,s=1,parent=scene){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);parent.add(g);
  CY(.34,.26,.55,0xb98a68,0,.28,0,g);CY(.05,.06,.7,PAL.woodD,0,.85,0,g,8);
  [[0,1.55,0,.55],[-.38,1.3,.1,.4],[.38,1.35,-.08,.42],[.05,1.25,.36,.36],[-.1,1.3,-.34,.36]].forEach((p,i)=>{
@@ -1012,7 +1012,7 @@ zoneRug("queen",-26.6,8,3.3,0xf6ecd8,1.02);
   else if(i%3===1){CY(.14,.14,.42,[0xe8dcc4,0xb7c3bd,0xe3c2b4][i%3],-5.3,3.36,dz,g,12).castShadow=false;}
   else{CY(.2,.16,.3,0xd7dde2,-5.3,3.3,dz,g,14).castShadow=false;}
   CY(.16,.13,.34,[0xf3ead8,0xd3c6bd,0x93b29a][i%3],-5.3,4.32,dz+.3,g,12).castShadow=false;}
- const qsign=signPlane("QUEEN COOK",3.4,.75,"#3d434b","#f0c078",56);
+ const qsign=signPlane("QUEEN COOK",4.2,.9,"#3d434b","#f0c078",56);
  qsign.rotation.y=Math.PI/2;qsign.position.set(-5.48,4.62,0);g.add(qsign);
  /* 긴 흰 대리석 아일랜드 */
  const marbleTex=canvasTex(512,512,(ctx,w,h)=>{ctx.fillStyle="#faf8f4";ctx.fillRect(0,0,w,h);
@@ -1291,7 +1291,7 @@ zoneRug("shelf",-14.5,14.6,2.6,0xe4eef6,.8);
    const holder=CY(.34,.34,.16,0xc99a63,x,y-.52,1.66,g,18);
    holder.rotation.x=Math.PI/2;holder.scale.y=.55;holder.castShadow=false;}});
  /* 상단 사인 */
- const sign=signPlane("제품상담소",4.4,1.05,"#fff8ec","#c93a4a",62);
+ const sign=signPlane("제품상담소",5.2,1.25,"#fff8ec","#c93a4a",62);
  sign.position.set(0,5.55,1.72);sign.rotation.y=Math.PI;g.add(sign);
  obstacle(-14.5,16.3,2.2);obstacle(-10.6,15.6,.6);zoneTap(g,"shelf");})();
 chair(-14.5,14.1,0,PAL.sky,null,"Amway 제품 상담소");
@@ -1662,7 +1662,7 @@ let ceilingGroup=new THREE.Group();scene.add(ceilingGroup);
   const band=mesh(new THREE.CylinderGeometry(4.95,4.95,.85,28,1,true,seg[0],seg[1]),
    new THREE.MeshStandardMaterial({color:0xf8f4ea,roughness:.8,side:THREE.DoubleSide}),
    0,4.55,0,g);band.castShadow=false;});
- const logo=signPlane("🚴 25 CENT RIDE",4.6,.85,"#ffffff","#3f9e4d",52);
+ const logo=signPlane("🚴 25 CENT RIDE",5.4,1.0,"#ffffff","#3f9e4d",52);
  logo.position.set(4.98,4.55,0);logo.rotation.y=Math.PI/2;g.add(logo);})();
 /* 중앙 식물 아일랜드 + 주황 의자 + 바다 LED 기둥 */
 (function(){const g=new THREE.Group();g.position.set(0,0,-9.8);scene.add(g);
@@ -1772,7 +1772,7 @@ snow.visible=false;scene.add(snow);
  partition(-18,8.2,7,0);partition(18,8.2,7,0);
  partition(-21,-4,5.6,Math.PI/2);partition(21,4,5.6,Math.PI/2);
  /* 카페: 메뉴판 + 테이블 컵/받침 */
- const menu=signPlane("☕ 것모닝\n유산균 · 단백질",2.2,1.3,"#4a4238","#fff6e6",46);
+ const menu=signPlane("☕ 것모닝\n유산균 · 단백질",2.8,1.6,"#4a4238","#fff6e6",46);
  menu.position.set(-20.6,3.5,-16.1);scene.add(menu);
  P(RB(2.35,1.45,.08,PAL.woodD,-20.6,3.5,-16.18,scene,.03));
  [[-20.4,-11.2],[-15.6,-11.2],[-18,11.6]].forEach(t=>{
