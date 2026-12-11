@@ -1055,8 +1055,8 @@ reflexer(24.5,-3);reflexer(24.5,0);reflexer(24.5,3);
    leg.rotation.z=dx>0?-.12:.12;leg.rotation.x=dz>0?.12:-.12;}));});
  mark(g,{type:"zone",zone:"reflexer"});})();
 /* 🍳 퀸쿡존 W-S : 사진 참고 — 긴 흰 대리석 아일랜드 + 퀸 냄비 + 칼꽂이 + 다크 주방 벽 + 라인 조명 */
-zoneRug("queen",-27.4,8,3.3,0xf6ecd8,1.02);
-(function(){const g=new THREE.Group();g.position.set(-27.8,0,8);scene.add(g);
+zoneRug("queen",-27.4,15.5,3.3,0xf6ecd8,1.02);
+(function(){const g=new THREE.Group();g.position.set(-27.8,0,15.5);scene.add(g);
  const steel=new THREE.MeshStandardMaterial({color:0xd7dde2,roughness:.28,metalness:.88});
  const potSteel=new THREE.MeshStandardMaterial({color:0xe9edf1,roughness:.3,metalness:.5,emissive:0x3a3f44,emissiveIntensity:.18});
  const darkWall=new THREE.MeshStandardMaterial({color:0x3d434b,roughness:.8,metalness:.1});
@@ -1126,7 +1126,7 @@ zoneRug("queen",-27.4,8,3.3,0xf6ecd8,1.02);
   bar.material=new THREE.MeshBasicMaterial({color:0xffffff});bar.material.toneMapped=false;
   bar.castShadow=false;
   [-3.4,0,3.4].forEach(dz=>CY(.018,.018,5.5,0x8a8074,dx,8.15,dz,g,6).castShadow=false);});
- obstacle(-27.8,5.5,1.8);obstacle(-27.8,8,1.8);obstacle(-27.8,10.5,1.8);obstacle(-33.4,8,2.6);
+ obstacle(-27.8,13,1.8);obstacle(-27.8,15.5,1.8);obstacle(-27.8,18,1.8);obstacle(-33.4,15.5,2.6);
  zoneTap(g,"queen");})();
 /* 퀸쿡 자리: 아일랜드 양쪽 스툴 (앉아서 요리) */
 function queenStool(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
@@ -1137,7 +1137,7 @@ function queenStool(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);scen
  CY(.32,.36,.06,PAL.woodD,0,.04,0,g,18);
  const seat={x,z,ry,timer:null,zone:"퀸쿡존",seatY:.94,group:g};
  seats.push(seat);mark(g,{type:"seat",seat});return seat;}
-[-2.6,0,2.6].forEach(dz=>{queenStool(-25.4,8+dz,-Math.PI/2);queenStool(-30.3,8+dz,Math.PI/2);});
+[-2.6,0,2.6].forEach(dz=>{queenStool(-25.4,15.5+dz,-Math.PI/2);queenStool(-30.3,15.5+dz,Math.PI/2);});
 /* 🌿 마음 나눔방 E-S (기존 3D 존 유지) */
 zoneRug("mind",24.5,8,3.3,0xe6efe0,1.02);zoneSignTap("🌿 마음 나눔방",27.8,8,-Math.PI/2,"mind");
 sofa(25.8,8,-Math.PI/2,PAL.sage,null,"마음 나눔방",3.0);
@@ -1526,53 +1526,163 @@ texBox(19,3.6,.18,woodTex,7,1.4,0,2.9,-21.72);
   RB(3.4,.14,.16,0xa89880,x,4.35,0,g,.03);RB(3.4,.14,.16,0xa89880,x,.07,0,g,.03);
   const hd=CY(.035,.035,1.3,0x8a8f96,x+(x<0?1.35:-1.35),2.1,.16,g,10);});
  RB(.16,4.4,.18,0xa89880,0,2.2,0,g,.03);})();
-/* ===== 매장 외관 파사드 (입장 인트로에서 보이는 앞모습) ===== */
-(function(){const g=new THREE.Group();g.position.z=-4;g.userData.noSpread=true;scene.add(g);
- const Z=-26.35;
- /* 외부 광장 바닥 + 입구 앞 보도 */
- const plaza2=mesh(new THREE.BoxGeometry(96,.18,30),M(0xe7dcc4,.97),0,-.12,-41,g);
- plaza2.castShadow=false;
- const walk=mesh(new THREE.BoxGeometry(12,.06,15),M(0xf2e7cf,.95),0,.01,-33.8,g);
- walk.castShadow=false;
- for(let i=0;i<6;i++){const st=RB(11.4,.03,.16,0xd8c49c,0,.05,-29.6-i*1.9,g,.01);st.castShadow=false;}
- /* 간판 밴드 + Amway 로고 + WEZEST 사인 */
- RB(34,2.7,.45,0xfff6e6,0,9.55,Z,g,.12).castShadow=false;
- RB(34,.22,.5,PAL.gold,0,8.12,Z,g,.05).castShadow=false;
- const logo=new THREE.Mesh(new THREE.PlaneGeometry(11,2.2),
+/* ===== 건물 외관 (암웨이 센터 사진 참고: 크림 2층 + 벽돌 타워 + 테라스) =====
+   입장 인트로(건물 위에서 내려오기)에서 보이고, 실내에서는 숨겨 시야/성능 방해 없음 */
+let exteriorGroup=null;
+(function(){const g=new THREE.Group();g.userData.noSpread=true;scene.add(g);exteriorGroup=g;
+ const F=-34.2; /* 정면 벽 중심 z (앞면 -34.5) */
+ const cream=0xf6efdd,cream2=0xefe4cb,dark=0x4a4a4f,frameC=0x8a7a66;
+ const glassDark=new THREE.MeshStandardMaterial({color:0x2e4250,roughness:.18,metalness:.3});
+ /* 2층 통유리: 따뜻한 실내 불빛이 비치는 캔버스 텍스처 */
+ const litTex=canvasTex(1024,160,(ctx,w,h)=>{
+  const gr=ctx.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,"#3d5566");gr.addColorStop(.55,"#5d7d8c");gr.addColorStop(1,"#8aa5a8");
+  ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);
+  for(let i=0;i<26;i++){const x=20+i*40;
+   const gg=ctx.createRadialGradient(x,52,2,x,52,34);
+   gg.addColorStop(0,"rgba(255,224,160,.95)");gg.addColorStop(1,"rgba(255,224,160,0)");
+   ctx.fillStyle=gg;ctx.fillRect(x-36,14,72,76);
+   ctx.fillStyle="#ffe9bb";ctx.beginPath();ctx.arc(x,52,5,0,7);ctx.fill();
+   ctx.strokeStyle="rgba(30,40,50,.7)";ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,46);ctx.stroke();}
+  ctx.fillStyle="rgba(38,50,58,.55)";
+  for(let i=0;i<14;i++){const x=30+i*74;ctx.fillRect(x,h-44,34,44);
+   ctx.beginPath();ctx.arc(x+17,h-52,11,0,7);ctx.fill();}
+  ctx.fillStyle="rgba(255,255,255,.16)";ctx.beginPath();
+  ctx.moveTo(0,h);ctx.lineTo(300,0);ctx.lineTo(520,0);ctx.lineTo(220,h);ctx.fill();});
+ /* ===== 본관 (크림 2층, x -42~18) ===== */
+ RB(60,2.9,.6,cream,-12,11.25,F,g,.04);              /* 상단 사인 밴드 */
+ RB(60.8,.5,1.0,dark,-12,12.95,F,g,.05);             /* 지붕 파라펫 트림 */
+ RB(60,.35,21,0xd9d2c2,-12,12.6,-23.8,g,.04);        /* 지붕 슬래브 */
+ for(let i=0;i<4;i++)RB(3.2,1.0,2.2,0xcac2b0,-32+i*13,13.25,-24,g,.08); /* 옥상 설비 */
+ const glass2=mesh(new THREE.BoxGeometry(54,3.4,.18),
+  new THREE.MeshBasicMaterial({map:litTex}),-13,8.1,F-.12,g);
+ for(let i=0;i<=12;i++)RB(.16,3.4,.22,dark,-40+i*4.5,8.1,F-.18,g,.02);
+ RB(54.4,.22,.3,dark,-13,9.85,F-.1,g,.03);RB(54.4,.22,.3,dark,-13,6.35,F-.1,g,.03);
+ /* 테라스 (오른쪽, 유리 난간 + 다크 파시아) */
+ RB(22,.4,3.6,0xe9dfc8,7,6.15,-35.7,g,.05);
+ RB(22,1.0,.28,dark,7,5.65,-37.42,g,.04);
+ const railM=new THREE.MeshStandardMaterial({color:0xbfe0ea,roughness:.1,metalness:.1,
+  transparent:true,opacity:.38,side:THREE.DoubleSide});
+ const rail=mesh(new THREE.BoxGeometry(22,1.15,.07),railM,7,6.95,-37.35,g);
+ RB(22.2,.13,.16,frameC,7,7.58,-37.35,g,.03);
+ const railR=mesh(new THREE.BoxGeometry(.07,1.15,3.4),railM,17.95,6.95,-35.7,g);
+ /* 1층 왼쪽 크림 벽 + 가로 띠창 */
+ RB(35,6.0,.6,cream,-24.5,3.0,F,g,.04);
+ const strip=mesh(new THREE.BoxGeometry(26,1.5,.16),glassDark,-26,4.35,F-.28,g);
+ for(let i=0;i<=8;i++)RB(.13,1.5,.2,dark,-39+i*3.25,4.35,F-.3,g,.02);
+ RB(35,.35,.7,cream2,-24.5,6.1,F,g,.03);
+ /* 1층 입구: 벽돌 기둥 + 열린 유리문 (카메라가 통과) */
+ [-6.4,6.4].forEach(x=>texBox(1.7,6.3,.95,brickTex,1,4,x,3.15,F-.1,g));
+ const doorGlass=new THREE.MeshStandardMaterial({color:0xa9cfdd,roughness:.12,metalness:.15,
+  transparent:true,opacity:.5,side:THREE.DoubleSide});
+ [-3.7,3.7].forEach(x=>{const d=mesh(new THREE.BoxGeometry(2.7,5.0,.1),doorGlass,x,2.5,F-.15,g);
+  RB(2.8,.16,.16,frameC,x,5.05,F-.15,g,.03);RB(2.8,.16,.16,frameC,x,.08,F-.15,g,.03);
+  CY(.035,.035,1.4,0x8a8f96,x+(x<0?1.1:-1.1),2.2,F-.38,g,10);});
+ const header=mesh(new THREE.BoxGeometry(11,1.05,.12),doorGlass,0,5.55,F-.15,g);
+ const glow=new THREE.Mesh(new THREE.PlaneGeometry(10.6,5.9),
+  new THREE.MeshBasicMaterial({map:canvasTex(512,288,(ctx,w,h)=>{
+   const gr=ctx.createLinearGradient(0,0,0,h);
+   gr.addColorStop(0,"#fff3d8");gr.addColorStop(1,"#f2dcae");
+   ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);
+   ctx.fillStyle="rgba(160,120,80,.5)";
+   for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(60+i*66,86,17,0,7);ctx.fill();}
+   ctx.fillStyle="rgba(120,90,60,.55)";ctx.fillRect(0,h-70,w,70);})}));
+ glow.rotation.y=Math.PI;glow.position.set(0,2.95,-33.55);g.add(glow);
+ /* 입구 캐노피 + 다운라이트 */
+ RB(14.5,.3,3.6,cream2,0,6.2,-35.9,g,.08);
+ RB(14.5,.13,.2,PAL.gold,0,6.0,-37.65,g,.03);
+ for(let i=-2;i<=2;i++){const d=CY(.13,.16,.08,0xfff6e0,i*2.8,6.02,-36.2,g,12);
+  d.material=new THREE.MeshBasicMaterial({color:0xfff0d0});}
+ /* 1층 오른쪽 유리벽 (테라스 아래) */
+ const glass1=mesh(new THREE.BoxGeometry(9.6,5.5,.16),glassDark,12.4,2.75,F-.18,g);
+ for(let i=0;i<=3;i++)RB(.15,5.5,.2,dark,7.9+i*3.0,2.75,F-.22,g,.02);
+ texBox(1.5,6.3,.95,brickTex,1,4,17.6,3.15,F-.1,g);
+ /* ===== 오른쪽 벽돌 타워 (x 18~34, 높이 15) ===== */
+ texBox(16,15,3.2,brickTex,6,10,26,7.5,-33.5,g);
+ RB(16.8,.55,3.8,dark,26,15.25,-33.5,g,.05);
+ RB(16,.35,18,0xcfc6b4,26,14.95,-24,g,.04);
+ const slit=mesh(new THREE.BoxGeometry(2.3,11.5,.18),glassDark,29.5,8.6,-35.18,g);
+ for(let i=0;i<7;i++){const d=RB(1.7,.16,.06,0xffe2a8,29.5,3.9+i*1.55,-35.3,g,.02);
+  d.material=new THREE.MeshBasicMaterial({color:0xffe2a8});}
+ [3.2,7.4,11.6].forEach(y=>RB(7.5,1.15,.16,0x35454f,22.6,y,-35.14,g,.03));
+ /* 오른쪽 별관 (크림, x 34~46) */
+ RB(12,9.6,.6,cream,40,4.8,F,g,.04);
+ RB(12.6,.45,1.0,dark,40,9.85,F,g,.05);
+ RB(12,.35,18,0xd9d2c2,40,9.6,-25,g,.04);
+ const annexWin=mesh(new THREE.BoxGeometry(9,1.6,.16),glassDark,40,6.6,F-.28,g);
+ const annexWin2=mesh(new THREE.BoxGeometry(9,2.6,.16),glassDark,40,2.6,F-.28,g);
+ /* 옆면 리턴 벽 + 창 */
+ RB(.6,12.6,20,cream,-42,6.3,-24.4,g,.04);
+ [-30,-24,-18].forEach(z=>{const w=mesh(new THREE.BoxGeometry(.16,2.2,3.4),glassDark,-42.35,8.2,z,g);});
+ RB(.6,9.6,18,cream,46,4.8,-25.4,g,.04);
+ /* ===== 사인: WEZEST Lounge (메인) + Amway 로고 ===== */
+ const wzSign=new THREE.Mesh(new THREE.PlaneGeometry(19,2.5),
+  new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(1024,140,(ctx,w,h)=>{
+   ctx.clearRect(0,0,w,h);ctx.textBaseline="middle";
+   ctx.textAlign="right";ctx.font="900 88px Arial,sans-serif";ctx.fillStyle="#4a3423";
+   ctx.fillText("WEZEST",600,h/2+2);
+   ctx.textAlign="left";ctx.font="italic 700 84px Georgia,serif";ctx.fillStyle="#c9963f";
+   ctx.fillText("Lounge",622,h/2+6);})}));
+ wzSign.position.set(-3,11.28,F-.42);wzSign.rotation.y=Math.PI;g.add(wzSign);
+ const amSign=new THREE.Mesh(new THREE.PlaneGeometry(10.5,2.1),
   new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(760,160,(ctx,w,h)=>{
    ctx.clearRect(0,0,w,h);ctx.textAlign="center";ctx.textBaseline="middle";
-   ctx.font="italic 900 96px Arial,sans-serif";ctx.fillStyle="#1d4e89";
-   ctx.fillText("Amway",w/2,64);
-   ctx.strokeStyle="#e31837";ctx.lineWidth=12;ctx.lineCap="round";
-   ctx.beginPath();ctx.moveTo(210,128);ctx.quadraticCurveTo(w/2,150,552,120);ctx.stroke();})}));
- logo.position.set(-8.5,9.55,Z-.28);logo.rotation.y=Math.PI;g.add(logo);
- const wz=signPlane("WEZEST 10 CORE LOUNGE",15,1.7,"#fff8ec","#6b4a33",44);
- wz.position.set(8.6,9.55,Z-.3);wz.rotation.y=Math.PI;g.add(wz);
- /* 유리 쇼윈도 (입구 양쪽) */
- const glassM=new THREE.MeshStandardMaterial({color:0xa9cfdd,roughness:.12,metalness:.15,
-  transparent:true,opacity:.55});
- [-1,1].forEach(side=>{const cx=side*11.5;
-  const gl=mesh(new THREE.BoxGeometry(15,5.4,.12),glassM,cx,2.7,Z,g);gl.castShadow=false;
-  RB(15.3,.24,.2,0xa89880,cx,5.48,Z,g,.04).castShadow=false;
-  RB(15.3,.24,.2,0xa89880,cx,.12,Z,g,.04).castShadow=false;
-  for(let i=-2;i<=2;i++)RB(.16,5.4,.18,0xa89880,cx+i*3.4,2.7,Z,g,.03).castShadow=false;
-  const poster=signPlane(side<0?"NUTRILITE":"ARTISTRY",4.6,1.15,"#fff8ec",side<0?"#3f7a3a":"#6b4a33",52);
-  poster.position.set(cx,6.6,Z-.16);poster.rotation.y=Math.PI;g.add(poster);});
- /* 입구 캐노피 + 기둥 + 다운라이트 */
- RB(13,.32,3.8,0xf3e8d2,0,5.75,-28.1,g,.1).castShadow=false;
- RB(13,.14,.24,PAL.gold,0,5.55,-29.95,g,.04).castShadow=false;
- [-5.9,5.9].forEach(x=>CY(.13,.13,5.6,0xa89880,x,2.8,-29.7,g,12));
- for(let i=-2;i<=2;i++){const d=CY(.13,.16,.08,0xfff6e0,i*2.6,5.56,-28.6,g,12);
-  d.material=new THREE.MeshBasicMaterial({color:0xfff0d0});d.castShadow=false;}
- /* 입구 양쪽 플랜터 + 가로등 */
- [-8.6,8.6].forEach(x=>{
-  RB(3.4,.62,1.0,0xe8dcc2,x,.31,-28.6,g,.08);
-  for(let i=0;i<4;i++){const b=mesh(new THREE.IcosahedronGeometry(.42,0),
-   new THREE.MeshStandardMaterial({color:i%2?0x7fae72:0x93b29a,roughness:.95,flatShading:true}),
-   x-1.2+i*.8,.92,-28.6,g);b.scale.y=.85;b.castShadow=false;}});
- [-17,17].forEach(x=>{CY(.07,.09,4.6,0x8a7a66,x,2.3,-31,g,10);
-  const lamp=SP(.3,0xfff3d0,x,4.85,-31,g);
-  lamp.material=new THREE.MeshBasicMaterial({color:0xfff0c8});lamp.castShadow=false;});
+   ctx.font="italic 900 98px Arial,sans-serif";ctx.fillStyle="#1d4e89";
+   ctx.fillText("Amway",w/2,62);
+   ctx.strokeStyle="#e31837";ctx.lineWidth=13;ctx.lineCap="round";
+   ctx.beginPath();ctx.moveTo(205,128);ctx.quadraticCurveTo(w/2,152,558,118);ctx.stroke();})}));
+ amSign.position.set(-33.5,11.3,F-.42);amSign.rotation.y=Math.PI;g.add(amSign);
+ const amSign2=amSign.clone();amSign2.scale.setScalar(.62);
+ amSign2.position.set(40,8.55,F-.42);g.add(amSign2);
+ /* 테라스 파시아 입구 사인 */
+ const fascia=new THREE.Mesh(new THREE.PlaneGeometry(11,1.0),
+  new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(880,84,(ctx,w,h)=>{
+   ctx.clearRect(0,0,w,h);ctx.textAlign="center";ctx.textBaseline="middle";
+   ctx.font="800 52px Arial,sans-serif";ctx.fillStyle="#f2d9a0";
+   ctx.fillText("W E Z E S T   L o u n g e",w/2,h/2);})}));
+ fascia.position.set(7,5.65,-37.6);fascia.rotation.y=Math.PI;g.add(fascia);
+ /* ===== 앞마당: 보도/잔디/주차장/조경 ===== */
+ const ground=mesh(new THREE.BoxGeometry(170,.18,64),M(0xcfc9ba,.98),0,-.24,-66,g);
+ RB(104,.1,4.6,0xe9dfc8,0,-.08,-36.9,g,.03);                 /* 보도 */
+ RB(104,.1,1.7,0x8fae7e,0,-.07,-40.1,g,.03);                 /* 잔디 띠 */
+ const lot=mesh(new THREE.BoxGeometry(104,.08,26),M(0xbdb8ac,.98),0,-.1,-54,g);
+ RB(8.5,.12,26,0xf0e5cc,0,-.05,-54,g,.03);                   /* 입구 진입로 */
+ for(let i=0;i<6;i++){const st=RB(7.8,.03,.18,0xd8c49c,0,.03,-43-i*4.2,g,.01);}
+ /* 주차 라인 (오른쪽/왼쪽 주차 구획) */
+ const lineM=new THREE.MeshBasicMaterial({color:0xffffff});
+ [1,-1].forEach(side=>{for(let i=0;i<=6;i++){
+   const l=mesh(new THREE.BoxGeometry(.2,.03,10),lineM,side*(10+i*6),.0,-52,g);}
+  const h1=mesh(new THREE.BoxGeometry(37,.03,.2),lineM,side*28,.0,-47,g);
+  const h2=mesh(new THREE.BoxGeometry(37,.03,.2),lineM,side*28,.0,-57,g);});
+ const yLine=mesh(new THREE.BoxGeometry(104,.03,.24),
+  new THREE.MeshBasicMaterial({color:0xe8c96a}),0,.0,-42.2,g);
+ /* 소나무 (왼쪽 앞) */
+ (function(){const t=new THREE.Group();t.position.set(-31,0,-44);g.add(t);
+  tube([0,0,0],[.5,2.2,0],.17,M(0x6b4a33,.95),t);
+  tube([.5,2.2,0],[.15,4.0,0],.13,M(0x6b4a33,.95),t);
+  tube([.35,3.1,0],[-1.5,4.2,.3],.08,M(0x6b4a33,.95),t);
+  tube([.3,3.5,0],[1.8,4.5,-.3],.08,M(0x6b4a33,.95),t);
+  [[.15,5.0,0,2.1],[-1.7,4.6,.3,1.55],[2.0,4.9,-.3,1.6],[-.6,5.7,-.4,1.4],[1.0,5.8,.4,1.35]]
+   .forEach((p,i)=>{const b=mesh(new THREE.IcosahedronGeometry(p[3],0),
+    new THREE.MeshStandardMaterial({color:i%2?0x4f7d4a:0x5f9455,roughness:.95,flatShading:true}),
+    p[0],p[1],p[2],t);b.scale.y=.42;});})();
+ /* 작은 나무 + 관목 + 가로등 */
+ [[38,-43],[-44,-42],[47,-40]].forEach(p=>{
+  CY(.09,.12,2.4,0x6b4a33,p[0],1.2,p[1],g,8);
+  [[0,3.3,0,1.25],[-.7,2.8,.2,.85],[.7,2.9,-.2,.9]].forEach((q,i)=>{
+   const b=mesh(new THREE.IcosahedronGeometry(q[3],0),
+    new THREE.MeshStandardMaterial({color:i%2?0x7fae72:0x6f9f62,roughness:.95,flatShading:true}),
+    p[0]+q[0],q[1],p[1]+q[2],g);b.scale.y=.9;});});
+ for(let x=-40;x<=44;x+=4){if(Math.abs(x)<9)continue;
+  const b=mesh(new THREE.IcosahedronGeometry(.55,0),
+   new THREE.MeshStandardMaterial({color:(x/4)%2?0x7fae72:0x93b29a,roughness:.95,flatShading:true}),
+   x,.5,-36.6,g);b.scale.y=.8;}
+ [-20,20].forEach(x=>{CY(.07,.09,4.8,0x6a6258,x,2.4,-41.5,g,10);
+  const lamp=SP(.3,0xfff3d0,x,5.0,-41.5,g);
+  lamp.material=new THREE.MeshBasicMaterial({color:0xfff0c8});});
+ g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+ ground.receiveShadow=true;lot.receiveShadow=true;
 })();
 /* 천장 둘레 소핏 + 라인 조명 + 트랙 스포트 */
 (function(){
@@ -1828,7 +1938,7 @@ snow.visible=false;scene.add(snow);
  section(-18,-12,8.4,6.4,0xf0dcc0);section(-9,6,8.4,6.4,0xd6e4c8);
  section(18,-12,8.4,6.4,0xcfdfec);section(18,12,8.4,6.4,0xdbd2ea);
  section(-24.5,0,6.0,6.8,0xf0dfba);section(24.5,0,6.0,6.8,0xeccfc4);
- section(-27.4,8,7.6,9.6,0xf0e2ba);section(24.5,8,6.0,6.8,0xd8e8cc);
+ section(-27.4,15.5,7.6,9.6,0xf0e2ba);section(24.5,8,6.0,6.8,0xd8e8cc);
  section(-24.5,-8,6.0,6.8,0xe2d4ec);section(24.5,-13,6.0,6.8,0xf0d2de);
  section(-11,-18,6.6,5.8,0xead9b4);section(9,-9.5,6.6,5.8,0xf0e0b2);
  section(-8.5,18.5,6.6,5.8,0xeccdb2);section(8.5,18.5,6.6,5.8,0xd8e8cc);
@@ -2247,16 +2357,17 @@ function startIntro(){
   camTarget.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
  intro={t0:performance.now(),dur:3600,
   pos:new THREE.CatmullRomCurve3([
-   new THREE.Vector3(-8,19,-72),
-   new THREE.Vector3(-3,15,-57),
-   new THREE.Vector3(1.5,10.5,-45),
-   new THREE.Vector3(2.6,4.6,-38),
-   new THREE.Vector3(3,3.4,-32.5),
+   new THREE.Vector3(-17,23,-86),
+   new THREE.Vector3(-8,16.5,-66),
+   new THREE.Vector3(1.5,10.5,-50),
+   new THREE.Vector3(1.2,4.4,-40),
+   new THREE.Vector3(.6,3.5,-34.6),
+   new THREE.Vector3(1.4,3.6,-30.5),
    endPos]),
   look:new THREE.CatmullRomCurve3([
-   new THREE.Vector3(0,6.2,-33),
-   new THREE.Vector3(0,4.6,-32),
-   new THREE.Vector3(2,3.2,-28),
+   new THREE.Vector3(0,6.5,-34.5),
+   new THREE.Vector3(0,5.2,-34),
+   new THREE.Vector3(1,3.4,-30),
    new THREE.Vector3(3,1.8,-21),
    camTarget.clone()])};}
 function skipIntro(){if(!intro)return;intro=null;
@@ -2265,7 +2376,7 @@ const keys={};let joyVec={x:0,y:0};
 const ZONES=[{name:"것모닝 카페",x:-18,z:-12},{name:"책읽기존",x:-9,z:6},
  {name:"음원듣기존",x:18,z:-12},{name:"SOOP 미팅존",x:18,z:12},
  {name:"25센트 라이드",x:-24.5,z:0},{name:"리플렉서 발마사지존",x:24.5,z:0},
- {name:"퀸쿡존",x:-26.2,z:8},{name:"마음 나눔방",x:24.5,z:8},
+ {name:"퀸쿡존",x:-26.2,z:15.5},{name:"마음 나눔방",x:24.5,z:8},
  {name:"빅제품 진열",x:-24.5,z:-8},{name:"더마 아키텍트",x:24.5,z:-13},
  {name:"사업 설명존",x:-11,z:-18},{name:"신뢰 쌓기존",x:9,z:-9.5},
  {name:"상담존",x:-8.5,z:18.5},{name:"소비자 관리존",x:8.5,z:18.5},
@@ -2909,7 +3020,7 @@ const ZONE_META={
  reflexer:{title:"🦶 리플렉서 발마사지존",desc:"타이머 10분 이상이면 제품 애용 도장 자동 체크",g:true,timer:"massage",presets:[["지금 10분","발마사지 같이 🦶"],["오늘 밤 10시","리플렉서 케어"],["주말 오후 3시","발 피로 풀기"]],x:22,z:0},
  ride:{title:"🚴‍♀️ 25센트 라이드",desc:"30분 타면 체력단련 도장 자동 체크",g:true,timer:"ride",presets:[["오늘 밤 9시","같이 타요 🚴‍♀️"],["내일 아침 8시","10분 라이드"],["지금 10분","오프닝 라이드"]],x:-22,z:0},
  derma:{title:"✨ 더마 아키텍트",desc:"타이머 10분 이상 케어하면 제품 애용 도장 자동 체크",g:true,timer:"derma",presets:[["오늘 밤 10시","더마 10분 케어 ✨"],["내일 저녁 8시","같이 케어해요"],["주말 오후 3시","피부 기록 같이"]],x:22,z:-13},
- queen:{title:"🍳 퀸쿡존",desc:"암웨이 퀸 냄비로 한 그릇 · 레시피 보고 같이 요리해요",g:true,presets:[["오늘 밤 7시","저수분 수육 같이 🍳"],["내일 저녁 6시","노오븐 케이크"],["주말 오전 11시","퀸 레시피 한 그릇"]],x:-23.8,z:8},
+ queen:{title:"🍳 퀸쿡존",desc:"암웨이 퀸 냄비로 한 그릇 · 레시피 보고 같이 요리해요",g:true,presets:[["오늘 밤 7시","저수분 수육 같이 🍳"],["내일 저녁 6시","노오븐 케이크"],["주말 오전 11시","퀸 레시피 한 그릇"]],x:-23.8,z:15.5},
  sofa:{title:"🛋️ 중앙 소파",desc:"중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리",g:true,presets:[["지금 소파에서","옹기종기 수다 🛋️"],["오늘 밤 9시","10코어 마무리 얘기"],["주말 오후 3시","팀 수다방"]],x:-11,z:-5},
  wish_tree:{title:"🎄 소원 트리",desc:"2027 삿포로 · 소원을 달고 같이 기도해요",g:true,presets:[["오늘 밤 9시","소원 달고 같이 기도 🙏"],["내일 아침 7시","삿포로 소원 빌기 🎄"],["주말 오후 3시","우리 팀 소원 모으기"]],x:6,z:6},
  shelf:{title:"🤖 Amway 제품 상담소",desc:"AI 제품 상담 · 제품 존 · 제품·섭취·가격을 편하게 물어보세요.",x:-14.5,z:12},
@@ -3839,6 +3950,7 @@ function animate(){requestAnimationFrame(animate);
    camera.position.z=Math.max(-29,Math.min(31.5,camera.position.z));}
   camera.lookAt(camTarget);}
  if(ceilingGroup)ceilingGroup.visible=camera.position.y<9.5;
+ if(exteriorGroup)exteriorGroup.visible=!!intro||camera.position.z<-29.5;
  const pf=camera.position.y>8.2?0:camera.position.y>6.8?.3:1;
  pendantGroups.forEach(g=>{g.visible=pf>0;
   if(pf>0)g.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=pf;});});
