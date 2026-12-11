@@ -481,11 +481,15 @@ function viewportSize(){
  const w=Math.max(r.width||0,innerWidth,vv?vv.width:0,doc?doc.clientWidth:0,1);
  const h=Math.max(r.height||0,innerHeight,vv?vv.height:0,doc?doc.clientHeight:0,1);
  return {w:Math.round(w),h:Math.round(h)};}
+let _vpApplied={w:0,h:0,dpr:0};
 function applyViewport(){
  const s=viewportSize();
+ const dpr=Math.min(devicePixelRatio,PIXEL_CAP);
+ if(s.w===_vpApplied.w&&s.h===_vpApplied.h&&dpr===_vpApplied.dpr)return;  /* 바뀐 때만 */
+ _vpApplied={w:s.w,h:s.h,dpr:dpr};
  VP.w=s.w;VP.h=s.h;
  camera.aspect=s.w/s.h;camera.updateProjectionMatrix();
- renderer.setPixelRatio(Math.min(devicePixelRatio,PIXEL_CAP));
+ renderer.setPixelRatio(dpr);
  renderer.setSize(s.w,s.h,false);   /* CSS 는 100% 로 채운다(캔버스가 늘어나도 그림은 꽉 참) */
  const cv=renderer.domElement;
  cv.style.width="100%";cv.style.height="100%";}
