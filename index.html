@@ -214,8 +214,6 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 존에서 활동하면 오늘의 10코어가 자동으로 체크돼요.</p>
 <input id="nameInput" maxlength="10" placeholder="이름을 입력하세요">
 <div class="lbl">성별</div><div class="row" style="margin-top:6px"><button class="gbtn sel" id="genderF" type="button">👩 여자</button><button class="gbtn" id="genderM" type="button">👨 남자</button></div>
-<div class="lbl">옷 색상</div><div class="swatches" id="colorSw"></div>
-<div class="lbl">머리 색상</div><div class="swatches" id="hairSw"></div>
 <div class="row"><button class="btn primary" id="enterBtn" type="button" style="padding:13px 42px;font-size:15.5px">입장하기</button></div>
 </div></div>
 <div id="toast"></div>
@@ -477,9 +475,6 @@ const amway=new THREE.Mesh(new THREE.PlaneGeometry(6.4,1.7),
   ctx.shadowBlur=0;ctx.strokeStyle="#e31837";ctx.lineWidth=13;ctx.lineCap="round";
   ctx.beginPath();ctx.moveTo(150,138);ctx.quadraticCurveTo(w/2,162,492,126);ctx.stroke();})}));
 amway.position.set(0,7.9,-ROOM.d/2+.34);amway.userData.noSpread=true;scene.add(amway);
-[["WEZEST\n10 CORE",-18,"#f6e8d2"],["함께\n성장해요",-6,"#e2ead8"],["오늘도\n파이팅!",6,"#f6e8d2"],["꿈을\n이뤄요",18,"#e2ead8"]]
- .forEach(p=>{const s=signPlane(p[0],3.4,2.2,p[2],"#6b563e",58);
-  s.position.set(p[1]*1.6,4.3,-ROOM.d/2+.32);s.userData.noSpread=true;scene.add(s);});
 /* 중앙 광장 + 검은 큐브 전광판 */
 const plaza=mesh(new THREE.CylinderGeometry(8.6,8.6,.12,48),M(0xf5e8cc,.95),0,.06,0);plaza.castShadow=false;
 [7.6,5.9,4.2].forEach((r,i)=>{const ring=mesh(new THREE.TorusGeometry(r,.07,8,64),
@@ -1699,11 +1694,6 @@ snow.visible=false;scene.add(snow);
    new THREE.MeshStandardMaterial({color:0xf6e8c8,roughness:.7,side:THREE.DoubleSide}),0,1.68,0,g);P(shade);
   const bulb=SP(.11,0xffe6b0,0,1.56,0,g);
   bulb.material=new THREE.MeshBasicMaterial({color:0xffedb8});P(bulb);})();
- /* 액자/포스터 (옆벽) */
- [[-32.62,16,Math.PI/2,"함께\n성장해요"],[32.62,16,-Math.PI/2,"오늘도\n파이팅!"],
-  [-32.62,-1.5,Math.PI/2,"WEZEST\n10 CORE"],[32.62,-19.5,-Math.PI/2,"꿈을\n이뤄요"]].forEach(f=>{
-  const fr=signPlane(f[3],2.6,1.7,"#fff8ec","#6b563e",54);
-  fr.position.set(f[0],4.6,f[1]);fr.rotation.y=f[2];scene.add(fr);});
  /* 입구 생활 소품: 우산꽂이 + 쓰레기통 + 안내 사인 */
  (function(){const g=new THREE.Group();g.position.set(3.4,0,-20.3);scene.add(g);
   P(CY(.34,.28,.85,0xd9c9a8,0,.43,0,g,18));
@@ -2101,8 +2091,6 @@ function swatches(id,colors,sel,cb){const box=document.getElementById(id);
   d.style.background="#"+c.toString(16).padStart(6,"0");
   d.addEventListener("click",()=>{box.querySelectorAll(".sw").forEach(s=>s.classList.remove("sel"));
    d.classList.add("sel");cb(c);});box.appendChild(d);});}
-swatches("colorSw",CLOTH,selCloth,c=>selCloth=c);
-swatches("hairSw",HAIR,selHair,c=>selHair=c);
 try{const sn=localStorage.getItem("wezest3d.name");
  if(sn)document.getElementById("nameInput").value=sn;}catch(e){}
 document.getElementById("enterBtn").addEventListener("click",async()=>{
