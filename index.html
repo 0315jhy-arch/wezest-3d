@@ -1515,7 +1515,8 @@ function texBox(w,h,d,tex,rx,ry,x,y,z,parent){
  m.castShadow=false;return m;}
 /* 벽돌 기둥 + 우드 패널 벽 + 유리 입구 */
 [-21.6,-10.6,10.6,21.6].forEach(x=>texBox(1.15,11,.75,brickTex,1,7,x,5.5,-21.55));
-[-16,16].forEach(z=>{texBox(.75,11,1.15,brickTex,1,7,-32.55,5.5,z);
+/* 서쪽 z=16 기둥은 퀸쿡존을 가려 제거 */
+[-16,16].forEach(z=>{if(z!==16)texBox(.75,11,1.15,brickTex,1,7,-32.55,5.5,z);
  texBox(.75,11,1.15,brickTex,1,7,32.55,5.5,z);});
 texBox(19,3.6,.18,woodTex,7,1.4,0,2.9,-21.72);
 (function(){const g=new THREE.Group();g.position.set(0,0,-21.62);scene.add(g);
