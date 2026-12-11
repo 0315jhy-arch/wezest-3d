@@ -262,6 +262,15 @@ d = r.get_json()
 webapp._CHECK_ONCE_SQL = _orig_sql
 expect("깨져도 도장은 처리됨", d.get("ok") is True and "trust" in (d.get("items") or []), d)
 expect("이후 이 프로세스는 예전 방식", webapp._FAST_CHECK is False, webapp._FAST_CHECK)
+# 응답만 맞고 DB 에는 안 들어갔다면(커밋이 건너뛰여 롤백) 큰 문제다 → 표를 직접 본다
+raw = psycopg.connect(PGURL)
+cur = raw.cursor()
+cur.execute("SELECT COUNT(*) FROM w3d_checks WHERE name=%s AND day=%s AND item=%s",
+            (NAME, webapp.today_str(), "trust"))
+fallback_saved = cur.fetchone()[0]
+cur.close()
+raw.close()
+expect("예전 방식으로 쓴 도장이 DB 에도 남음", fallback_saved == 1, fallback_saved)
 webapp._FAST_CHECK = True
 c.post("/api/check", json={"name": NAME, "item": "trust", "checked": False})
 

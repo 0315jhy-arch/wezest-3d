@@ -309,6 +309,9 @@ class Conn:
         self._committed = False
 
     def execute(self, sql, params=()):
+        # one_named(autocommit) 뒤에 이어서 쓰는 문장은 새 트랜잭션이라 커밋이
+        # 필요하다 — 여기서 그 표시를 지워 두지 않으면 풀에 반납되며 사라진다.
+        self._committed = False
         if self.kind == "postgres":
             sql = sql.replace("?", "%s")
         cur = self.raw.cursor()
@@ -320,22 +323,27 @@ class Conn:
 
         PostgreSQL 에서는 autocommit 으로 보내 문장 자체가 곧 커밋이 되게 하고
         (마지막 COMMIT 왕복을 아낀다), 연결은 곧바로 원래 모드로 되돌린다.
+        실패하면 `_committed` 를 되돌려, 뒤이어 예전 방식으로 쓰는 문장이
+        제대로 커밋되게 한다 (안 그러면 그 쓰기가 풀에 반납되며 사라진다).
         """
         if self.kind != "postgres":
             raise RuntimeError("one_named 는 PostgreSQL 전용입니다")
         raw = self.raw
         raw.autocommit = True          # 놀고 있는 연결이라 왕복 없이 바뀐다
-        self._committed = True         # __exit__ 의 commit() 왕복을 건너뛴다
         try:
             cur = raw.cursor()
             cur.execute(sql, params)
             rows = cur.fetchall()
             cur.close()
+        except Exception:
+            self._committed = False
+            raise
         finally:
             try:
                 raw.autocommit = False
             except Exception:
                 pass
+        self._committed = True         # __exit__ 의 commit() 왕복을 건너뛴다
         return dict(rows[0]) if rows else None
 
     def all(self, sql, params=()):
