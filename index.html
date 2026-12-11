@@ -375,13 +375,17 @@ function hangingPlant(x,y,z){const g=new THREE.Group();g.position.set(x,y,z);sce
  const top=mesh(new THREE.IcosahedronGeometry(.32,0),
   new THREE.MeshStandardMaterial({color:0x6f9f62,roughness:.95,flatShading:true}),0,.24,0,g);
  top.scale.y=.75;return g;}
+const pendantGroups=[];
 function pendant(x,z,c=0xe8dcc4){c=0xe8dcc4;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- CY(.02,.02,3.9,PAL.brown,0,8.6,0,g,6);
- const shade=mesh(new THREE.CylinderGeometry(.18,.55,.55,24,1,true),
-   new THREE.MeshStandardMaterial({color:c,roughness:.7,side:THREE.DoubleSide}),0,6.55,0,g);
- const trim=mesh(new THREE.TorusGeometry(.55,.035,8,28),M(0xc9a86a,.45),0,6.28,0,g);trim.rotation.x=Math.PI/2;trim.castShadow=false;
- const bulb=SP(.16,0xffe6b0,0,6.32,0,g);
- bulb.material=new THREE.MeshBasicMaterial({color:0xffedb8});return g;}
+ CY(.015,.015,2.2,PAL.brown,0,9.9,0,g,6);
+ const shade=mesh(new THREE.CylinderGeometry(.14,.42,.42,24,1,true),
+   new THREE.MeshStandardMaterial({color:c,roughness:.7,side:THREE.DoubleSide,transparent:true}),0,8.65,0,g);
+ const trim=mesh(new THREE.TorusGeometry(.42,.028,8,28),
+   new THREE.MeshStandardMaterial({color:0xc9a86a,roughness:.45,transparent:true}),0,8.45,0,g);
+ trim.rotation.x=Math.PI/2;trim.castShadow=false;
+ const bulb=SP(.13,0xffe6b0,0,8.48,0,g);
+ bulb.material=new THREE.MeshBasicMaterial({color:0xffedb8,transparent:true});
+ pendantGroups.push(g);return g;}
 function roundTable(x,z,r=.75,c=PAL.woodL){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  CY(r,r,.09,c,0,.78,0,g,28);
  const rim=mesh(new THREE.TorusGeometry(r-.02,.03,8,36),M(PAL.woodD,.7),0,.83,0,g);
@@ -3555,7 +3559,10 @@ function animate(){requestAnimationFrame(animate);
    camTarget.y+Math.sin(camPitch)*camDist,
    camTarget.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
   camera.lookAt(camTarget);}
- if(ceilingGroup)ceilingGroup.visible=camera.position.y<11.4;
+ if(ceilingGroup)ceilingGroup.visible=camera.position.y<9.5;
+ const pf=camera.position.y>8.2?0:camera.position.y>6.8?.3:1;
+ pendantGroups.forEach(g=>{g.visible=pf>0;
+  if(pf>0)g.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=pf;});});
  renderer.render(scene,camera);}
 animate();
 api("/api/promotions").then(r=>{if(promoRedraw&&(r.items||[]).length)promoRedraw(r.items.map(i=>i.title));}).catch(()=>{});
