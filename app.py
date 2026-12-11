@@ -134,6 +134,7 @@ def ts_str(dt=None):
 _SCHEMA = [
     """CREATE TABLE IF NOT EXISTS profiles(
         name TEXT PRIMARY KEY, cloth INTEGER NOT NULL, hair INTEGER NOT NULL,
+        gender TEXT NOT NULL DEFAULT 'f',
         coins INTEGER NOT NULL DEFAULT 0, owned TEXT NOT NULL DEFAULT '[]',
         equipped TEXT NOT NULL DEFAULT '{}',
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""",
@@ -309,6 +310,16 @@ def _init_schema(conn):
               else "INTEGER PRIMARY KEY AUTOINCREMENT")
     for ddl in _SCHEMA:
         conn.execute(ddl.replace("{ID}", id_ddl))
+    # 기존 DB 마이그레이션: profiles.gender (기본 여자)
+    if conn.kind == "postgres":
+        cols = [r["column_name"] for r in conn.all(
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_name='profiles'")]
+    else:
+        cols = [r["name"] for r in conn.all("PRAGMA table_info(profiles)")]
+    if "gender" not in cols:
+        conn.execute("ALTER TABLE profiles ADD COLUMN gender"
+                     " TEXT NOT NULL DEFAULT 'f'")
     conn.commit()
 
 
@@ -409,6 +420,7 @@ def profile_dict(row):
         "name": row["name"],
         "cloth": int(row["cloth"]),
         "hair": int(row["hair"]),
+        "gender": (row["gender"] if "gender" in row.keys() else "f") or "f",
         "coins": int(row["coins"]),
         "owned": _loads(row["owned"], []),
         "equipped": {
@@ -419,19 +431,23 @@ def profile_dict(row):
     }
 
 
-def ensure_profile(conn, name, cloth=DEFAULT_CLOTH, hair=DEFAULT_HAIR):
+def ensure_profile(conn, name, cloth=DEFAULT_CLOTH, hair=DEFAULT_HAIR, gender=None):
     """프로필이 없으면 만든다. (row, created) 반환."""
     row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
     if row:
+        if gender in ("f", "m"):
+            conn.execute("UPDATE profiles SET gender=?, updated_at=?"
+                         " WHERE name=?", (gender, ts_str(), name))
+            row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
         return row, False
     owned = ["cloth_%06x" % cloth, "hair_%06x" % hair]
     equipped = {"cloth": owned[0], "hair": owned[1], "accessory": None}
     now = ts_str()
     conn.try_execute(
-        "INSERT INTO profiles(name, cloth, hair, coins, owned, equipped,"
-        " created_at, updated_at) VALUES(?,?,?,0,?,?,?,?)",
-        (name, cloth, hair, json.dumps(owned), json.dumps(equipped),
-         now, now))
+        "INSERT INTO profiles(name, cloth, hair, gender, coins, owned,"
+        " equipped, created_at, updated_at) VALUES(?,?,?,?,0,?,?,?,?)",
+        (name, cloth, hair, gender if gender in ("f", "m") else "f",
+         json.dumps(owned), json.dumps(equipped), now, now))
     return conn.one("SELECT * FROM profiles WHERE name=?", (name,)), True
 
 
@@ -654,8 +670,9 @@ def api_enter():
         return err("이름을 입력해주세요.")
     cloth = clean_color(data.get("cloth"), DEFAULT_CLOTH)
     hair = clean_color(data.get("hair"), DEFAULT_HAIR)
+    gender = data.get("gender") if data.get("gender") in ("f", "m") else "f"
     with db() as conn:
-        row, _created = ensure_profile(conn, name, cloth, hair)
+        row, _created = ensure_profile(conn, name, cloth, hair, gender)
         items = today_items(conn, name)
         result = {
             "ok": True,
@@ -720,7 +737,7 @@ def api_presence():
             (name, x, z, ry, 1 if data.get("sitting") else 0,
              1 if data.get("bike") else 0, bubble, emote, now_epoch))
         rows = conn.all(
-            "SELECT pr.*, p.cloth, p.hair, p.equipped FROM presence pr"
+            "SELECT pr.*, p.cloth, p.hair, p.gender, p.equipped FROM presence pr"
             " JOIN profiles p ON p.name=pr.name"
             " WHERE pr.name<>? AND pr.updated>=?",
             (name, now_epoch - 20))
@@ -733,6 +750,7 @@ def api_presence():
                 "bike": bool(r["bike"]), "bubble": r["bubble"],
                 "emote": r["emote"], "cloth": int(r["cloth"]),
                 "hair": int(r["hair"]),
+                "gender": (r["gender"] if "gender" in r.keys() else "f") or "f",
                 "equipped": {
                     "cloth": equipped.get("cloth"),
                     "hair": equipped.get("hair"),
