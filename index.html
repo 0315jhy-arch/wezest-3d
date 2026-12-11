@@ -3424,14 +3424,14 @@ function animate(){requestAnimationFrame(animate);
   if(ix||iz){walkTarget=null;pendingSeat=null;
    const sin=Math.sin(camYaw),cos=Math.cos(camYaw);
    const wx=ix*cos+iz*sin,wz=-ix*sin+iz*cos;
-   const len=Math.hypot(wx,wz)||1,speed=6.2;
+   const len=Math.hypot(wx,wz)||1,speed=8.7;
    p.x+=wx/len*speed*dt;p.z+=wz/len*speed*dt;collide(p);
    me.group.rotation.y=Math.atan2(wx/len,wz/len);moving=true;}
   else if(walkTarget){const dx=walkTarget.x-p.x,dz=walkTarget.z-p.z,d=Math.hypot(dx,dz);
    if(d<.28){walkTarget=null;if(pendingSeat)sitAt(pendingSeat);}
-   else{const speed=6.2;p.x+=dx/d*speed*dt;p.z+=dz/d*speed*dt;collide(p);
+   else{const speed=8.7;p.x+=dx/d*speed*dt;p.z+=dz/d*speed*dt;collide(p);
     me.group.rotation.y=Math.atan2(dx/d,dz/d);moving=true;}}}
- if(me)me.update(dt,moving);
+ if(me)me.update(dt,moving,1.4);
  /* NPC */
  for(const n of npcs){const p=n.ch.group.position;let mv=false;
   if(n.wait>0){n.wait-=dt;}
