@@ -1171,7 +1171,7 @@ def _board_changed():
     _BOARD_CACHE = None
 
 
-_BOARD_TTL = 12.0
+_BOARD_TTL = 20.0   # 화면이 15초마다 물어본다 — 그 사이엔 캐시로 바로 (변경 시 즉시 버린다)
 _BOARD_CACHE = None
 
 
