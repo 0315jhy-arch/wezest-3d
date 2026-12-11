@@ -14,10 +14,10 @@ FAIL = []
 session = requests.Session()
 
 
-def call(method, path, **kw):
+def call(method, path, sess=None, **kw):
     url = BASE + path
     t0 = time.time()
-    r = session.request(method, url, timeout=30, **kw)
+    r = (sess or session).request(method, url, timeout=30, **kw)
     ms = (time.time() - t0) * 1000
     try:
         data = r.json()
@@ -31,7 +31,7 @@ def call(method, path, **kw):
 def expect(label, cond, extra=""):
     if not cond:
         FAIL.append("%s %s" % (label, extra))
-        print("  ✗ " + label + " " + extra)
+        print("  ✗ %s %r" % (label, extra))
     else:
         print("  ✓ " + label)
 
@@ -51,6 +51,32 @@ expect("session found", d.get("found") is True)
 r, d, _ = call("POST", "/api/presence", json={"name": NAME, "x": 1.5, "z": 2.5,
                                               "ry": 0.3, "sitting": False})
 expect("presence ok", d.get("ok") is True and "others" in d)
+
+# 두 사람이 서로 보이는지 (위치 메모리 계층) — 기기(쿠키)는 따로
+N2 = "점검이둘"
+sess2 = requests.Session()
+call("POST", "/api/enter", sess2, json={"name": N2, "cloth": 0xaa3322,
+                                       "hair": 0x112233, "gender": "m"})
+r, d, _ = call("POST", "/api/presence", sess2, json={"name": N2, "x": 4.0, "z": -1.0,
+                                                    "ry": 1.0})
+expect("presence B ok", d.get("ok") is True)
+r, d, _ = call("POST", "/api/presence", json={"name": NAME, "x": 1.5, "z": 2.5,
+                                              "ry": 0.3})
+other = [o for o in d.get("others", []) if o["name"] == N2]
+expect("others has B", len(other) == 1, d.get("others"))
+if other:
+    expect("others B look", other[0]["cloth"] == 0xaa3322
+           and other[0]["gender"] == "m", other[0])
+    expect("others B pos", abs(other[0]["x"] - 4.0) < 0.01, other[0])
+
+r, d, _ = call("POST", "/api/cheer_msg", sess2, json={"name": N2, "to": NAME})
+expect("cheer sent", d.get("ok") is True)
+r, d, _ = call("POST", "/api/presence", json={"name": NAME, "x": 1.5, "z": 2.5,
+                                              "ry": 0.3})
+expect("cheer delivered", any(c["from"] == N2 for c in d.get("cheers", [])), d)
+
+r, d, _ = call("GET", "/api/session?token=" + token)
+expect("last_pos saved", (d.get("last_pos") or {}).get("x") == 1.5, d.get("last_pos"))
 
 r, d, _ = call("POST", "/api/check", json={"name": NAME, "item": "book",
                                            "checked": True})

@@ -17,6 +17,7 @@ import re
 import secrets
 import urllib.request
 import sqlite3
+import threading
 import time
 import traceback
 from datetime import datetime, timedelta
@@ -489,16 +490,25 @@ def _init_schema(conn):
             conn.rollback()
             print("[wezest-3d] %s 표를 만들지 못했습니다: %s" % (table, exc), flush=True)
     # 기존 DB 마이그레이션: 없는 칸 채우기
-    #   public 스키마의 그 표 하나만 본다. (예전에 모든 스키마를 훑어 다른 앱
-    #   스키마의 동명 표를 보고 ALTER 를 건너뛰던 문제를 되풀이하지 않는다.)
+    #   public 스키마의 그 표만 본다. (예전에 모든 스키마를 훑어 다른 앱 스키마의
+    #   동명 표를 보고 ALTER 를 건너뛰던 문제를 되풀이하지 않는다.)
+    #   PostgreSQL 은 표마다 따로 묻지 않고 모든 표의 칸을 한 번에 받아 온다
+    #   (기동할 때 왕복 11번을 아낀다).
+    if conn.kind == "postgres":
+        marks = ",".join("?" for _ in _COLUMN_MIGRATIONS)
+        have = {}
+        for r in conn.all(
+                "SELECT table_name, column_name FROM information_schema.columns"
+                " WHERE table_schema='public' AND table_name IN (" + marks + ")",
+                tuple(_COLUMN_MIGRATIONS)):
+            have.setdefault(r["table_name"], set()).add(r["column_name"])
+    else:
+        have = None
     for table, columns in _COLUMN_MIGRATIONS.items():
-        if conn.kind == "postgres":
-            cols = [r["column_name"] for r in conn.all(
-                "SELECT column_name FROM information_schema.columns"
-                " WHERE table_name=? AND table_schema='public'", (table,))]
+        if have is not None:
+            cols = have.get(table, set())
         else:
-            cols = [r["name"] for r in conn.all(
-                "PRAGMA table_info(%s)" % table)]
+            cols = {r["name"] for r in conn.all("PRAGMA table_info(%s)" % table)}
         for col, ddl in columns.items():
             if col not in cols:
                 conn.execute("ALTER TABLE %s ADD COLUMN %s %s"
@@ -882,13 +892,25 @@ def _grant_award(conn, month):
 
 
 def maybe_grant(conn):
-    """지난 달, 그리고 이번 달 마지막 날 23:50 이후에는 이번 달 어워드 지급."""
+    """지난 달, 그리고 이번 달 마지막 날 23:50 이후에는 이번 달 어워드 지급.
+
+    같은 날(23시 이후면 그 시간대까지) 한 번 확인했으면 다시 묻지 않는다 —
+    전광판을 만들 때마다 어워드 표와 지난달 기록을 조회하던 것을 줄인다.
+    """
+    global _AWARD_CHECKED_KEY
     now = now_seoul()
+    key = today_str(now) + ("|end" if now.hour >= 23 else "")
+    if _AWARD_CHECKED_KEY == key:
+        return
+    _AWARD_CHECKED_KEY = key
     prev = (now.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
     _grant_award(conn, prev)
     last_day = calendar.monthrange(now.year, now.month)[1]
     if now.day == last_day and (now.hour, now.minute) >= (23, 50):
         _grant_award(conn, month_str(now))
+
+
+_AWARD_CHECKED_KEY = ""
 
 
 # ---------------------------------------------------------------- 전광판
@@ -907,12 +929,20 @@ def build_board(conn):
     return value
 
 
+def board_cached():
+    """지금 그대로 쓸 수 있는 전광판이 있으면 DB 접속 없이 바로 돌려준다."""
+    c = _BOARD_CACHE
+    if c and c[0] == today_str() and time.time() - c[1] < _BOARD_TTL:
+        return c[2]
+    return None
+
+
 def _board_changed():
     global _BOARD_CACHE
     _BOARD_CACHE = None
 
 
-_BOARD_TTL = 4.0
+_BOARD_TTL = 12.0
 _BOARD_CACHE = None
 
 
@@ -1271,6 +1301,35 @@ def api_check():
     return jsonify(result)
 
 
+# ---------------------------------------------- 실시간 위치(presence) 메모리 계층
+# 하트비트는 3초마다 온다.  그때마다 DB 왕복(이 서버 환경에서는 한 번에 0.7초쯤)을
+# 하면 응답이 1~3초 걸려 다른 사람 아바타가 뚝뚝 끊겨 보인다.  이 앱은
+# gunicorn 워커 1개(render.yaml `--workers 1`)로 돌기 때문에, 라운지에 있는
+# 사람의 위치·말풍선은 프로세스 메모리에 두고 바로 응답한다.
+#   · 마지막 자리는 30초에 한 번만 DB 에 저장한다 (다시 들어올 때 그 자리에 서게).
+#   · 응원 한마디도 메모리에 쌓아 두고 하트비트가 바로 집어간다(15초).
+_PRES = {}             # 이름 -> 위치·말풍선 + 프로필 외형
+_PRES_SAVED = {}       # 이름 -> 마지막으로 DB 에 저장한 시각
+_CHEERS = {}           # 받는 사람 -> [(시각, id, 보낸 사람)]
+_CHEER_SEQ = [0]
+_PRES_LOCK = threading.Lock()
+PRES_DB_EVERY = 30.0   # 초 — 이 간격으로만 DB 에 쓴다
+PRES_KEEP = 120.0      # 초 — 이만큼 조용한 사람은 메모리에서 정리
+
+
+def _pres_look(row):
+    """프로필 행 → 다른 사람 아바타를 그리는 데 필요한 외형 값."""
+    equipped = _loads(row["equipped"], {})
+    gender = row["gender"] if row["gender"] in ("f", "m") else "f"
+    return {"cloth": int(row["cloth"]), "hair": int(row["hair"]),
+            "gender": gender,
+            "equipped": {"cloth": equipped.get("cloth"),
+                         "hair": equipped.get("hair"),
+                         "accessory": equipped.get("accessory"),
+                         "hairstyle": equipped.get("hairstyle"),
+                         "outfit": equipped.get("outfit")}}
+
+
 @app.route("/api/presence", methods=["POST"])
 def api_presence():
     data = body()
@@ -1294,53 +1353,76 @@ def api_presence():
     bubble = clean_text(data.get("bubble"), 100) or ""
     emote = clean_text(data.get("emote"), 20) or ""
     now_epoch = time.time()
-    prev_updated = 0.0
-    with db() as conn:
-        ensure_profile(conn, name)
-        # 🔔 이번 신호를 넣기 전의 마지막 신호 시각 — 이 간격으로 '새로 들어옴'을 판단한다
-        prev = conn.one("SELECT updated FROM w3d_presence WHERE name=?", (name,))
-        prev_updated = float(prev["updated"]) if prev else 0.0
-        conn.execute(
-            "INSERT INTO w3d_presence(name, x, z, ry, sitting, bike, bubble,"
-            " emote, updated) VALUES(?,?,?,?,?,?,?,?,?)"
-            " ON CONFLICT(name) DO UPDATE SET x=excluded.x, z=excluded.z,"
-            " ry=excluded.ry, sitting=excluded.sitting, bike=excluded.bike,"
-            " bubble=excluded.bubble, emote=excluded.emote,"
-            " updated=excluded.updated",
-            (name, x, z, ry, 1 if data.get("sitting") else 0,
-             1 if data.get("bike") else 0, bubble, emote, now_epoch))
-        rows = conn.all(
-            "SELECT pr.*, p.cloth, p.hair, p.gender, p.equipped FROM w3d_presence pr"
-            " JOIN w3d_profiles p ON p.name=pr.name"
-            " WHERE pr.name<>? AND pr.updated>=?",
-            (name, now_epoch - 20))
-        others = []
-        for r in rows:
-            equipped = _loads(r["equipped"], {})
-            others.append({
-                "name": r["name"], "x": float(r["x"]), "z": float(r["z"]),
-                "ry": float(r["ry"]), "sitting": bool(r["sitting"]),
-                "bike": bool(r["bike"]), "bubble": r["bubble"],
-                "emote": r["emote"], "cloth": int(r["cloth"]),
-                "hair": int(r["hair"]),
-                "gender": (r["gender"] if "gender" in r.keys() else "f") or "f",
-                "equipped": {
-                    "cloth": equipped.get("cloth"),
-                    "hair": equipped.get("hair"),
-                    "accessory": equipped.get("accessory"),
-                    "hairstyle": equipped.get("hairstyle"),
-                    "outfit": equipped.get("outfit"),
-                },
-                "updated": float(r["updated"]),
-            })
-        cheer_rows = conn.all(
-            "SELECT id, from_name FROM w3d_cheer_msgs"
-            " WHERE to_name=? AND ts>=? ORDER BY id",
-            (name, now_epoch - 15))
-        cheers = [{"id": int(r["id"]), "from": r["from_name"]}
-                  for r in cheer_rows]
+
+    # 이 프로세스에서 이 사람의 첫 신호인가 / DB 에 저장할 때가 됐나
+    with _PRES_LOCK:
+        prev_entry = _PRES.get(name)
+        prev_updated = prev_entry["updated"] if prev_entry else 0.0
+    need_seed = prev_entry is None
+    need_save = (now_epoch - _PRES_SAVED.get(name, 0.0)) >= PRES_DB_EVERY
+
+    look = None
+    if need_seed or need_save:
+        # DB (어떤 이유로 실패해도 하트비트 자체는 계속 되게 한다)
+        try:
+            with db() as conn:
+                ensure_profile(conn, name)
+                if need_seed:
+                    prev = conn.one("SELECT updated FROM w3d_presence WHERE name=?",
+                                    (name,))
+                    prev_updated = float(prev["updated"]) if prev else 0.0
+                row = conn.one("SELECT cloth, hair, gender, equipped"
+                               " FROM w3d_profiles WHERE name=?", (name,))
+                if row:
+                    look = _pres_look(row)
+                conn.execute(
+                    "INSERT INTO w3d_presence(name, x, z, ry, sitting, bike, bubble,"
+                    " emote, updated) VALUES(?,?,?,?,?,?,?,?,?)"
+                    " ON CONFLICT(name) DO UPDATE SET x=excluded.x, z=excluded.z,"
+                    " ry=excluded.ry, sitting=excluded.sitting, bike=excluded.bike,"
+                    " bubble=excluded.bubble, emote=excluded.emote,"
+                    " updated=excluded.updated",
+                    (name, x, z, ry, 1 if data.get("sitting") else 0,
+                     1 if data.get("bike") else 0, bubble, emote, now_epoch))
+            _PRES_SAVED[name] = now_epoch
+        except Exception:
+            traceback.print_exc()
+
+    with _PRES_LOCK:
+        old = _PRES.get(name) or {}
+        info = dict(old)
+        info.update({"x": x, "z": z, "ry": ry,
+                     "sitting": bool(data.get("sitting")),
+                     "bike": bool(data.get("bike")),
+                     "bubble": bubble, "emote": emote, "updated": now_epoch})
+        if look:
+            info.update(look)
+        info.setdefault("cloth", DEFAULT_CLOTH)
+        info.setdefault("hair", DEFAULT_HAIR)
+        info.setdefault("gender", "f")
+        info.setdefault("equipped", {})
+        _PRES[name] = info
+        if len(_PRES) > 200:
+            for gone in [k for k, v in _PRES.items()
+                         if now_epoch - v["updated"] > PRES_KEEP]:
+                _PRES.pop(gone, None)
+        others = [
+            {"name": who, "x": e["x"], "z": e["z"], "ry": e["ry"],
+             "sitting": e["sitting"], "bike": e["bike"],
+             "bubble": e["bubble"], "emote": e["emote"],
+             "cloth": int(e["cloth"]), "hair": int(e["hair"]),
+             "gender": e["gender"], "equipped": e["equipped"],
+             "updated": e["updated"]}
+            for who, e in _PRES.items()
+            if who != name and e["updated"] >= now_epoch - 20]
+        got = _CHEERS.get(name) or []
+        cheers = [{"id": cid, "from": who}
+                  for (ts, cid, who) in got if ts >= now_epoch - 15]
+        if got:
+            _CHEERS[name] = [(ts, cid, who) for (ts, cid, who) in got
+                             if ts >= now_epoch - 60]
     # 🔔 다른 참가자가 라운지에 새로 들어온 순간이면 (본인을 뺀) 다른 기기로 알림.
-    #    하트비트(2.5초)마다는 notify_entry 안에서 걸러진다.
+    #    하트비트마다는 notify_entry 안에서 걸러진다.
     try:
         push_service.notify_entry(name, prev_updated, now_epoch)
     except Exception:
@@ -1355,20 +1437,30 @@ def api_cheer_msg():
     to_name = clean_name(data.get("to"))
     if not name or not to_name or name == to_name:
         return err("요청이 올바르지 않아요.")
+    now_epoch = time.time()
+    with _PRES_LOCK:
+        _CHEER_SEQ[0] += 1
+        _CHEERS.setdefault(to_name, []).append((now_epoch, _CHEER_SEQ[0], name))
     with db() as conn:
         ensure_profile(conn, name)
         conn.execute(
             "INSERT INTO w3d_cheer_msgs(from_name, to_name, ts)"
-            " VALUES(?,?,?)", (name, to_name, time.time()))
-        conn.execute("DELETE FROM w3d_cheer_msgs WHERE ts<?",
-                     (time.time() - 3600,))
+            " VALUES(?,?,?)", (name, to_name, now_epoch))
+        # 오래된 응원은 가끔만 치운다 (요청마다 지우면 왕복이 하나 더 는다)
+        if _CHEER_SEQ[0] % 20 == 0:
+            conn.execute("DELETE FROM w3d_cheer_msgs WHERE ts<?",
+                         (now_epoch - 3600,))
     return jsonify({"ok": True})
 
 
 @app.route("/api/board")
 def api_board():
-    with db() as conn:
-        board = build_board(conn)
+    # 한 번 만든 전광판은 12초 동안 그대로 준다 — 이 왕복이 3초에 한 번씩
+    # DB 까지 다녀오던 것을 대부분 없앤다(도장을 찍으면 즉시 버리므로 최신).
+    board = board_cached()
+    if board is None:
+        with db() as conn:
+            board = build_board(conn)
     return jsonify({"ok": True, "board": board})
 
 
