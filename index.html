@@ -37,8 +37,8 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 #seatBtn{flex:none;border:0;background:#5a4632;color:#fff6e6;font-weight:800;font-size:14.5px;padding:11px 20px;border-radius:14px;cursor:pointer;font-family:inherit;box-shadow:0 4px 12px rgba(74,52,35,.22)}
 #timerBarWrap{display:none;height:7px;border-radius:999px;background:#f0e4cb;margin-top:11px;overflow:hidden}
 #timerBar{height:100%;width:0%;border-radius:999px;background:#e07b2a;transition:width .4s}
-#joy{position:fixed;left:16px;bottom:calc(122px + env(safe-area-inset-bottom));z-index:21;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.4);border:1.5px solid rgba(255,255,255,.85);display:none;touch-action:none}
-#joyKnob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 4px 14px rgba(110,80,40,.3);transform:translate(-50%,-50%)}
+#joy{position:fixed;left:14px;bottom:calc(134px + env(safe-area-inset-bottom));z-index:23;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.4);border:1.5px solid rgba(255,255,255,.85);display:none;touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;pointer-events:none;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 4px 14px rgba(110,80,40,.3);transform:translate(-50%,-50%)}
 #hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:19;font-size:11.5px;color:#7a6750;background:rgba(255,255,255,.78);padding:5px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}
 #toast{position:fixed;left:50%;bottom:calc(300px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:60;background:#fff6e6;color:#4a3423;font-size:15.5px;font-weight:800;padding:13px 26px;border-radius:999px;border:1.5px solid #e8d3ac;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center;box-shadow:0 8px 22px rgba(110,80,40,.18)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -66,8 +66,8 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 #enterBtn:active{transform:scale(.98)}
 #startCard .foot{margin-top:12px;font-size:11.5px;color:#b09a7c}#startCard .sub{font-size:12px;font-weight:800;letter-spacing:.28em;color:#a98a68;margin-bottom:4px}
 #coinBadge{display:inline-block;margin-left:6px;background:#fff3d6;color:#a86a10;font-size:11.5px;font-weight:900;padding:2px 9px;border-radius:999px}
-#emoteBar{position:fixed;right:12px;bottom:calc(128px + env(safe-area-inset-bottom));z-index:22;display:none;gap:5px}
-#emoteBar button{border:1px solid rgba(190,160,120,.4);background:rgba(255,255,255,.95);font-size:16px;width:38px;height:38px;flex:none;border-radius:50%;cursor:pointer;box-shadow:0 4px 12px rgba(120,90,50,.2)}
+#emoteBar{position:fixed;right:12px;bottom:calc(138px + env(safe-area-inset-bottom));z-index:22;display:none;gap:5px;pointer-events:none}
+#emoteBar button{pointer-events:auto;touch-action:manipulation;border:1px solid rgba(190,160,120,.4);background:rgba(255,255,255,.95);font-size:16px;width:38px;height:38px;flex:none;border-radius:50%;cursor:pointer;box-shadow:0 4px 12px rgba(120,90,50,.2)}
 #sheetScrim{position:fixed;inset:0;z-index:55;background:rgba(74,58,44,.32);display:none;align-items:flex-end;justify-content:center}
 #sheetScrim.open{display:flex}
 #sheet{background:#fffdf7;width:min(560px,100%);max-height:86vh;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;box-shadow:0 -8px 30px rgba(60,40,20,.20)}
@@ -2364,8 +2364,8 @@ addEventListener("keydown",e=>{skipIntro();keys[e.key.toLowerCase()]=true;});
 addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;});
 const joy=document.getElementById("joy"),knob=document.getElementById("joyKnob");
 let joyId=null;
-joy.addEventListener("pointerdown",e=>{skipIntro();joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);});
-joy.addEventListener("pointermove",e=>{if(e.pointerId===joyId)joyMove(e);});
+joy.addEventListener("pointerdown",e=>{e.preventDefault();skipIntro();joyId=e.pointerId;try{joy.setPointerCapture(e.pointerId);}catch(_){}joyMove(e);});
+joy.addEventListener("pointermove",e=>{if(e.pointerId===joyId){e.preventDefault();joyMove(e);}});
 function joyEnd(e){if(e.pointerId!==joyId)return;joyId=null;joyVec={x:0,y:0};
  knob.style.transform="translate(-50%,-50%)";}
 joy.addEventListener("pointerup",joyEnd);joy.addEventListener("pointercancel",joyEnd);
@@ -2373,8 +2373,10 @@ function joyMove(e){const r=joy.getBoundingClientRect();
  let dx=(e.clientX-(r.left+r.width/2))/(r.width/2);
  let dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
  const len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len;}
- joyVec={x:dx,y:dy};
- knob.style.transform="translate(calc(-50% + "+dx*30+"px),calc(-50% + "+dy*30+"px))";}
+ const mag=Math.min(1,len),DZ=.14;
+ const scaled=mag<DZ?0:(mag-DZ)/(1-DZ);
+ joyVec=scaled?{x:dx/mag*scaled,y:dy/mag*scaled}:{x:0,y:0};
+ knob.style.transform="translate(calc(-50% + "+dx*36+"px),calc(-50% + "+dy*36+"px))";}
 /* ===== 입장 ===== */
 const CLOTH=[0xe3b7ac,0xb7c3bd,0x93b29a,0xecc9a3,0xd3c6bd,0xeeddab,0x8fb0a2,0xf2f0ea];
 const HAIR=[0x3a2c22,0x5a4030,0x7a4a2c,0xa86a3a,0x222222,0x8c8c94,0xd9b98c,0xb96a7a];
@@ -3762,7 +3764,7 @@ function animate(){requestAnimationFrame(animate);
   if(ix||iz){walkTarget=null;pendingSeat=null;
    const sin=Math.sin(camYaw),cos=Math.cos(camYaw);
    const wx=ix*cos+iz*sin,wz=-ix*sin+iz*cos;
-   const len=Math.hypot(wx,wz)||1,speed=8.7;
+   const len=Math.hypot(wx,wz)||1,mag=Math.min(1,Math.hypot(ix,iz)),speed=8.7*(.35+.65*mag);
    p.x+=wx/len*speed*dt;p.z+=wz/len*speed*dt;collide(p);
    me.group.rotation.y=Math.atan2(wx/len,wz/len);moving=true;}
   else if(walkTarget){const dx=walkTarget.x-p.x,dz=walkTarget.z-p.z,d=Math.hypot(dx,dz);
