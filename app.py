@@ -398,17 +398,26 @@ def _normalize_database_url(raw):
     return url
 
 
+_DB_ERROR = ""
+
+
 def _detect_db():
     """DATABASE_URL이 있으면 PostgreSQL을 시도하고 실패하면 SQLite."""
+    global _DB_ERROR
     url = _normalize_database_url(os.environ.get("DATABASE_URL", ""))
-    if url:
+    if not url:
+        _DB_ERROR = "DATABASE_URL 없음"
+    else:
         try:
             conn = _connect_postgres(url)
             _init_schema(conn)
             conn.close()
             return "postgres"
         except Exception as exc:  # 연결 실패 시 SQLite로 폴백
-            print("[wezest-3d] PostgreSQL 연결 실패, SQLite로 폴백: %s" % exc)
+            msg = re.sub(r"postgres(?:ql)?://\S+", "[주소 가림]", str(exc))
+            msg = re.sub(r"password[^\s]*", "password=[가림]", msg, flags=re.I)
+            _DB_ERROR = "%s: %s" % (exc.__class__.__name__, msg[:200])
+            print("[wezest-3d] PostgreSQL 연결 실패, SQLite로 폴백: %s" % _DB_ERROR)
     conn = _connect_sqlite()
     _init_schema(conn)
     conn.close()
@@ -784,7 +793,8 @@ def pwa_icons():
 
 @app.route("/api/health")
 def health():
-    return jsonify({"ok": True, "app": "wezest-3d", "db": DB_KIND})
+    return jsonify({"ok": True, "app": "wezest-3d", "db": DB_KIND,
+                    "db_error": _DB_ERROR})
 
 
 @app.route("/api/enter", methods=["POST"])
