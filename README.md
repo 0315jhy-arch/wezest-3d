@@ -147,6 +147,7 @@ Neon 왕복 한 번이 0.3~0.7초라, 문장 수가 곧 체감 속도였다.
 - `bench/smoke.sh` — 주요 API 가 그대로 동작하는지(두 사람이 서로 보이는지 포함)
 - `bench/pg_check.sh` — 로컬 PostgreSQL 로 도장·자동 로그인 문장 수와 존 캐시 정합성 검증
 - `bench/zones.sh` — 모든 존 시트 열기 시간(0ms 즉시)·쓰기 후 반영·콘솔 오류 0건
+- `bench/prod_zones.py` — 운영 존 API·시트 열기 실측(읽기 전용)
 - `bench/reaction.sh` — 도장판 열기·도장 누르기 체감(ms)과 연타 정합성
 - `bench/prod_speed.py` — 운영 실측(TTFB·1왕복·dry 점검·콘솔 오류)
 - `bench/run.sh [이름] [초]` — 로드·fps·프레임 시간·API 시간 기록(JSON)
@@ -191,8 +192,10 @@ Neon 왕복 한 번이 0.3~0.7초라, 문장 수가 곧 체감 속도였다.
   (render.yaml `--workers 1`).
 
 **검증 (2026-12-11 실측)**
-- `bench/zones.sh` — 26개 존: 시트 열림 최대 **0.8ms**, 다시 열면 내용까지 **0.2~21ms**,
+- `bench/zones.sh` — 26개 존: 시트 열림 최대 **5~6ms**, 다시 열면 내용까지 **5ms 안**,
   쓰기(후기·소원·약속·피드·사진) 뒤 새 내용이 27~37ms 안에 보임, 콘솔 오류 0건.
+- `bench/prod_zones.py` — 운영 실측(읽기만, **쓰기 0건**): 존 API 두 번째 응답 51~90ms,
+  화면에서 시트 열기 0.3~4.6ms(첫 열기)·내용 0ms(다시 열기), 콘솔 오류 0건.
 - `bench/pg_check.sh` — `/api/soop` 1→0, `/api/reviews` 1→0, `/api/wishes` 2→0,
   `/api/zones?zone=audio` 4→0, `/api/rankings` 3→0, `/api/feed` 2→0, `/api/shop` 1→0 문장,
   쓰기 뒤 즉시 다시 읽기까지 93개 확인.
