@@ -976,7 +976,7 @@ zoneSignTap("💻 SOOP 미팅존",18,17.4,Math.PI,"soop");
 [-2.7,-.9,.9,2.7].forEach(dx=>chair(18+dx,12.8,0,0xb7c3bd,null,"SOOP 미팅존"));
 chair(15.6,10.6,.25,0xb7c3bd,null,"SOOP 미팅존");chair(20.4,10.6,-.25,0xb7c3bd,null,"SOOP 미팅존");
 /* 🚴 라이드 W */
-zoneRug("ride",-24.5,0,3.3,0xf6e8d8,1.08);zoneSignTap("🚴‍♀️ 25센트 라이드",-27.6,0,Math.PI/2,"ride");
+zoneRug("ride",-24.5,0,3.3,0xf6e8d8,1.08);/* 뒷벽 글씨 없음 — 입구 간판은 파사드에 */
 function bike(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.PI/2;scene.add(g);
  /* 앞뒤 안정 바 + 이동 바퀴 + 높이 조절 발 */
  [.98,-.98].forEach(dz=>{const bar=CY(.055,.055,1.2,0x1d1f22,0,.1,dz,g,12);bar.rotation.z=Math.PI/2;setMat(bar,MATBLACK);
@@ -1909,7 +1909,10 @@ let ceilingGroup=new THREE.Group();scene.add(ceilingGroup);
   const band=mesh(new THREE.CylinderGeometry(4.95,4.95,.85,28,1,true,seg[0],seg[1]),
    new THREE.MeshStandardMaterial({color:0xf8f4ea,roughness:.8,side:THREE.DoubleSide}),
    0,4.55,0,g);band.castShadow=false;});
- /* 뒷벽 25 CENT RIDE 글씨 제거 */})();
+ /* 입구 간판 유지: 파사드 밴드 정면(광장 쪽) */
+ const entrySign=signPlane("🚴 25 CENT RIDE",4.6,.8,"#f8f4ea","#2e7d32",92);
+ entrySign.position.set(5.02,4.55,0);entrySign.rotation.y=Math.PI/2;g.add(entrySign);
+ zoneTap(entrySign,"ride");})();
 /* 중앙 식물 아일랜드 + 주황 의자 + 바다 LED 기둥 */
 (function(){const g=new THREE.Group();g.position.set(0,0,-9.8);scene.add(g);
  const baseI=CY(1,1,.85,0xd8d2c6,0,.43,0,g,40);baseI.scale.set(5.1,1,1.25);
