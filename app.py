@@ -31,7 +31,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-12.3"
+APP_REV = "2026-12-12.4"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -121,13 +121,13 @@ _OUTFITS = [
     ("of_m_jacket", "재킷", 60, "m", "🧥", "세련된 재킷 코디"),
     ("of_m_suit", "정장", 80, "m", "💼", "세미나용 단정한 정장"),
     ("of_m_tux", "턱시도", 120, "m", "🤵", "멋진 파티 턱시도"),
-    # 남녀 공용 브랜드 의상 (가장 비싼 프리미엄, 암웨이 딱지 부착)
+    # 남녀 공용 브랜드 의상 (가장 비싼 프리미엄, 암웨이 뱃지 부착)
     ("of_all_ride_tee", "25센트라이드 티셔츠", 200, "all", "🚴",
-     "검정 티셔츠에 25 CENT RIDE 로고 · 암웨이 딱지"),
+     "검정 티셔츠에 25 CENT RIDE 로고"),
     ("of_all_gut_tee", "것모닝 티셔츠", 200, "all", "☀️",
-     "gut morning 로고 티셔츠 · 암웨이 딱지"),
+     "gut morning 로고 티셔츠"),
     ("of_all_queen_apron", "퀸 로고 빨간 앞치마", 200, "all", "👑",
-     "빨간 앞치마에 Amway Queen 로고 · 암웨이 딱지"),
+     "빨간 앞치마에 Amway Queen 로고"),
 ]
 BASIC_HAIRSTYLE = {"f": "hs_f_long", "m": "hs_m_basic"}
 BASIC_OUTFIT = {"f": "of_f_dress", "m": "of_m_shirt"}
@@ -1688,6 +1688,8 @@ PRES_KEEP = 120.0      # 초 — 이만큼 조용한 사람은 메모리에서 �
 # 있을 때)~0.2초(움직일 때)라 10초면 열 번 이상 놓친 셈 — 잠깐 끊겨도 남아 있고,
 # 정말 나간 사람은 몇 초 안에 숫자에서 빠진다. (앱을 닫으면 leave 신호가 와서 즉시 빠진다.)
 PRES_ALIVE = 10.0
+# 다른 사람 화면에도 보이는 '앉아서 하는 행동' — 지금은 퀸쿡존 요리 하나.
+_PRES_ACTS = {"cook"}
 
 
 def _pres_public(who, e, now_epoch):
@@ -1696,6 +1698,7 @@ def _pres_public(who, e, now_epoch):
             "y": e.get("y", 0.0),
             "sitting": e["sitting"], "bike": e["bike"],
             "bubble": e["bubble"], "emote": e["emote"],
+            "act": e.get("act", ""),
             "cloth": int(e["cloth"]), "hair": int(e["hair"]),
             "gender": e["gender"], "equipped": e["equipped"],
             "updated": e["updated"]}
@@ -1751,6 +1754,10 @@ def api_presence():
     y = max(-4.0, min(12.0, y))
     bubble = clean_text(data.get("bubble"), 100) or ""
     emote = clean_text(data.get("emote"), 20) or ""
+    # act: 자리에 앉아서 하는 행동("cook" = 퀸쿡존에서 요리). 다른 사람 화면도 같이 본다.
+    act = clean_text(data.get("act"), 12) or ""
+    if act not in _PRES_ACTS:
+        act = ""
     now_epoch = time.time()
 
     # 앱을 닫거나 다른 화면으로 떠날 때 — 숫자에서 바로 빠지게 한다.
@@ -1802,7 +1809,8 @@ def api_presence():
         info.update({"x": x, "z": z, "y": y, "ry": ry,
                      "sitting": bool(data.get("sitting")),
                      "bike": bool(data.get("bike")),
-                     "bubble": bubble, "emote": emote, "updated": now_epoch})
+                     "bubble": bubble, "emote": emote, "act": act,
+                     "updated": now_epoch})
         if look:
             info.update(look)
         info.setdefault("cloth", DEFAULT_CLOTH)
@@ -2591,6 +2599,71 @@ _ASK_INTENTS = [
 
 _ASK_FOLLOW = ("그거", "그건", "그럼", "그 제품", "이거", "이건", "그쪽", "거기", "그게", "그 제품은")
 
+# --- 세부 스펙 ("유산균 몇 살부터?", "치약 1세트 몇 개?") --------------------
+#   amway.co.kr 상품 페이지의 '제품 요약'·'상품 필수정보' 본문에서 실제로 확인한
+#   내용만 적는다(2026-12-12 확인).  가격·PV 는 여기 적지 않는다 — 늘 실시간 조회.
+_ASK_SPECS = {
+    "프로바이오틱스": [
+        {"keys": ("몇 살", "몇살", "몇개월", "개월", "아이", "어린이", "유아", "아기",
+                  "키즈", "학생", "청소년", "연령", "나이"),
+         "label": "아이·연령",
+         "text": "공식 상품 필수정보에는 '최소 연령' 표기가 없어요. 대신 ‘어린이가 함부로 "
+                 "섭취하지 않도록 1일 섭취량과 방법을 지도하세요’, ‘질환이 있거나 의약품을 "
+                 "먹고 있으면 전문가 상담 후 섭취하세요’라고 적혀 있어요. 그래서 아이에게 "
+                 "처음 줄 때는 소아과·약사와 먼저 상의하는 게 안전해요. (사이트에서 "
+                 "‘키즈유산균’으로는 어린이 전용 제품이 검색되지 않아요. 어린이 라인은 "
+                 "뉴트리키즈예요 — 뉴트리키즈 이뮤니티 플러스 30포, 30일분.)"},
+        {"keys": ("몇 개", "몇개", "개입", "몇 포", "몇포", "구성", "세트", "들어있",
+                  "들어 있", "용량", "몇 박스", "한 박스"),
+         "label": "구성·개수",
+         "text": "프로바이오틱스는 30포(1.5g×30포=45g, 30일분)와 90포(90일분) 두 가지예요. "
+                 "1박스(1세트)에 30포 또는 90포가 들어 있어요."},
+        {"keys": ("하루", "1일", "몇 번", "언제", "먹는", "섭취"),
+         "label": "먹는 법",
+         "text": "1일 1회 1포를 그대로 또는 찬물·찬 음료와 함께 먹어요. 1포에 100억 CFU가 "
+                 "들어 있어요."},
+        {"keys": ("보관", "유통기한", "소비기한"),
+         "label": "보관",
+         "text": "직사광선을 피한 서늘하고 건조한 곳, 어린이 손이 닿지 않는 곳에 보관하세요."},
+        {"keys": ("종류", "라인", "다른", "어떤 게", "차이"),
+         "label": "장 건강 라인",
+         "text": "장 건강 라인은 프로바이오틱스(30포·90포), 밸런스 위드인 이뮤니티·슬림핏"
+                 "(각 30캡슐)·더블유(30포), 마이크로바이옴 1~6(각 30포), 비긴(30포), "
+                 "뉴트리 화이버 파우더(30포)처럼 나뉘어 있어요."},
+    ],
+    "글리스터": [
+        {"keys": ("몇 개", "몇개", "개입", "몇 세트", "구성", "세트", "들어있", "들어 있"),
+         "label": "세트 구성·개수",
+         "text": "치약은 세트마다 개수가 달라요 — ① 낱개: 글리스터 프로액션 컴플리트 치약 "
+                 "200g 1개입 ② 여행용: 같은 치약 50g×6개입 ③ 글리스터 에센셜 선물세트: "
+                 "200g 2개 + 50g 2개 = 모두 4개입. 그래서 1세트에 1개·4개·6개로 달라요."},
+        {"keys": ("불소", "성분", "어린이", "아이", "몇 살", "몇살", "유아"),
+         "label": "불소·아이",
+         "text": "프로액션 컴플리트 치약 200g은 의약외품이고 불소 950ppm이 들어 있어요. "
+                 "아이와 함께 쓸 때는 삼키지 않도록 보호자가 봐 주세요."},
+        {"keys": ("주문", "구매", "제한", "몇 개까지", "몇개까지"),
+         "label": "주문 단위",
+         "text": "낱개 치약은 조당 48개까지 주문할 수 있고, 12개 단위로 주문하면 랩핑해서 "
+                 "출고돼요."},
+    ],
+    "더블엑스": [
+        {"keys": ("몇 정", "몇정", "몇 개", "몇개", "구성", "세트", "들어있", "들어 있"),
+         "label": "구성·개수",
+         "text": "더블엑스는 3팩 구성(멀티비타민·멀티미네랄·식물영양소)이고 124정×3팩 "
+                 "31일분이에요. 팩마다 한 정씩 먹는 구조예요."},
+    ],
+    "뉴트리 파이토 푸로틴": [
+        {"keys": ("용량", "몇 g", "몇g", "구성", "스푼", "몇 인분", "세트"),
+         "label": "용량·구성",
+         "text": "뉴트리 파이토 푸로틴은 900g 통이 기본이고, 450g과 스틱(14포) 구성도 있어요."},
+    ],
+}
+
+_ASK_AGE_WORDS = ("몇 살", "몇살", "몇개월", "개월", "연령", "나이", "아이", "어린이",
+                  "유아", "아기", "키즈", "학생", "청소년")
+_ASK_COUNT_WORDS = ("몇 개", "몇개", "개입", "구성", "세트", "들어있", "들어 있",
+                    "몇 포", "몇포", "몇 정", "몇정", "용량")
+
 
 def _ask_clean(text, limit=160):
     text = str(text or "").replace("\u200b", "").replace("\ufeff", "")
@@ -2626,6 +2699,9 @@ def _ask_live_search(term):
     url = "https://r.jina.ai/https://www.amway.co.kr/search?text=" + \
         urllib.parse.quote(key)
     md = _http_text(url, _ASK_LIVE_TIMEOUT)
+    if not md:
+        # 한 번 튕기거나 느릴 때가 있다 — 조용히 한 번만 다시(BoT 응답은 빨라서 손해가 적다).
+        md = _http_text(url, _ASK_LIVE_TIMEOUT + 2)
     items = []
     if md:
         seen = set()
@@ -2754,6 +2830,70 @@ def _ask_match_all(question, limit=3):
     return out
 
 
+def _ask_spec_lines(products, question, intents, limit=3):
+    """제품의 세부 스펙에서 물어본 부분(연령·개수·용량·섭취)만 골라 답한다.
+
+    '유산균 몇살아이부터먹여도되나요?' 처럼 규격·연령을 콕 집어 물으면
+    내장 지식의 '이런 분께' 한 줄로는 답이 안 된다. 공식 페이지에서 확인한
+    문장(_ASK_SPECS)을 그대로 짚어 준다."""
+    q = question.lower()
+    q_nospace = re.sub(r"\s+", "", q)
+    out = []
+    seen = set()
+    for product in products[:2]:
+        for spec in _ASK_SPECS.get(product["name"], []):
+            keys = spec["keys"]
+            if not any(k in q or re.sub(r"\s+", "", k) in q_nospace for k in keys):
+                continue
+            if spec["label"] in seen:
+                continue
+            seen.add(spec["label"])
+            out.append("· %s  %s" % (spec["label"], spec["text"]))
+            if len(out) >= limit:
+                return out
+    return out
+
+
+def _ask_live_detail(question, products, live, limit=2):
+    """상세 페이지 본문에서 질문 키워드(연령·개수·용량·섭취)가 들어간 실제 문장을 뽑는다.
+
+    r.jina.ai 로 받은 글에서 '숫자 + 규격 낱말'이 함께 있는 짧은 문장만 고른다.
+    (페이지가 이미지로만 된 경우엔 아무것도 못 찾는다 — 그때는 내장 스펙이 답한다.)"""
+    url = (live or {}).get("pv_url") or ((live or {}).get("items") or [{}])[0].get("url")
+    if not url or not products:
+        return []
+    q = question.lower()
+    keys = tuple(k for k in (_ASK_AGE_WORDS + _ASK_COUNT_WORDS)
+                 if k in q or re.sub(r"\s+", "", k) in re.sub(r"\s+", "", q))
+    if not keys:
+        return []
+    now = time.time()
+    with _ASK_LIVE_LOCK:
+        hit = _ASK_PAGE_CACHE.get("text:" + url)
+    if hit and now - hit[0] < _ASK_LIVE_TTL:
+        text = hit[1]
+    else:
+        text = _http_text("https://r.jina.ai/" + url, _ASK_LIVE_TIMEOUT)
+        with _ASK_LIVE_LOCK:
+            _ASK_PAGE_CACHE["text:" + url] = (now, text)
+    if not text:
+        return []
+    out, seen = [], set()
+    for raw in re.split(r"[\n\u2022]", text):
+        line = re.sub(r"\s+", " ", raw).strip(" -*\t")
+        if not (8 <= len(line) <= 120) or not re.search(r"\d", line):
+            continue
+        if not any(k in line for k in keys):
+            continue
+        if line in seen:
+            continue
+        seen.add(line)
+        out.append("· 상세페이지  " + line)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def _ask_price_lines(live, pv, limit=4):
     if not live or not live.get("items"):
         return []
@@ -2790,6 +2930,9 @@ def _ask_focus(product, intents, live, pv, question):
                      "라벨 사진을 보내주시면 같이 읽어 드릴게요.")
     if "caution" in intents:
         lines.append("· 주의  " + " / ".join(product["cautions"][:2]))
+    specs = _ask_spec_lines([product], question, intents)
+    if specs:
+        lines.extend(specs)
     if "target" in intents or "effect" in intents:
         lines.append("· 이런 분께  %s" % product["target"])
         lines.append("· 핵심  %s" % product["gist"])
@@ -2821,6 +2964,11 @@ def _ask_local(question, products, live, history, intents):
     if product:
         lines.append("💛 %s 상담" % product["name"])
         lines.append("핵심  %s" % product["gist"])
+        # 규격·연령처럼 콕 집어 물은 것은 공식 확인값으로 먼저 답한다.
+        specs = _ask_spec_lines(products, question, intents)
+        lines.extend(specs)
+        if not specs:
+            lines.extend(_ask_live_detail(question, products, live, 2))
         if "effect" in intents or "target" in intents:
             lines.append("· 이런 분께  %s" % product["target"])
         feats = product["features"]
@@ -2992,6 +3140,11 @@ def _ask_context(products, live, topic):
                         " / ".join(product["features"]), product["howto"],
                         " / ".join(product["cautions"]),
                         ", ".join(product["pairs"]), product["target"], product["tip"]))
+        specs = [s for s in _ASK_SPECS.get(product["name"], [])]
+        if specs:
+            # 공식 상품 페이지에서 확인한 규격·연령·섭취 문장 (추측 금지)
+            parts.append("[공식 확인 스펙 · amway.co.kr]\n" + "\n".join(
+                "- %s: %s" % (s["label"], s["text"]) for s in specs))
     if live and live.get("items"):
         rows = ["%s %s원" % (i["name"], format(i["price"], ",")) for i in live["items"][:5]]
         pv = live.get("pv") or {}
@@ -3069,8 +3222,37 @@ ZONE_IDS = {"wish_tree", "ride", "derma", "cafe", "queen", "sofa",
 
 
 def _zone_coin(conn, name, zone):
-    """참여·인증샷 합쳐 하루·존당 +20 한 번."""
+    """존 인증샷 — 하루·존당 +20 한 번."""
     return award_coins(conn, name, today_str(), "zone:" + zone, 20)
+
+
+def _join_reason(sid):
+    """약속 하나에 붙는 코인 사유 — 약속마다 따로 세므로 같은 날 여러 약속은 각각 1개."""
+    return "join:%d" % int(sid)
+
+
+def _join_coin(conn, name, sid):
+    """약속 '같이하기'는 코인 1개만 준다(같은 약속을 다시 눌러도 1개)."""
+    return award_coins(conn, name, today_str(), _join_reason(sid), 1)
+
+
+def _unjoin_coin(conn, name, sid):
+    """같이하기를 취소하면 그때 준 코인 1개를 도로 뺀다(잔액 0 미만 금지).
+
+    같은 날 취소하면 그날 기록을, 날이 바뀌었으면 가장 최근 기록을 회수한다.
+    회수액(음수) 또는 0 을 돌려준다.
+    """
+    reason = _join_reason(sid)
+    row = conn.one(
+        "SELECT amount, day FROM w3d_coin_log WHERE name=? AND day=? AND reason=?",
+        (name, today_str(), reason))
+    if not row:
+        row = conn.one(
+            "SELECT amount, day FROM w3d_coin_log WHERE name=? AND reason=?"
+            " ORDER BY created_at DESC LIMIT 1", (name, reason))
+    if not row:
+        return 0
+    return revoke_coins(conn, name, row["day"], reason)
 
 
 def _session_dict_from(row, joins):
@@ -3235,6 +3417,8 @@ def api_zone_join():
                 "DELETE FROM w3d_zone_joins WHERE session_id=? AND name=?",
                 (sid, name))
             now_joined = False
+            # 같이하기를 취소하면 지급했던 1개를 다시 뺀다(음수 방지).
+            earned = _unjoin_coin(conn, name, sid)
         else:
             count = conn.one(
                 "SELECT COUNT(*) AS c FROM w3d_zone_joins WHERE session_id=?",
@@ -3245,7 +3429,8 @@ def api_zone_join():
                 "INSERT INTO w3d_zone_joins(session_id, name, day, ts)"
                 " VALUES(?,?,?,?)", (sid, name, today_str(), ts_str()))
             now_joined = True
-            earned = _zone_coin(conn, name, row["zone"])
+            # 약속 같이하기는 코인 1개만 — 인증샷(+20)과 따로 센다.
+            earned = _join_coin(conn, name, sid)
         result = {"ok": True, "joined": now_joined, "earned": earned,
                   "coins": get_coins(conn, name),
                   "session": _session_dict(conn, row)}
