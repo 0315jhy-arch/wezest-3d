@@ -456,9 +456,108 @@ const winTex=canvasTex(256,256,(ctx,w,h)=>{const gr=ctx.createLinearGradient(0,0
  [[60,60,34],[95,52,26],[180,90,30],[210,80,22]].forEach(c=>{ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,7);ctx.fill();});
  ctx.fillStyle="#b9d3b0";ctx.beginPath();ctx.ellipse(40,256,120,52,0,0,7);ctx.fill();
  ctx.fillStyle="#9dbf96";ctx.beginPath();ctx.ellipse(220,256,130,64,0,0,7);ctx.fill();});
+/* ===== 실시간 날씨 창문 (Open-Meteo, 실패 시 시간대 폴백) ===== */
+const weatherCanvas=document.createElement("canvas");
+weatherCanvas.width=512;weatherCanvas.height=384;
+const wctx=weatherCanvas.getContext("2d");
+const weatherTex=new THREE.CanvasTexture(weatherCanvas);
+weatherTex.colorSpace=THREE.SRGBColorSpace;
+let weatherState={code:0,isDay:1,temp:null,label:""};
+function weatherKind(code){
+ if(code>=71&&code<=77||code===85||code===86)return "snow";
+ if(code>=51&&code<=67||code>=80&&code<=82||code>=95)return "rain";
+ if(code===45||code===48)return "fog";
+ if(code>=1&&code<=3)return "cloud";
+ return "clear";}
+const drops=Array.from({length:90},()=>({x:Math.random()*512,y:Math.random()*384,s:6+Math.random()*10}));
+const flakes=Array.from({length:110},()=>({x:Math.random()*512,y:Math.random()*384,r:1.5+Math.random()*3,s:.6+Math.random()*1.4,ph:Math.random()*7}));
+const stars=Array.from({length:90},()=>({x:Math.random()*512,y:Math.random()*220,r:.6+Math.random()*1.6}));
+const buildings=Array.from({length:14},(_,i)=>({x:i*38-8,w:30+((i*37)%22),h:70+((i*53)%90)}));
+function drawWeather(t){
+ const h=new Date().getHours(),kind=weatherKind(weatherState.code);
+ const night=weatherState.isDay===0||h>=19||h<6;
+ const dawn=!night&&(h>=5&&h<8),dusk=!night&&h>=17;
+ const ctx=wctx,W=512,H=384;
+ const sky=ctx.createLinearGradient(0,0,0,H);
+ if(night){sky.addColorStop(0,"#0d1830");sky.addColorStop(.7,"#24365c");sky.addColorStop(1,"#3a4a72");}
+ else if(dawn||dusk){sky.addColorStop(0,"#7fa8d8");sky.addColorStop(.55,"#f2b183");sky.addColorStop(1,"#f7d9a8");}
+ else if(kind==="rain"||kind==="fog"){sky.addColorStop(0,"#8fa3b5");sky.addColorStop(1,"#c3cfd8");}
+ else if(kind==="cloud"){sky.addColorStop(0,"#a8c4dc");sky.addColorStop(1,"#dcebf5");}
+ else{sky.addColorStop(0,"#5fb2ef");sky.addColorStop(.65,"#a5dcf7");sky.addColorStop(1,"#e3f5fd");}
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ if(night){ctx.fillStyle="#fff";
+  stars.forEach(s2=>{ctx.globalAlpha=.5+.5*Math.sin(t*.002+s2.x);ctx.beginPath();ctx.arc(s2.x,s2.y,s2.r,0,7);ctx.fill();});
+  ctx.globalAlpha=1;ctx.fillStyle="#f6ecd2";ctx.beginPath();ctx.arc(428,66,26,0,7);ctx.fill();
+  ctx.fillStyle="#16233f";ctx.beginPath();ctx.arc(416,58,22,0,7);ctx.fill();}
+ else if(kind==="clear"||dawn||dusk){
+  const sx=dawn?90:dusk?422:428,sy=dawn||dusk?215:70;
+  const glow=ctx.createRadialGradient(sx,sy,8,sx,sy,95);
+  glow.addColorStop(0,"rgba(255,240,190,.95)");glow.addColorStop(1,"rgba(255,240,190,0)");
+  ctx.fillStyle=glow;ctx.fillRect(sx-100,sy-100,200,200);
+  ctx.fillStyle="#ffdf7e";ctx.beginPath();ctx.arc(sx,sy,30,0,7);ctx.fill();}
+ /* 구름 */
+ const cloudA=kind==="clear"?.75:kind==="cloud"?.95:.9;
+ ctx.fillStyle=night?"rgba(70,85,120,.9)":"rgba(255,255,255,"+cloudA+")";
+ const drift=(t*.008)%620;
+ [[70,64,44],[210,44,56],[360,72,48],[480,50,38]].forEach((c,i)=>{
+  const cx=((c[0]+drift*(i%2?.6:1))%620)-60;
+  [[0,0,1],[.8,.18,.72],[-.8,.2,.66]].forEach(o=>{
+   ctx.beginPath();ctx.ellipse(cx+o[0]*c[2],c[1]+o[1]*c[2],c[2]*o[2],c[2]*.42*o[2],0,0,7);ctx.fill();});});
+ /* 도시 실루엣 + 야경 불빛 */
+ buildings.forEach((b,i)=>{
+  ctx.fillStyle=night?"#101a30":kind==="rain"||kind==="fog"?"#7d8fa0":"#8fb0c4";
+  ctx.fillRect(b.x,H-b.h,b.w,b.h);
+  for(let wy=H-b.h+12;wy<H-14;wy+=18)for(let wx=b.x+6;wx<b.x+b.w-8;wx+=13){
+   const lit=((wx*7+wy*13+i)%5)<2;
+   ctx.fillStyle=night?(lit?"#ffd98a":"rgba(120,140,180,.35)"):"rgba(255,255,255,.55)";
+   ctx.fillRect(wx,wy,6,8);}});
+ ctx.fillStyle=night?"#0a1224":"#7fae8a";ctx.fillRect(0,H-16,W,16);
+ if(kind==="fog"){ctx.fillStyle="rgba(230,238,244,.55)";
+  [90,170,250].forEach(y=>ctx.fillRect(0,y,W,44));}
+ if(kind==="rain"){
+  ctx.strokeStyle="rgba(200,225,250,.75)";ctx.lineWidth=2;ctx.beginPath();
+  drops.forEach(d=>{d.y+=d.s*2.2;d.x+=1.6;
+   if(d.y>H){d.y=-14;d.x=Math.random()*W;}
+   ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-3,d.y+13);});
+  ctx.stroke();
+  ctx.fillStyle="rgba(220,240,255,.5)";
+  drops.slice(0,26).forEach((d,i)=>{ctx.beginPath();
+   ctx.arc((i*97)%W,(i*61+t*.02)%H,2.4,0,7);ctx.fill();});}
+ if(kind==="snow"){
+  ctx.fillStyle="rgba(255,255,255,.95)";
+  flakes.forEach(f=>{f.y+=f.s;f.x+=Math.sin(t*.001+f.ph)*.7;
+   if(f.y>H){f.y=-6;f.x=Math.random()*W;}
+   ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill();});
+  ctx.fillStyle="rgba(255,255,255,.9)";ctx.fillRect(0,H-22,W,22);}
+ if(weatherState.label){
+  ctx.fillStyle="rgba(20,30,50,.45)";rr(ctx,14,H-52,190,38,19);ctx.fill();
+  ctx.fillStyle="#fff";ctx.font="800 21px 'Apple SD Gothic Neo',sans-serif";
+  ctx.textAlign="left";ctx.textBaseline="middle";
+  ctx.fillText(weatherState.label,28,H-32);}
+ weatherTex.needsUpdate=true;}
+drawWeather(0);
+setInterval(()=>drawWeather(performance.now()),120);
+async function loadWeather(lat,lon){
+ try{
+  const url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+
+   "&current=temperature_2m,weather_code,is_day&timezone=auto";
+  const r=await fetch(url);const j=await r.json();const c=j.current||{};
+  const names={clear:"☀️ 맑음",cloud:"☁️ 흐림",rain:"🌧️ 비",snow:"❄️ 눈",fog:"🌫️ 안개"};
+  weatherState={code:c.weather_code??0,isDay:c.is_day??1,temp:c.temperature_2m,
+   label:(names[weatherKind(c.weather_code??0)]||"")+
+    (c.temperature_2m!=null?" "+Math.round(c.temperature_2m)+"°":"")};
+ }catch(e){/* 시간대 폴백 유지 */}}
+function refreshWeather(){
+ const seoul=()=>loadWeather(37.5665,126.978);
+ if(navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(
+   p=>loadWeather(p.coords.latitude.toFixed(3),p.coords.longitude.toFixed(3)),
+   seoul,{timeout:4000});}
+ else seoul();}
+refreshWeather();setInterval(refreshWeather,20*60*1000);
 function window_(x,y,z,ry,w=6.2,h=4.4){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;g.userData.noSpread=true;scene.add(g);
  RB(w+.35,h+.35,.16,PAL.white,0,0,-.04,g,.08);
- const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:winTex}));
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:weatherTex}));
  p.position.z=.05;g.add(p);
  RB(.09,h,.08,PAL.white,0,0,.09,g,.03);RB(w,.09,.08,PAL.white,0,0,.09,g,.03);return g;}
 [-21,21].forEach(x=>window_(x,5.9,-ROOM.d/2+.3,0));
