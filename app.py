@@ -386,9 +386,21 @@ def _init_schema(conn):
     conn.commit()
 
 
+def _normalize_database_url(raw):
+    """복사 과정에서 붙은 psql 명령·따옴표 등을 떼고 접속 주소만 남긴다."""
+    url = (raw or "").strip()
+    match = re.search(r"postgres(?:ql)?://\S+", url)
+    if match:
+        url = match.group(0)
+    url = url.strip().strip("'\"`")
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    return url
+
+
 def _detect_db():
     """DATABASE_URL이 있으면 PostgreSQL을 시도하고 실패하면 SQLite."""
-    url = os.environ.get("DATABASE_URL", "").strip()
+    url = _normalize_database_url(os.environ.get("DATABASE_URL", ""))
     if url:
         try:
             conn = _connect_postgres(url)
@@ -404,7 +416,7 @@ def _detect_db():
 
 
 DB_KIND = _detect_db()
-_DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+_DATABASE_URL = _normalize_database_url(os.environ.get("DATABASE_URL", ""))
 
 
 def db():
