@@ -1882,16 +1882,8 @@ snow.visible=false;scene.add(snow);
    new THREE.MeshBasicMaterial({color:0xffe2aa,transparent:true,opacity:.045,
     blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
   cone.position.set(p[0],5.4,p[1]);cone.userData.noSpread=true;scene.add(cone);});
- /* 세미나 무대 프레임 (전광판 뒤 골드 아치) */
+ /* 골드 아치 기둥/보는 답답해 보여 제거 (스포트라이트·벽 트림만 유지) */
  const gold=new THREE.MeshStandardMaterial({color:0xc9a86a,roughness:.35,metalness:.65});
- [-7.6,7.6].forEach(x=>{
-  const pil=new THREE.Mesh(new THREE.CylinderGeometry(.17,.21,8.6,16),gold);
-  pil.position.set(x,4.3,-3.4);pil.userData.noSpread=true;scene.add(pil);
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),gold);
-  cap.position.set(x,8.75,-3.4);cap.userData.noSpread=true;scene.add(cap);});
- const beam=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,15.6,14),gold);
- beam.rotation.z=Math.PI/2;beam.position.set(0,8.6,-3.4);
- beam.userData.noSpread=true;scene.add(beam);
  /* 벽 골드 트림 라인 */
  [[0,-32.6,0,96],[0,32.6,0,96]].forEach(t=>{
   const line=new THREE.Mesh(new THREE.BoxGeometry(t[3],.09,.06),gold);
