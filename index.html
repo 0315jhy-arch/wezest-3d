@@ -129,6 +129,18 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 .core-big{text-align:center;background:#fff;border:1px solid #e8dcc2;border-radius:20px;padding:16px;margin-bottom:14px}
 .core-big .n{font-size:42px;font-weight:900;color:#e07b2a;line-height:1}
 .core-big .n small{font-size:18px;color:#b09a78}
+.promo-card{border:1px solid #e8dcc2;border-left:5px solid #c9a86a;border-radius:16px;padding:13px 15px;margin-bottom:10px;background:rgba(255,255,255,.78)}
+.promo-head{display:flex;align-items:center;gap:8px}
+.promo-head .ic{font-size:21px}
+.promo-head .tt{font-weight:900;color:#3d2c1c;font-size:16.5px;flex:1}
+.promo-badge{background:rgba(120,95,70,.12);color:#8a7256;font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.promo-price{font-size:15.5px;color:#3d2c1c;margin-top:7px;line-height:1.45}
+.promo-pv{font-size:14.5px;font-weight:900;color:#c0392b;margin-top:2px;line-height:1.45}
+.promo-desc{font-size:14px;color:#4a3a28;margin-top:7px;line-height:1.55}
+.promo-period{font-size:13px;color:#8a7256;margin-top:5px}
+.promo-tip{font-size:12.5px;color:#8a7256;border-top:1px dashed #e0d2b2;margin-top:9px;padding-top:8px;line-height:1.55}
+.promo-top{display:flex;align-items:center;gap:8px;margin:4px 0 12px;flex-wrap:wrap}
+.promo-month{font-size:16px;font-weight:900;color:#c0392b}
 .prod-card{border:1px solid #e8dcc2;border-radius:16px;padding:12px 14px;margin-bottom:9px;background:#fff}
 .prod-card .nm{font-weight:900;color:#4a3423;font-size:15px}
 .prod-card .ds{font-size:13px;line-height:1.65;color:#7a6750;margin-top:4px}
@@ -3482,18 +3494,26 @@ async function openZoneSheet(zone){
  if(zone==="promo")loadPromoBox();
  if(zone==="event")loadEventBox();
  if(zone==="wish_tree")renderWishBox();}
+function promoIcon(t){t=t||"";if(/에키네시아|밀크씨슬/.test(t))return"🌿";if(/CORE|코어/i.test(t))return"💙";if(/필터|엣모스피어|공기/.test(t))return"🌀";if(/옵티미스트|가습/.test(t))return"💧";if(/김치/.test(t))return"🥬";if(/카드/.test(t))return"💳";if(/삿포로|여행|ABO/.test(t))return"✈️";return"🎁";}
 async function loadPromoBox(){const box=document.getElementById("promoBox");if(!box)return;
  try{const r=await api("/api/promotions");
-  box.innerHTML='<div class="sec-title">'+esc(r.month_label)+' 프로모션</div>'+
-   ((r.items||[]).length?r.items.map(i=>'<div class="prod-card"><div class="nm">'+esc(i.title)+
-     '</div><div class="ds">🗓️ '+esc(i.period||i.desc||'')+
-     (i.detail?'<br>🎁 '+esc(i.detail):'')+
-     '<br>👉 참여 방법: 기간 안에 암웨이 공식 사이트·앱 프로모션 페이지에서 대상·조건을 확인하고 주문하세요.'+
-     ((i.period||'').includes('한정')?' 한정수량은 조기 소진될 수 있어요.':'')+
-     "</div></div>").join("")
+  const card=i=>{const period=(i.period||"").replace(/^기간\s*:\s*/,"");
+   return '<div class="promo-card" style="border-left-color:'+esc(i.color||"#c9a86a")+'">'+
+   '<div class="promo-head"><span class="ic">'+esc(i.icon||promoIcon(i.title))+'</span><span class="tt">'+esc(i.title)+'</span>'+
+   (i.badge||period?'<span class="promo-badge">'+esc(i.badge||period)+'</span>':"")+'</div>'+
+   (i.price?'<div class="promo-price">'+esc(i.price)+'</div>':"")+
+   (i.pv?'<div class="promo-pv">'+esc(i.pv)+'</div>':"")+
+   (i.desc||i.detail?'<div class="promo-desc">'+esc(i.desc||i.detail)+'</div>':"")+
+   (period?'<div class="promo-period">🗓️ '+esc(period)+'</div>':"")+
+   '<div class="promo-tip">💡 '+esc(i.tip||"기간 안에 공식 사이트·앱에서 대상·조건을 확인하고 주문하세요.")+'</div></div>';};
+  box.innerHTML='<div class="promo-top"><span class="promo-month">'+esc(r.month_label)+'</span>'+
+   '<span class="promo-badge">'+(r.live?'자동 수집 · 매월 자동 갱신':'기본 목록 · 매월 자동 갱신')+'</span>'+
+   '<button class="btn" id="promoRefresh" style="margin-left:auto">🔄 지금 새로고침</button></div>'+
+   ((r.items||[]).length?r.items.map(card).join("")
     :'<p class="sheet-note">이번 달 내장 목록이 없어요. 암웨이 사이트 공지를 확인해 주세요.</p>')+
    '<p class="sheet-note">'+esc(r.note)+'<br>업데이트: '+esc(r.updated||'')+(r.live?' (자동 수집)':'')+'</p>'+
    '<div class="row"><a class="btn primary" style="text-decoration:none" href="'+esc(r.url||"https://www.amway.co.kr")+'" target="_blank" rel="noopener">🌐 암웨이 사이트에서 보기</a></div>';
+  const rb=document.getElementById("promoRefresh");if(rb)rb.addEventListener("click",loadPromoBox);
  }catch(e){box.innerHTML='<p class="sheet-note">프로모션을 불러오지 못했어요.</p>';}}
 async function loadEventBox(){const box=document.getElementById("eventBox");if(!box)return;
  try{const r=await api("/api/rankings");
