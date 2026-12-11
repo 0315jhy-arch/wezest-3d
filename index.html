@@ -989,7 +989,7 @@ zoneRug("audio",18.75,-17.6,3.4,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",
   CY(.14,.14,.08,PAL.dark,dx,.75,.38,g,18).rotation.x=Math.PI/2;});
  obstacle(18.75,-21.0,2.2);zoneTap(g,"audio");})();
 /* 큰 소파 1개만 (3석, 음원 타이머 유지) — 존 가운데로 정리 */
-bigSofa(18.75,-17.2,Math.PI,0xb7c3bd,"audio","음원듣기존",6.4);
+bigSofa(18.75,-17.2,Math.PI,0xe2d0b4,"audio","음원듣기존",6.4);
 /* 💻 SOOP 미팅 — 삿포로 액자 옆 남쪽 벽에 붙임 */
 zoneRug("soop",24.5,15.2,3.4,0xe2dcf2,.8);
 (function(){const g=new THREE.Group();g.position.set(24.5,0,19.0);g.rotation.y=Math.PI;scene.add(g);
@@ -1544,7 +1544,7 @@ zoneRug("album",12.9,16.2,1.5,0xe8f0e4,.85);
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
  obstacle(12.9,16.8,1.4);zoneTap(g,"album");})();
 /* 📊 내 사업현황존: 셀프체크아웃 키오스크 스타일 (사진 참고) */
-zoneRug("pv",8.6,-8.8,3.4,0xdce8f0,.8);
+zoneRug("pv",9.8,-7.8,3.4,0xdce8f0,.8);
 (function(){const goal=["OPV 없애기","신규소비자 제품전달","뉴핀 달성하기"][new Date().getMonth()%3];
  const g=new THREE.Group();scene.add(g);
  const shelfG=new THREE.Group();scene.add(shelfG); /* 진열대는 현재 자리 그대로 */
@@ -1579,11 +1579,11 @@ zoneRug("pv",8.6,-8.8,3.4,0xdce8f0,.8);
  obstacle(11,-21.3,3.2);
  /* 벽 상단 행잉 사인 */
  const hang=signPlane("내 사업현황",6.4,1.25,"#fff8ec","#2b2b2b",64);
- hang.position.set(8.4,5.9,-10.3);g.add(hang);
- [-2.6,2.6].forEach(x=>CY(.02,.02,2.6,0x8a7a66,8.4+x,7.6,-10.3,g,6).castShadow=false);
+ hang.position.set(9.6,5.9,-9.3);g.add(hang);
+ [-2.6,2.6].forEach(x=>CY(.02,.02,2.6,0x8a7a66,9.6+x,7.6,-9.3,g,6).castShadow=false);
  /* 키오스크 4대 (서서 사용) — 옛 신뢰쌓기 자리 */
  [-3.9,-1.3,1.3,3.9].forEach((kx,i)=>{
-  const k=new THREE.Group();k.position.set(8.4+kx,0,-9.6);g.add(k);
+  const k=new THREE.Group();k.position.set(9.6+kx,0,-8.6);g.add(k);
   const cab=RB(1.55,1.18,1.0,0xf7f5f0,0,.59,.1,k,.07);setMat(cab,white);
   RB(1.7,.09,1.14,0xffffff,0,1.22,.1,k,.03);
   const a=new THREE.Mesh(new THREE.PlaneGeometry(.55,.55),
@@ -1607,7 +1607,7 @@ zoneRug("pv",8.6,-8.8,3.4,0xdce8f0,.8);
   const box=RB(.78,.92,.92,0xf3efe7,.95,.46,.08,k,.05);setMat(box,white);
   RB(.84,.07,.98,0xffffff,.95,.95,.08,k,.02);
   RB(.4,.05,.03,0xc9bda6,.95,.78,.56,k,.01).castShadow=false;
-  obstacle(8.4+kx,-9.6,1.05);});
+  obstacle(9.6+kx,-8.6,1.05);});
  zoneTap(g,"pv");})();
 zoneRug("event",-27.2,18,3.0,0xf2e2ee,.85);zoneSignTap("💎 이벤트존",-30.9,18,Math.PI/2,"event");
 (function(){const g=new THREE.Group();g.position.set(-30.6,0,18);g.rotation.y=Math.PI/2;scene.add(g);
@@ -2194,7 +2194,7 @@ snow.visible=false;scene.add(snow);
  section(-29,0,5.4,6.8,0xf0dfba);section(28.1,0,5.4,6.8,0xeccfc4);
  section(-4,16.5,9.6,7.6,0xf0e2ba);section(29.5,8,5.4,6.8,0xd8e8cc);
  section(-24.5,-8,5.4,6.8,0xe2d4ec);section(30,-13,5.4,6.8,0xf0d2de);
- section(-10.7,-18.2,5.6,5.4,0xf0e0b2);section(8.6,-8.8,9.4,5.4,0xc8dcea);
+ section(-10.7,-18.2,5.6,5.4,0xf0e0b2);section(9.8,-7.8,9.4,5.4,0xc8dcea);
  section(-27.2,9.4,7.4,5.8,0xeccdb2);section(8.5,18.5,5.6,5.8,0xd8e8cc);
  section(11,-18.2,7.8,5.2,0xf0e0b2);section(-27.2,18,7.4,6.4,0xecc8da);
  section(-16.2,18.75,4.8,4.6,0xcfe0ec);section(-25,-16.5,5.6,5.0,0xead9b4);
@@ -2632,7 +2632,7 @@ const ZONES=[{name:"것모닝 카페",x:-18,z:-17.15},{name:"책읽기존",x:-7.
  {name:"상담존",x:-27.2,z:9.4},{name:"소비자 관리존",x:8.5,z:18.5},
  {name:"Amway 제품 상담소",x:-15.6,z:18.85},{name:"프로모션 게시판",x:-11,z:-18},
  {name:"WEZEST 사진첩",x:12.9,z:16.2},
- {name:"내 사업현황",x:8.6,z:-8.8},{name:"이벤트존",x:-27.2,z:18},
+ {name:"내 사업현황",x:9.8,z:-7.8},{name:"이벤트존",x:-27.2,z:18},
  ];
 ZONES.forEach(z=>{z.x*=SPREAD;z.z*=SPREAD;
  z.r=/게시판|상담소|사진첩/.test(z.name)?3.4:6.0;});
@@ -3376,7 +3376,7 @@ const ZONE_META={
  wish_tree:{title:"🎄 소원 트리",desc:"2027 삿포로 · 소원을 달고 같이 기도해요",g:true,presets:[["오늘 밤 9시","소원 달고 같이 기도 🙏"],["내일 아침 7시","삿포로 소원 빌기 🎄"],["주말 오후 3시","우리 팀 소원 모으기"]],x:6,z:6},
  shelf:{title:"🤖 Amway 제품 상담소",desc:"AI 제품 상담 · 제품 존 · 제품·섭취·가격을 편하게 물어보세요.",x:-16.2,z:16.15},
  promo:{title:"📋 프로모션 게시판",desc:"매월 · 한국암웨이 진행 중 프로모션을 파트너들과 같이 봐요.",g:true,presets:[["오늘 밤 9시","12월 프로모션 같이 보기"],["내일 오전 10시","CORE 오픈 준비"],["주말 오후 2시","에키네시아 안내 연습"]],x:-11,z:-16.5},
- pv:{title:"📊 내 사업현황",desc:"키오스크 앞에 서서 이번 달 PV·후원 실적을 LOS MAP에서 확인해요.",x:8.6,z:-7.6},
+ pv:{title:"📊 내 사업현황",desc:"키오스크 앞에 서서 이번 달 PV·후원 실적을 LOS MAP에서 확인해요.",x:9.8,z:-6.6},
  soop:{title:"💻 SOOP 미팅존",desc:"월·목 10:30~12:00 · 19:30~21:00 온라인 미팅 · 같이 들어오는 온라인 미팅 시간이에요.",x:24.5,z:13.2},
  album:{title:"📸 WEZEST 사진첩",desc:"우리가 같이 찍은 사진을 모아 두는 게시판 · 함께 찍은 사진을 올리고 같이 봐요.",x:12.9,z:14.8},
  event:{title:"💎 이벤트존",desc:"이번달 10코어 1등에게는 한정판 다이아몬드 머리띠를 드려요!",x:-23.5,z:18},
