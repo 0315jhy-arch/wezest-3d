@@ -2761,13 +2761,13 @@ function makeCharacter(opts){
 /* 내 캐릭터 / NPC */
 let me=null;
 const NPC_DEFS=[
- {name:"민지",hairstyle:"hs_f_bob",outfit:"of_f_knit",cloth:0xb7c3bd,hair:0x3a2c22,x:-12,z:-8,lines:["굿모닝 한 잔 어때요? ☕","오늘도 10코어 파이팅!"]},
- {name:"서연",hairstyle:"hs_f_wave",outfit:"of_f_jacket",cloth:0xd3c6bd,hair:0x7a4a2c,x:12,z:-8,lines:["음원 듣는 중이에요 🎧","함께 성장해요 💛"]},
- {name:"지훈",gender:"m",hairstyle:"hs_m_perm",outfit:"of_m_hoodie",cloth:0x93b29a,hair:0x222222,x:-12,z:8,lines:["라이드 30분 도전! 🚴","체력단련 완료했어요"]},
- {name:"하은",hairstyle:"hs_f_pony",outfit:"of_f_hoodie",cloth:0xecc9a3,hair:0xa86a3a,x:12,z:8,lines:["책 읽는 시간이 좋아요 📚","소원 빌었어요 🎄"]},
- {name:"준호",gender:"m",hairstyle:"hs_m_part",outfit:"of_m_suit",cloth:0x8fb0a2,hair:0x4a3423,x:2,z:10,lines:["미팅 후기 남겼어요 🎥","신뢰 쌓기 완료!"]}];
+ {name:"민지",role:"입구·카페 안내",hairstyle:"hs_f_bob",outfit:"of_f_jacket",cloth:0x2e4057,hair:0x3a2c22,x:-12,z:-8,lines:["어서 오세요! WEZEST 라운지 안내원 민지예요 💁","것모닝 카페에서 아침 인증부터 해볼까요? ☕","궁금한 존이 있으면 저를 눌러 물어보세요!"]},
+ {name:"서연",role:"음원·독서 안내",hairstyle:"hs_f_wave",outfit:"of_f_jacket",cloth:0x2e4057,hair:0x7a4a2c,x:12,z:-8,lines:["안내원 서연이에요. 음원존은 북쪽 벽 쪽이에요 🎧","오늘의 음원은 앉아서 끝까지 들으면 자동 체크돼요!","책읽기존은 10분 타이머로 도장이 찍혀요 📚"]},
+ {name:"지훈",role:"라이드·체력 안내",gender:"m",hairstyle:"hs_m_perm",outfit:"of_m_suit",cloth:0x2e4057,hair:0x222222,x:-12,z:8,lines:["안내원 지훈입니다! 라이드존은 서쪽이에요 🚴","자전거 30분 타면 체력단련 도장이 자동 체크돼요.","리플렉서·더마존 10분이면 제품애용 체크! 🦶"]},
+ {name:"하은",role:"소원·사진 안내",hairstyle:"hs_f_pony",outfit:"of_f_jacket",cloth:0x2e4057,hair:0xa86a3a,x:12,z:8,lines:["안내원 하은이에요. 소원트리에 소원 달아보세요 🎄","더보기 > 사진 찍기로 인증샷을 남길 수 있어요 📸","전광판에서 오늘의 순위와 상을 확인하세요!"]},
+ {name:"준호",role:"미팅·사업 안내",gender:"m",hairstyle:"hs_m_part",outfit:"of_m_suit",cloth:0x2e4057,hair:0x4a3423,x:2,z:10,lines:["안내원 준호입니다. SOOP 미팅은 월·목 10:30·19:30이에요 🎥","상담존에서 스폰서님께 카톡 보내면 상담 체크! 💬","사업현황 키오스크에서 PV를 확인해보세요 📊"]}];
 const npcs=NPC_DEFS.map((d,i)=>{
- const ch=makeCharacter({cloth:d.cloth,hair:d.hair,name:d.name,gender:d.gender||"f",dress:d.gender!=="m",hairstyle:d.hairstyle,outfit:d.outfit});
+ const ch=makeCharacter({cloth:d.cloth,hair:d.hair,name:"💁 안내원 "+d.name,gender:d.gender||"f",dress:d.gender!=="m",hairstyle:d.hairstyle,outfit:d.outfit,accessory:"scarf"});
  ch.group.position.set(d.x,0,d.z);mark(ch.group,{type:"cheer",name:d.name,npc:true});
  return {...d,ch,tx:d.x,tz:d.z,wait:2+i*2,line:0};});
 const WANDER=[[-12,-9],[12,-9],[-12,9],[12,9],[0,-10],[0,10],[-20,0],[20,0],[-9,-6],[9,6],[-9,6],[9,-6],[0,0]];
@@ -2867,7 +2867,7 @@ function doAction(act){
  if(!act)return;
  if(act.type==="seat"){if(currentSeat===act.seat)standUp();else sitAt(act.seat);}
  else if(act.type==="toast")toast(act.msg);
- else if(act.type==="cheer")openCheerSheet(act);
+ else if(act.type==="cheer"){if(act.npc)openGuideSheet(act);else openCheerSheet(act);}
  else if(act.type==="poster")openSheet("🖼️ 2027 SAPPORO",
   '<div class="core-big"><div style="font-size:30px;font-weight:900;color:#3a5a7c">2027 SAPPORO</div>'+
   '<p class="sheet-note">VISION TRIP — WEZEST 함께 가요!</p></div>');
@@ -2989,6 +2989,45 @@ renderStamps();
 /* ===== 서버 연동 기능 (기존 10코어 라운지 접목) ===== */
 let myCoins=0,myOwned=[],myEquipped={},myBubble="",myBubbleTs=0,myEmote="",myEmoteTs=0;
 const remotePlayers=new Map();const seenCheers=new Set();
+function openGuideSheet(act){
+ const n=npcs.find(x=>x.name===act.name);
+ const role=n?n.role:"라운지 안내";
+ if(n){n.ch.say("안녕하세요! 안내원 "+act.name+"이에요 💁",3.5);n.ch.playEmote("😊");n.wait=Math.max(n.wait,6);}
+ const zoneBtns=Object.entries(ZONE_META).filter(([k,m])=>m.x!=null).map(([k,m])=>
+  '<button class="btn guide-zone" data-zone="'+k+'" type="button" style="flex:1 1 42%">'+esc(m.title)+'</button>').join("");
+ openSheet("💁 안내원 "+act.name+" · "+role,
+  '<p class="sheet-note">어서 오세요! WEZEST 10코어 라운지 안내원 '+act.name+'이에요. 궁금한 걸 골라보세요.</p>'+
+  '<div class="row" style="flex-wrap:wrap">'+
+  '<button class="btn primary" id="guideCore" type="button" style="flex:1 1 42%">📋 10코어 설명</button>'+
+  '<button class="btn" id="guideZones" type="button" style="flex:1 1 42%">🗺️ 존 안내·이동</button>'+
+  '<button class="btn" id="guideToday" type="button" style="flex:1 1 42%">🌅 오늘 뭐부터?</button>'+
+  '<button class="btn" id="guideCheer" type="button" style="flex:1 1 42%">💛 응원받기</button></div>'+
+  '<div id="guideBody"></div>');
+ const body=document.getElementById("guideBody");
+ const say=t=>{if(n)n.ch.say(t,4);};
+ document.getElementById("guideCore").addEventListener("click",()=>{
+  say("10코어는 매일 10가지 습관이에요 📋");
+  body.innerHTML='<p class="sheet-note">매일 <b>10가지 습관</b>을 채우는 게 10코어예요. 존에서 활동하면 도장이 자동으로 찍히고, 코인도 쌓여요.</p>'+
+   ITEMS.map((it,i)=>'<p class="sheet-note" style="margin:4px 0">'+(i+1)+'. <b>'+esc(it.label)+'</b> — '+esc(it.desc)+'</p>').join("")+
+   '<p class="sheet-note">10개를 다 채우면 오늘 인증을 피드에 올릴 수 있어요 🎉</p>';});
+ document.getElementById("guideZones").addEventListener("click",()=>{
+  say("가고 싶은 존을 눌러보세요 🗺️");
+  body.innerHTML='<p class="sheet-note">존 버튼을 누르면 그 존으로 걸어가요.</p><div class="row" style="flex-wrap:wrap">'+zoneBtns+'</div>';
+  body.querySelectorAll(".guide-zone").forEach(b=>b.addEventListener("click",()=>{
+   const m=ZONE_META[b.dataset.zone];if(!m)return;
+   closeSheet();standUp(true);pendingSeat=null;walkTarget={x:m.x,z:m.z};
+   toast(m.title+"로 안내해요 💁");}));});
+ document.getElementById("guideToday").addEventListener("click",()=>{
+  const done=ITEMS.filter(it=>core.checked[it.id]);
+  const left=ITEMS.filter(it=>!core.checked[it.id]);
+  say(left.length?("오늘 "+done.length+"/10 완료! "+left[0].label+"부터 어때요?"):"오늘 10코어 완성! 대단해요 🎉");
+  body.innerHTML=left.length?
+   '<p class="sheet-note">오늘 <b>'+done.length+'/10</b> 완료했어요. 남은 건 '+left.map(it=>esc(it.label)).join(", ")+'예요.</p>'+
+   '<p class="sheet-note">추천: <b>'+esc(left[0].label)+'</b> — '+esc(left[0].desc)+'</p>':
+   '<p class="sheet-note">🎉 오늘 10코어 완성! 피드에 오늘 인증을 올려보세요.</p>';});
+ document.getElementById("guideCheer").addEventListener("click",()=>{
+  if(n){n.ch.say(myName+"님, 오늘도 화이팅이에요! 💛",4);n.ch.playEmote("💛");}
+  toast("💛 안내원 "+act.name+"님의 응원을 받았어요!");});}
 function openCheerSheet(act){
  openSheet("💛 "+act.name+"님",
   '<p class="sheet-note">'+act.name+'님에게 응원을 보내보세요. 상대 화면에 응원 메시지가 떠요!</p>'+
