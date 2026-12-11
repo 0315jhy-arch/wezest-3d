@@ -1971,47 +1971,131 @@ function bubbleSprite(){
   tex.needsUpdate=true;sp.visible=true;};
  return sp;}
 function makeCharacter(opts){
- let {cloth=0xe3b7ac,hair=0x5a4030,skin=0xffe3c8,name="",dress=false,accessory="",gender="f"}=opts||{};
+ let {cloth=0xe3b7ac,hair=0x5a4030,skin=0xffe3c8,name="",dress=false,accessory="",gender="f",hairstyle="",outfit=""}=opts||{};
  const male=gender==="m";if(male)dress=false;
+ if(!hairstyle)hairstyle=male?"hs_m_basic":"hs_f_long";
+ if(!outfit)outfit=male?"of_m_shirt":"of_f_dress";
+ const shade=(c,f)=>new THREE.Color(c).multiplyScalar(f).getHex();
+ const dark=shade(cloth,.62),light=shade(cloth,1.18);
+ const suitC=0x333a47,tuxC=0x1c1e24;
  const g=new THREE.Group();scene.add(g);
  const body=new THREE.Group();g.add(body);
  /* 다리/신발 */
  function leg(side){const hip=new THREE.Group();hip.position.set(.17*side,.62,0);body.add(hip);
-  CAP(.14,.3,male?0x4a5568:0xf4ead8,0,-.24,0,hip);
+  CAP(.14,.3,outfit.endsWith("_sport")?skin:(male?0x4a5568:0xf4ead8),0,-.24,0,hip);
+  if(outfit.endsWith("_sport")){CAP(.17,.14,dark,0,-.08,0,hip);
+   RB(.3,.07,.3,0xffffff,0,-.2,0,hip,.03);}
   const shoe=RB(.24,.15,.42,male?0x3a3f46:0xffffff,0,-.56,.07,hip,.07);
   RB(.25,.07,.44,male?0x22262c:PAL.pink,0,-.63,.07,hip,.03);return hip;}
  const legL=leg(-1),legR=leg(1);
- /* 몸통 */
- if(dress){const skirt=mesh(new THREE.CylinderGeometry(.34,.62,.72,24),M(cloth),0,.92,0,body);
-  CAP(.34,.28,cloth,0,1.42,0,body);}
- else{const torso=CAP(male?.43:.4,.42,cloth,0,1.18,0,body);torso.scale.z=.82;
-  const belt=mesh(new THREE.TorusGeometry(male?.43:.4,.05,8,24),M(male?0x4a5568:0xffffff),0,.92,0,body);
-  belt.rotation.x=Math.PI/2;belt.scale.y=.82;
-  if(male){RB(.07,.62,.03,0xffffff,0,1.28,.36,body,.01).castShadow=false;
+ /* 몸통: 옷 종류별 형태 */
+ const torsoC=outfit.endsWith("_suit")?suitC:outfit==="of_m_tux"?tuxC:cloth;
+ function torsoMesh(c){const t=CAP(male?.43:.4,.42,c,0,1.18,0,body);t.scale.z=.82;return t;}
+ function beltRing(c,y=.92,r=male?.43:.4){const b=mesh(new THREE.TorusGeometry(r,.05,8,24),M(c),0,y,0,body);
+  b.rotation.x=Math.PI/2;b.scale.y=.82;return b;}
+ if(outfit==="of_f_dress"){mesh(new THREE.CylinderGeometry(.34,.62,.72,24),M(cloth),0,.92,0,body);
+  CAP(.34,.28,cloth,0,1.42,0,body);beltRing(0xffffff,1.24,.36);}
+ else if(outfit==="of_f_gown"){
+  const skirt=mesh(new THREE.CylinderGeometry(.3,.78,1.35,28),
+   new THREE.MeshStandardMaterial({color:cloth,roughness:.32,metalness:.35}),0,.72,0,body);
+  CAP(.33,.3,cloth,0,1.45,0,body);beltRing(0xf2d38a,1.28,.35);
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
+   const gem=mesh(new THREE.OctahedronGeometry(.05),
+    new THREE.MeshBasicMaterial({color:0xfff2c8}),
+    Math.cos(a)*.62,.45+((i*37)%40)/100,Math.sin(a)*.62,body);gem.castShadow=false;}}
+ else if(outfit==="of_f_suit"){mesh(new THREE.CylinderGeometry(.36,.5,.55,24),M(suitC),0,.95,0,body);
+  torsoMesh(suitC);RB(.3,.55,.03,0xffffff,0,1.3,.35,body,.01);
+  [-1,1].forEach(sd=>{const lap=RB(.16,.5,.03,shade(suitC,1.35),.2*sd,1.32,.36,body,.01);
+   lap.rotation.z=sd*.28;});}
+ else{torsoMesh(torsoC);
+  if(outfit==="of_m_shirt"){beltRing(0x4a5568);
+   RB(.07,.62,.03,0xffffff,0,1.28,.36,body,.01).castShadow=false;
    [.98,1.18,1.38].forEach(y=>SP(.035,0x8a7a66,0,y,.39,body).castShadow=false);
-   RB(.3,.2,.03,0xffffff,-.2,1.42,.35,body,.01).castShadow=false;}}
- const collar=mesh(new THREE.TorusGeometry(.24,.07,8,20),M(0xffffff),0,1.62,0,body);
- collar.rotation.x=Math.PI/2-.3;
+   RB(.3,.2,.03,0xffffff,-.2,1.42,.35,body,.01).castShadow=false;}
+  else if(outfit.endsWith("_knit")){beltRing(dark,.9);
+   [1.02,1.18,1.34].forEach(y=>beltRing(light,y,.42));
+   const turtle=mesh(new THREE.TorusGeometry(.22,.1,10,22),M(dark),0,1.64,0,body);
+   turtle.rotation.x=Math.PI/2-.2;}
+  else if(outfit.endsWith("_hoodie")){beltRing(dark,.88);
+   RB(.42,.26,.06,dark,0,1.02,.34,body,.03);
+   [-1,1].forEach(sd=>CAP(.025,.2,0xffffff,.09*sd,1.42,.38,body));
+   const hood=mesh(new THREE.TorusGeometry(.3,.13,10,22,Math.PI),M(dark),0,1.66,-.12,body);
+   hood.rotation.set(.5,0,0);}
+  else if(outfit.endsWith("_jacket")){beltRing(dark,.9);
+   RB(.34,.68,.03,0xffffff,0,1.22,.34,body,.01);
+   [-1,1].forEach(sd=>{const panel=RB(.3,.72,.04,dark,.26*sd,1.2,.32,body,.02);
+    panel.rotation.y=-sd*.22;RB(.2,.14,.03,light,.3*sd,.98,.37,body,.01);});
+   RB(.05,.66,.03,0x8a7a66,0,1.22,.38,body,.01);}
+  else if(outfit.endsWith("_sport")){beltRing(0xffffff,.92);
+   RB(.6,.12,.03,0xffffff,0,1.38,.35,body,.01);
+   SP(.09,0xffffff,0,1.16,.38,body).scale.set(1,1,.35);}
+  else if(outfit==="of_m_suit"||outfit==="of_m_tux"){beltRing(0x14161c);
+   RB(.34,.66,.03,0xffffff,0,1.24,.35,body,.01);
+   [-1,1].forEach(sd=>{const lap=RB(.17,.55,.03,shade(torsoC,1.5),.21*sd,1.3,.36,body,.01);
+    lap.rotation.z=sd*.3;});
+   if(outfit==="of_m_suit"){RB(.11,.5,.03,0xb03a4a,0,1.24,.39,body,.01);
+    SP(.07,0xb03a4a,0,1.52,.39,body);}
+   else{[-1,1].forEach(sd=>{const bow=SP(.09,0xb03a4a,.1*sd,1.54,.38,body);
+     bow.scale.set(1.3,.65,.5);bow.rotation.z=sd*.4;});
+    SP(.05,0x8e2c3a,0,1.54,.4,body);}}}
+ if(outfit==="of_f_dress"||outfit==="of_m_shirt"){
+  const collar=mesh(new THREE.TorusGeometry(.24,.07,8,20),M(0xffffff),0,1.62,0,body);
+  collar.rotation.x=Math.PI/2-.3;}
  /* 팔 */
  function arm(side){const sh=new THREE.Group();sh.position.set((male?.48:.44)*side,1.5,0);body.add(sh);
-  const a=CAP(.12,.34,cloth,0,-.3,0,sh);SP(.13,skin,0,-.66,0,sh);
+  const sleeveC=outfit.endsWith("_suit")?suitC:outfit==="of_m_tux"?tuxC:
+   outfit.endsWith("_jacket")?dark:cloth;
+  const a=CAP(outfit.endsWith("_knit")?.15:.12,.34,sleeveC,0,-.3,0,sh);
+  if(outfit.endsWith("_sport"))CAP(.13,.1,0xffffff,0,-.44,0,sh);
+  SP(.13,skin,0,-.66,0,sh);
   sh.rotation.z=side*.18;return sh;}
  const armL=arm(-1),armR=arm(1);
  /* 머리 */
  const headG=new THREE.Group();headG.position.y=2.18;body.add(headG);
  const head=SP(.56,skin,0,0,0,headG);head.scale.set(1,.94,.96);
- /* 머리카락: 뒷머리+앞머리 볼륨+옆머리 */
- const hairBack=SP(.6,hair,0,male?.14:.04,-.1,headG);
- hairBack.scale.set(1.04,male?.82:1.08,1.0);
+ /* 머리카락: 스타일별 모양 */
+ const hs=hairstyle;
+ const longHair=hs==="hs_f_long"||hs==="hs_f_wave"||hs==="hs_m_long";
+ const hairBack=SP(.6,hair,0,male&&!longHair?.14:.04,-.1,headG);
+ if(hs==="hs_m_mohawk")hairBack.scale.set(.34,.95,1.02);
+ else if(hs==="hs_m_buzz")hairBack.scale.set(.99,.74,.98);
+ else if(hs==="hs_f_short"||hs==="hs_f_bob")hairBack.scale.set(1.05,hs==="hs_f_bob"?.88:.76,1.0);
+ else if(hs==="hs_f_bun"||hs==="hs_f_pony")hairBack.scale.set(1.02,.86,.98);
+ else hairBack.scale.set(1.04,male&&!longHair?.82:1.08,1.0);
  const faceCut=SP(.545,skin,0,-.05,.1,headG);faceCut.scale.set(.97,.92,.94);
- const fringe=SP(.5,hair,0,male?.4:.34,.22,headG);
- fringe.scale.set(1.05,male?.45:.62,.8);
- if(male){[-1,1].forEach(s=>{const sb=CAP(.09,.14,hair,.54*s,-.08,.12,headG);});}
- else{[-1,1].forEach(s=>{const side=CAP(.17,.5,hair,.53*s,-.24,.06,headG);
-   side.rotation.z=s*.06;
-   const bun=SP(.2,hair,.42*s,.48,-.05,headG);});
-  const ahoge=mesh(new THREE.TorusGeometry(.16,.045,8,16,Math.PI*1.1),M(hair),0,.62,.05,headG);
+ if(hs!=="hs_m_buzz"&&hs!=="hs_m_mohawk"){
+  if(hs==="hs_m_part"){[-1,1].forEach(sd=>{
+    const fr=SP(.34,hair,.26*sd,.42,.3,headG);fr.scale.set(1.05,.42,.75);
+    fr.rotation.z=-sd*.18;});}
+  else{const fringe=SP(.5,hair,0,male&&!longHair?.4:.34,.22,headG);
+   fringe.scale.set(1.05,male&&!longHair?.45:.62,.8);}}
+ if(hs==="hs_m_perm"){for(let i=0;i<9;i++){const a=i/8*Math.PI*1.5-.4;
+   SP(.17,hair,Math.cos(a)*.38,.5+((i*29)%20)/100,Math.sin(a)*.3+.05,headG);}
+  [-1,1].forEach(sd=>CAP(.09,.14,hair,.54*sd,-.08,.12,headG));}
+ else if(hs==="hs_m_mohawk"){for(let i=0;i<6;i++){
+   const spike=mesh(new THREE.ConeGeometry(.17,.5,10),M(hair),0,.72,-.42+i*.17,headG);
+   spike.rotation.x=-.25+i*.1;}}
+ else if(male&&!longHair){[-1,1].forEach(sd=>CAP(.09,.14,hair,.54*sd,-.08,.12,headG));}
+ else if(hs==="hs_f_bob"){[-1,1].forEach(sd=>{
+   const side=CAP(.19,.3,hair,.53*sd,-.12,.06,headG);side.rotation.z=sd*.05;});}
+ else if(hs==="hs_f_short"){[-1,1].forEach(sd=>CAP(.13,.12,hair,.53*sd,.02,.1,headG));
+  const ahoge=mesh(new THREE.TorusGeometry(.14,.04,8,16,Math.PI*1.1),M(hair),0,.6,.05,headG);
   ahoge.rotation.z=.4;}
+ else if(hs==="hs_f_pony"){[-1,1].forEach(sd=>CAP(.12,.16,hair,.53*sd,-.02,.08,headG));
+  SP(.13,0xf28bb4,0,.52,-.42,headG);
+  const tail=CAP(.17,.75,hair,0,.02,-.62,headG);tail.rotation.x=.28;}
+ else if(hs==="hs_f_bun"){[-1,1].forEach(sd=>CAP(.11,.18,hair,.53*sd,-.04,.08,headG));
+  SP(.27,hair,0,.66,-.18,headG);SP(.09,0xf2d38a,0,.52,.18,headG);}
+ else if(hs==="hs_f_twin"){[-1,1].forEach(sd=>{
+   SP(.12,0xf28bb4,.5*sd,.34,.02,headG);
+   const side=CAP(.17,.62,hair,.62*sd,-.3,.02,headG);side.rotation.z=sd*.14;});}
+ else{[-1,1].forEach(sd=>{
+   if(hs==="hs_f_wave"){for(let i=0;i<4;i++)
+     SP(.21,hair,.56*sd,.22-i*.3,.05+((i%2)?.09:-.03),headG);}
+   else{const side=CAP(.17,.5,hair,.53*sd,-.24,.06,headG);side.rotation.z=sd*.06;}
+   if(hs==="hs_f_long")SP(.2,hair,.42*sd,.48,-.05,headG);});
+  if(hs==="hs_f_long"){const ahoge=mesh(new THREE.TorusGeometry(.16,.045,8,16,Math.PI*1.1),
+    M(hair),0,.62,.05,headG);ahoge.rotation.z=.4;}}
  /* 얼굴 */
  [-1,1].forEach(s=>{
   const eye=SP(.062,0x2e2620,.2*s,-.02,.59,headG);eye.scale.set(.8,1.25,.5);eye.castShadow=false;
@@ -2047,7 +2131,7 @@ function makeCharacter(opts){
  const tag=nameSprite(name||"게스트");tag.position.y=3.25;g.add(tag);
  const bubble=bubbleSprite();bubble.position.y=3.95;g.add(bubble);
  let bubbleUntil=0;
- return {group:g,body,headG,armL,armR,legL,legR,tag,bubble,cloth,hair,accessory,name,gender,
+ return {group:g,body,headG,armL,armR,legL,legR,tag,bubble,cloth,hair,accessory,name,gender,hairstyle,outfit,
   phase:Math.random()*6,sitting:false,bike:false,emote:"",emoteUntil:0,emoteStart:0,
   say(text,sec=3.4){bubble.userData.set(text);bubbleUntil=performance.now()+sec*1000;},
   playEmote(em){this.emote=em;this.emoteStart=performance.now();this.emoteUntil=this.emoteStart+2600;},
@@ -2115,13 +2199,13 @@ function makeCharacter(opts){
 /* 내 캐릭터 / NPC */
 let me=null;
 const NPC_DEFS=[
- {name:"민지",cloth:0xb7c3bd,hair:0x3a2c22,x:-12,z:-8,lines:["굿모닝 한 잔 어때요? ☕","오늘도 10코어 파이팅!"]},
- {name:"서연",cloth:0xd3c6bd,hair:0x7a4a2c,x:12,z:-8,lines:["음원 듣는 중이에요 🎧","함께 성장해요 💛"]},
- {name:"지훈",gender:"m",cloth:0x93b29a,hair:0x222222,x:-12,z:8,lines:["라이드 30분 도전! 🚴","체력단련 완료했어요"]},
- {name:"하은",cloth:0xecc9a3,hair:0xa86a3a,x:12,z:8,lines:["책 읽는 시간이 좋아요 📚","소원 빌었어요 🎄"]},
- {name:"준호",gender:"m",cloth:0x8fb0a2,hair:0x4a3423,x:2,z:10,lines:["미팅 후기 남겼어요 🎥","신뢰 쌓기 완료!"]}];
+ {name:"민지",hairstyle:"hs_f_bob",outfit:"of_f_knit",cloth:0xb7c3bd,hair:0x3a2c22,x:-12,z:-8,lines:["굿모닝 한 잔 어때요? ☕","오늘도 10코어 파이팅!"]},
+ {name:"서연",hairstyle:"hs_f_wave",outfit:"of_f_jacket",cloth:0xd3c6bd,hair:0x7a4a2c,x:12,z:-8,lines:["음원 듣는 중이에요 🎧","함께 성장해요 💛"]},
+ {name:"지훈",gender:"m",hairstyle:"hs_m_perm",outfit:"of_m_hoodie",cloth:0x93b29a,hair:0x222222,x:-12,z:8,lines:["라이드 30분 도전! 🚴","체력단련 완료했어요"]},
+ {name:"하은",hairstyle:"hs_f_pony",outfit:"of_f_hoodie",cloth:0xecc9a3,hair:0xa86a3a,x:12,z:8,lines:["책 읽는 시간이 좋아요 📚","소원 빌었어요 🎄"]},
+ {name:"준호",gender:"m",hairstyle:"hs_m_part",outfit:"of_m_suit",cloth:0x8fb0a2,hair:0x4a3423,x:2,z:10,lines:["미팅 후기 남겼어요 🎥","신뢰 쌓기 완료!"]}];
 const npcs=NPC_DEFS.map((d,i)=>{
- const ch=makeCharacter({cloth:d.cloth,hair:d.hair,name:d.name,gender:d.gender||"f",dress:d.gender!=="m"});
+ const ch=makeCharacter({cloth:d.cloth,hair:d.hair,name:d.name,gender:d.gender||"f",dress:d.gender!=="m",hairstyle:d.hairstyle,outfit:d.outfit});
  ch.group.position.set(d.x,0,d.z);mark(ch.group,{type:"cheer",name:d.name,npc:true});
  return {...d,ch,tx:d.x,tz:d.z,wait:2+i*2,line:0};});
 const WANDER=[[-12,-9],[12,-9],[-12,9],[12,9],[0,-10],[0,10],[-20,0],[20,0],[-9,-6],[9,6],[-9,6],[9,-6],[0,0]];
@@ -2325,7 +2409,7 @@ document.getElementById("enterBtn").addEventListener("click",async()=>{playSfx("
   if(r&&r.ok){applyProfile(r.profile);applyToday(r.today);
    if(r.board){boardData=r.board;updateBoard();}restored=true;}}catch(e){}
  if(me)scene.remove(me.group);
- me=makeCharacter({cloth:selCloth,hair:selHair,name:myName,gender:selGender,dress:selGender!=="m",accessory:myEquipped.accessory||""});
+ me=makeCharacter({cloth:selCloth,hair:selHair,name:myName,gender:selGender,dress:selGender!=="m",accessory:myEquipped.accessory||"",hairstyle:myEquipped.hairstyle||"",outfit:myEquipped.outfit||""});
  me.group.position.set(3,0,-27.5);me.group.rotation.y=-0.146;
  camYaw=2.995;camPitch=.52;camDist=9.5;camTarget.set(3,1.3,-27.5);startIntro();
  document.getElementById("startScrim").classList.remove("open");
@@ -2365,7 +2449,7 @@ function applyToday(t){if(!t)return;core.checked={};
  (t.items||[]).forEach(id=>core.checked[id]=true);saveCore();renderStamps();}
 function rebuildMe(){if(!me)return;const pos=me.group.position.clone(),ry=me.group.rotation.y;
  const sitting=me.sitting,bike=me.bike;scene.remove(me.group);
- me=makeCharacter({cloth:selCloth,hair:selHair,name:myName,gender:selGender,dress:selGender!=="m",accessory:myEquipped.accessory||""});
+ me=makeCharacter({cloth:selCloth,hair:selHair,name:myName,gender:selGender,dress:selGender!=="m",accessory:myEquipped.accessory||"",hairstyle:myEquipped.hairstyle||"",outfit:myEquipped.outfit||""});
  me.group.position.copy(pos);me.group.rotation.y=ry;me.sitting=sitting;me.bike=bike;}
 serverCheck=async(id,checked,msg)=>{
  const was=!!core.checked[id];
@@ -2397,11 +2481,12 @@ async function sendPresence(){if(!entered||!me)return;
  }catch(e){}}
 function syncRemotes(others){const seen=new Set();
  for(const o of others){seen.add(o.name);
-  const key=o.cloth+"|"+o.hair+"|"+(o.gender||"f")+"|"+((o.equipped&&o.equipped.accessory)||"");
+  const eq=o.equipped||{};
+  const key=o.cloth+"|"+o.hair+"|"+(o.gender||"f")+"|"+(eq.accessory||"")+"|"+(eq.hairstyle||"")+"|"+(eq.outfit||"");
   let rp=remotePlayers.get(o.name);
   if(!rp||rp.key!==key){if(rp)scene.remove(rp.ch.group);
    const ch=makeCharacter({cloth:o.cloth,hair:o.hair,name:o.name,gender:o.gender||"f",dress:o.gender!=="m",
-    accessory:(o.equipped&&o.equipped.accessory)||""});
+    accessory:eq.accessory||"",hairstyle:eq.hairstyle||"",outfit:eq.outfit||""});
    ch.group.position.set(o.x,0,o.z);mark(ch.group,{type:"cheer",name:o.name});
    rp={ch,key,tx:o.x,tz:o.z,try_:o.ry,lastBubble:"",lastEmote:""};
    remotePlayers.set(o.name,rp);}
@@ -2618,41 +2703,73 @@ function openBoardSheet(){const list=(boardData&&boardData.today_status)||[];
    '<div class="wish-item">'+esc(e)+"</div>").join(""):""));
  fetchBoard();}
 /* ===== 옷장 ===== */
-async function openShopSheet(){openSheet("🛍️ 옷장","<p class='sheet-note'>불러오는 중…</p>");
+let shopTab="hairstyle";
+async function openShopSheet(tab){if(tab)shopTab=tab;
+ openSheet("🛍️ 옷장","<p class='sheet-note'>불러오는 중…</p>");
  try{const r=await api("/api/shop?name="+encodeURIComponent(myName));
   myCoins=r.coins;myOwned=r.owned||[];myEquipped=r.equipped||{};updateCoinBadge();
-  const groups={cloth:"👕 옷 색상",hair:"💇 머리 색상",accessory:"✨ 액세서리"};
-  let html='<p class="sheet-note">보유 코인 🪙 '+myCoins+" · 도장을 찍으면 코인이 모여요</p>";
-  for(const kind of["cloth","hair","accessory"]){
-   html+='<div class="sec-title">'+groups[kind]+"</div>";
-   if(kind==="accessory")html+='<div class="shop-row"><span class="shop-dot" style="background:#f3e8d2"></span>'+
+  const tabs=[["hairstyle","💇 헤어스타일"],["outfit","👗 옷"],
+   ["color","🎨 색상"],["accessory","✨ 액세서리"]];
+  let html='<p class="sheet-note">보유 코인 🪙 '+myCoins+
+   " · 도장을 찍으면 코인이 모여요 · 구매하면 바로 착용돼요</p>";
+  html+='<div class="chip-row">'+tabs.map(t=>'<button class="chip'+
+   (shopTab===t[0]?" sel":"")+'" data-tab="'+t[0]+'" type="button">'+t[1]+
+   "</button>").join("")+"</div>";
+  const rowHtml=it=>{
+   const owned=myOwned.includes(it.id);
+   const wearing=(it.kind==="cloth"&&selCloth===it.color)||
+    (it.kind==="hair"&&selHair===it.color)||
+    (it.kind==="accessory"&&myEquipped.accessory===it.id)||
+    (it.kind==="hairstyle"&&myEquipped.hairstyle===it.id)||
+    (it.kind==="outfit"&&myEquipped.outfit===it.id);
+   const dot=it.color!=null?"#"+it.color.toString(16).padStart(6,"0"):"#f3e8d2";
+   const icon=it.icon?'<span class="shop-dot" style="background:'+dot+
+     ';display:flex;align-items:center;justify-content:center;font-size:17px">'+
+     it.icon+"</span>"
+    :'<span class="shop-dot" style="background:'+dot+'"></span>';
+   const price=it.price===0?"기본 지급":owned?"보유 중":"🪙 "+it.price;
+   return '<div class="shop-row">'+icon+
+    '<div class="info"><div class="nm">'+esc(it.label)+'</div><div class="pr">'+
+    (it.desc?esc(it.desc)+" · ":"")+price+"</div></div>"+
+    (owned?'<button class="shop-btn'+(wearing?" wearing":"")+'" data-equip="'+
+       it.id+'" type="button">'+(wearing?"착용 중":"착용")+"</button>"
+     :it.buyable===false?'<button class="shop-btn" disabled type="button">이벤트</button>'
+     :'<button class="shop-btn" data-buy="'+it.id+'" type="button">🪙 '+
+       it.price+" 구매</button>")+"</div>";};
+  const items=r.items||[];
+  if(shopTab==="hairstyle"||shopTab==="outfit"){
+   const list=items.filter(i=>i.kind===shopTab&&(!i.gender||i.gender===selGender));
+   html+=list.map(rowHtml).join("")||
+    "<p class='sheet-note'>아이템이 없어요.</p>";}
+  else if(shopTab==="color"){
+   html+='<div class="sec-title">👕 옷 색상</div>'+
+    items.filter(i=>i.kind==="cloth").map(rowHtml).join("");
+   html+='<div class="sec-title">💇 머리 색상</div>'+
+    items.filter(i=>i.kind==="hair").map(rowHtml).join("");}
+  else{
+   html+='<div class="shop-row"><span class="shop-dot" style="background:#f3e8d2"></span>'+
     '<div class="info"><div class="nm">액세서리 없음</div></div>'+
-    '<button class="shop-btn'+(!myEquipped.accessory?" wearing":"")+'" data-equip="accessory_none" type="button">'+
+    '<button class="shop-btn'+(!myEquipped.accessory?" wearing":"")+
+    '" data-equip="accessory_none" type="button">'+
     (!myEquipped.accessory?"착용 중":"착용")+"</button></div>";
-   for(const it of(r.items||[]).filter(i=>i.kind===kind)){
-    const owned=myOwned.includes(it.id);
-    const wearing=(kind==="cloth"&&selCloth===it.color)||(kind==="hair"&&selHair===it.color)||
-     (kind==="accessory"&&myEquipped.accessory===it.id);
-    const dot=it.color!=null?"#"+it.color.toString(16).padStart(6,"0"):"#f2d38a";
-    html+='<div class="shop-row"><span class="shop-dot" style="background:'+dot+'"></span>'+
-     '<div class="info"><div class="nm">'+esc(it.label)+'</div><div class="pr">'+
-     (it.buyable===false?"한정판 · 월말 1위 지급":owned?"보유 중":"🪙 "+it.price)+"</div></div>"+
-     (owned?'<button class="shop-btn'+(wearing?" wearing":"")+'" data-equip="'+it.id+'" type="button">'+
-       (wearing?"착용 중":"착용")+"</button>"
-      :it.buyable===false?'<button class="shop-btn" disabled type="button">이벤트</button>'
-      :'<button class="shop-btn" data-buy="'+it.id+'" type="button">구매</button>')+"</div>";}}
+   html+=items.filter(i=>i.kind==="accessory").map(rowHtml).join("");}
   openSheet("🛍️ 옷장",html);
+  sheetBody.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",
+   ()=>openShopSheet(b.dataset.tab)));
+  const equip=async id=>{
+   const r2=await api("/api/shop/equip",{name:myName,item:id});
+   myEquipped=r2.equipped||myEquipped;
+   if(typeof r2.cloth==="number")selCloth=r2.cloth;
+   if(typeof r2.hair==="number")selHair=r2.hair;
+   rebuildMe();sendPresence();};
   sheetBody.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",async()=>{
    try{const r2=await api("/api/shop/buy",{name:myName,item:b.dataset.buy});
     myCoins=r2.coins;myOwned=r2.owned||myOwned;updateCoinBadge();
-    toast("구매했어요! 🛍️");openShopSheet();
+    await equip(b.dataset.buy);
+    toast("구매하고 바로 착용했어요! ✨");openShopSheet();
    }catch(e){toast(e.message);}}));
   sheetBody.querySelectorAll("[data-equip]").forEach(b=>b.addEventListener("click",async()=>{
-   try{const r2=await api("/api/shop/equip",{name:myName,item:b.dataset.equip});
-    myEquipped=r2.equipped||myEquipped;
-    if(typeof r2.cloth==="number")selCloth=r2.cloth;
-    if(typeof r2.hair==="number")selHair=r2.hair;
-    rebuildMe();sendPresence();toast("착용했어요 ✨");openShopSheet();
+   try{await equip(b.dataset.equip);toast("착용했어요 ✨");openShopSheet();
    }catch(e){toast(e.message);}}));
  }catch(e){sheetBody.innerHTML="<p class='sheet-note'>옷장을 불러오지 못했어요.</p>";}}
 /* ===== 존 시트: PV/빅제품/AI/soop/카페 ===== */

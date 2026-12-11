@@ -83,6 +83,39 @@ _HAIR_COLORS = [
     (0xD9B98C, "허니블론드 머리", 20),
     (0xB96A7A, "로즈 머리", 30),
 ]
+_HAIRSTYLES = [
+    ("hs_f_long", "기본 롱헤어", 0, "f", "💇‍♀️", "처음부터 가진 기본 머리"),
+    ("hs_f_bob", "단발머리", 30, "f", "🪮", "깔끔한 턱선 단발"),
+    ("hs_f_short", "숏컷", 35, "f", "✂️", "상큼한 짧은 머리"),
+    ("hs_f_pony", "포니테일", 40, "f", "🎀", "높게 묶은 포니테일"),
+    ("hs_f_bun", "번머리", 40, "f", "🍡", "동그랗게 올린 번"),
+    ("hs_f_wave", "웨이브펌", 50, "f", "🌊", "풍성한 웨이브 펌"),
+    ("hs_f_twin", "양갈래", 60, "f", "🎎", "귀여운 양갈래 머리"),
+    ("hs_m_basic", "기본 숏", 0, "m", "💇‍♂️", "처음부터 가진 기본 머리"),
+    ("hs_m_buzz", "스포츠컷", 25, "m", "⚽", "짧고 시원한 스포츠컷"),
+    ("hs_m_part", "가르마", 30, "m", "🪮", "단정한 가르마 머리"),
+    ("hs_m_perm", "펌 머리", 50, "m", "🌀", "복슬복슬 펌 머리"),
+    ("hs_m_long", "장발", 45, "m", "🎸", "어깨까지 오는 장발"),
+    ("hs_m_mohawk", "모히칸", 60, "m", "🔥", "개성 넘치는 모히칸"),
+]
+_OUTFITS = [
+    ("of_f_dress", "기본 원피스", 0, "f", "👗", "처음부터 가진 기본 옷"),
+    ("of_f_sport", "운동복", 35, "f", "🏃‍♀️", "라이드 탈 때 딱 좋은 운동복"),
+    ("of_f_knit", "니트 스웨터", 40, "f", "🧶", "포근한 터틀넥 니트"),
+    ("of_f_hoodie", "후드티", 45, "f", "🧢", "편안한 후드티"),
+    ("of_f_jacket", "재킷", 60, "f", "🧥", "세련된 재킷 코디"),
+    ("of_f_suit", "정장", 80, "f", "💼", "세미나용 단정한 정장"),
+    ("of_f_gown", "드레스", 120, "f", "✨", "반짝이는 파티 드레스"),
+    ("of_m_shirt", "기본 셔츠", 0, "m", "👔", "처음부터 가진 기본 옷"),
+    ("of_m_sport", "운동복", 35, "m", "🏃‍♂️", "라이드 탈 때 딱 좋은 운동복"),
+    ("of_m_knit", "니트 스웨터", 40, "m", "🧶", "포근한 터틀넥 니트"),
+    ("of_m_hoodie", "후드티", 45, "m", "🧢", "편안한 후드티"),
+    ("of_m_jacket", "재킷", 60, "m", "🧥", "세련된 재킷 코디"),
+    ("of_m_suit", "정장", 80, "m", "💼", "세미나용 단정한 정장"),
+    ("of_m_tux", "턱시도", 120, "m", "🤵", "멋진 파티 턱시도"),
+]
+BASIC_HAIRSTYLE = {"f": "hs_f_long", "m": "hs_m_basic"}
+BASIC_OUTFIT = {"f": "of_f_dress", "m": "of_m_shirt"}
 _ACCESSORIES = [
     ("ribbon", "리본", 30),
     ("cap", "모자", 40),
@@ -102,6 +135,14 @@ def _catalog():
         items.append({"id": "hair_%06x" % color, "kind": "hair",
                       "label": label, "price": price, "color": color,
                       "buyable": True})
+    for item_id, label, price, gender, icon, desc in _HAIRSTYLES:
+        items.append({"id": item_id, "kind": "hairstyle", "label": label,
+                      "price": price, "color": None, "gender": gender,
+                      "icon": icon, "desc": desc, "buyable": price > 0})
+    for item_id, label, price, gender, icon, desc in _OUTFITS:
+        items.append({"id": item_id, "kind": "outfit", "label": label,
+                      "price": price, "color": None, "gender": gender,
+                      "icon": icon, "desc": desc, "buyable": price > 0})
     for item_id, label, price in _ACCESSORIES:
         items.append({"id": item_id, "kind": "accessory", "label": label,
                       "price": price, "color": None,
@@ -431,6 +472,8 @@ def profile_dict(row):
             "cloth": equipped.get("cloth"),
             "hair": equipped.get("hair"),
             "accessory": equipped.get("accessory"),
+            "hairstyle": equipped.get("hairstyle"),
+            "outfit": equipped.get("outfit"),
         },
     }
 
@@ -443,9 +486,33 @@ def ensure_profile(conn, name, cloth=DEFAULT_CLOTH, hair=DEFAULT_HAIR, gender=No
             conn.execute("UPDATE profiles SET gender=?, updated_at=?"
                          " WHERE name=?", (gender, ts_str(), name))
             row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
+        # 기존 사용자: 기본 헤어/옷 보장 + 성별이 바뀌면 기본으로 되돌림
+        g = row["gender"] if row["gender"] in ("f", "m") else "f"
+        owned = _loads(row["owned"], [])
+        equipped = _loads(row["equipped"], {})
+        changed = False
+        for basic in (BASIC_HAIRSTYLE[g], BASIC_OUTFIT[g]):
+            if basic not in owned:
+                owned.append(basic)
+                changed = True
+        for kind, basics in (("hairstyle", BASIC_HAIRSTYLE),
+                             ("outfit", BASIC_OUTFIT)):
+            cur = CATALOG_BY_ID.get(equipped.get(kind) or "")
+            if not cur or cur.get("gender") != g or equipped.get(kind) not in owned:
+                equipped[kind] = basics[g]
+                changed = True
+        if changed:
+            conn.execute(
+                "UPDATE profiles SET owned=?, equipped=?, updated_at=?"
+                " WHERE name=?",
+                (json.dumps(owned), json.dumps(equipped), ts_str(), name))
+            row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
         return row, False
-    owned = ["cloth_%06x" % cloth, "hair_%06x" % hair]
-    equipped = {"cloth": owned[0], "hair": owned[1], "accessory": None}
+    g = gender if gender in ("f", "m") else "f"
+    owned = ["cloth_%06x" % cloth, "hair_%06x" % hair,
+             BASIC_HAIRSTYLE[g], BASIC_OUTFIT[g]]
+    equipped = {"cloth": owned[0], "hair": owned[1], "accessory": None,
+                "hairstyle": BASIC_HAIRSTYLE[g], "outfit": BASIC_OUTFIT[g]}
     now = ts_str()
     conn.try_execute(
         "INSERT INTO profiles(name, cloth, hair, gender, coins, owned,"
@@ -759,6 +826,8 @@ def api_presence():
                     "cloth": equipped.get("cloth"),
                     "hair": equipped.get("hair"),
                     "accessory": equipped.get("accessory"),
+                    "hairstyle": equipped.get("hairstyle"),
+                    "outfit": equipped.get("outfit"),
                 },
                 "updated": float(r["updated"]),
             })
@@ -1052,10 +1121,12 @@ def api_shop_buy():
     if not item:
         return err("알 수 없는 상품이에요.", 404)
     if not item["buyable"]:
-        return err("이 상품은 구매할 수 없어요. 월말 어워드로만 받을 수 있어요.")
+        return err("이 상품은 구매할 수 없어요.")
     with db() as conn:
         row, _created = ensure_profile(conn, name)
         profile = profile_dict(row)
+        if item.get("gender") and item["gender"] != profile["gender"]:
+            return err("이 상품은 다른 성별 캐릭터용이에요.")
         if item_id in profile["owned"]:
             return err("이미 보유한 상품이에요.", 409)
         if profile["coins"] < item["price"]:
@@ -1093,6 +1164,8 @@ def api_shop_equip():
                 return err("알 수 없는 상품이에요.", 404)
             if item_id not in profile["owned"]:
                 return err("보유하지 않은 상품이에요. 먼저 구매해주세요.", 403)
+            if item.get("gender") and item["gender"] != profile["gender"]:
+                return err("이 상품은 다른 성별 캐릭터용이에요.")
             equipped[item["kind"]] = item_id
             if item["kind"] == "cloth":
                 cloth = item["color"]
