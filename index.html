@@ -402,7 +402,7 @@ function signPlane(text,w,h,bg,fg,size){
  return m;}
 function zoneSign(text,x,z,ry,bg="#fff8ec",fg="#4a3423"){
  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
- CY(.05,.05,3.3,PAL.woodD,-1.75,1.65,0,g,10);CY(.05,.05,3.3,PAL.woodD,1.75,1.65,0,g,10);
+ /* 막대기 없이 떠 있는 간판 */
  const s=signPlane(text,4.9,1.22,bg,fg,64);s.position.y=3.55;g.add(s);return g;}
 function plant(x,z,s=1,parent=scene){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);parent.add(g);
  CY(.34,.26,.55,0xb98a68,0,.28,0,g);CY(.05,.06,.7,PAL.woodD,0,.85,0,g,8);
@@ -1981,7 +1981,6 @@ snow.visible=false;scene.add(snow);
   P(RB(.3,.2,.03,0xffffff,0,.55,.34,g,.01));
   obstacle(-3.4,-20.3,.55);})();
  (function(){const g=new THREE.Group();g.position.set(5.2,0,4.6);g.rotation.y=-.6;scene.add(g);
-  P(RB(.09,1.5,.09,PAL.woodD,-.55,.75,0,g,.02));P(RB(.09,1.5,.09,PAL.woodD,.55,.75,0,g,.02));
   const s=signPlane("WEZEST\n안내 →",1.5,.85,"#fff8ec","#6b4a33",50);
   s.position.y=1.75;g.add(s);obstacle(5.2,4.6,.6);})();
 })();
