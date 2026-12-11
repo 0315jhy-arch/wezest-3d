@@ -188,6 +188,9 @@ def ts_str(dt=None):
 
 # ---------------------------------------------------------------- DB 계층
 # SQL은 ? 플레이스홀더로 쓰고 PostgreSQL일 때 %s로 바꾼다.
+# wezest-10core와 같은 Neon DB를 함께 쓰기 때문에, 이 앱의 테이블은 public이
+# 아니라 wezest3d 전용 스키마에만 만든다. (public의 기존 테이블과 섞이지 않게)
+PG_SCHEMA = "wezest3d"
 _SCHEMA = [
     """CREATE TABLE IF NOT EXISTS profiles(
         name TEXT PRIMARY KEY, cloth INTEGER NOT NULL, hair INTEGER NOT NULL,
@@ -365,24 +368,37 @@ def _connect_postgres(url):
     import psycopg
     from psycopg.rows import dict_row
     raw = psycopg.connect(url, connect_timeout=15, row_factory=dict_row)
+    # 매 요청마다 새 연결을 열기 때문에, 연결마다 이 앱의 스키마를 먼저 보게 한다.
+    # (스키마는 _init_schema에서 시작 시 만들어 둔다)
+    raw.execute("SET search_path TO " + PG_SCHEMA + ", public")
     return Conn(raw, "postgres")
 
 
 def _init_schema(conn):
     id_ddl = ("BIGSERIAL PRIMARY KEY" if conn.kind == "postgres"
               else "INTEGER PRIMARY KEY AUTOINCREMENT")
+    if conn.kind == "postgres":
+        # 같은 DB의 public에 있는 wezest-10core 테이블과 섞이지 않도록
+        # 전용 스키마를 먼저 만들고, 테이블 이름에도 스키마를 붙여 만든다.
+        conn.execute("CREATE SCHEMA IF NOT EXISTS " + PG_SCHEMA)
+        conn.execute("SET search_path TO " + PG_SCHEMA + ", public")
     for ddl in _SCHEMA:
+        if conn.kind == "postgres":
+            ddl = ddl.replace("CREATE TABLE IF NOT EXISTS ",
+                              "CREATE TABLE IF NOT EXISTS " + PG_SCHEMA + ".")
         conn.execute(ddl.replace("{ID}", id_ddl))
     # 기존 DB 마이그레이션: profiles.gender (기본 여자)
     if conn.kind == "postgres":
         cols = [r["column_name"] for r in conn.all(
             "SELECT column_name FROM information_schema.columns"
-            " WHERE table_name='profiles'")]
+            " WHERE table_schema=? AND table_name='profiles'", (PG_SCHEMA,))]
     else:
         cols = [r["name"] for r in conn.all("PRAGMA table_info(profiles)")]
     if "gender" not in cols:
-        conn.execute("ALTER TABLE profiles ADD COLUMN gender"
-                     " TEXT NOT NULL DEFAULT 'f'")
+        alter = ("ALTER TABLE " + PG_SCHEMA + ".profiles ADD COLUMN gender"
+                 if conn.kind == "postgres" else
+                 "ALTER TABLE profiles ADD COLUMN gender")
+        conn.execute(alter + " TEXT NOT NULL DEFAULT 'f'")
     conn.commit()
 
 
@@ -794,6 +810,7 @@ def pwa_icons():
 @app.route("/api/health")
 def health():
     return jsonify({"ok": True, "app": "wezest-3d", "db": DB_KIND,
+                    "schema": PG_SCHEMA if DB_KIND == "postgres" else None,
                     "db_error": _DB_ERROR,
                     "last_error": globals().get("_LAST_ERROR", "")})
 
