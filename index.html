@@ -1696,14 +1696,17 @@ let exteriorGroup=null;
    ctx.textAlign="left";ctx.font="italic 700 84px Georgia,serif";ctx.fillStyle="#c9963f";
    ctx.fillText("Lounge",622,h/2+6);})}));
  wzSign.position.set(-3,11.28,F-.42);wzSign.rotation.y=Math.PI;g.add(wzSign);
- const amSign=new THREE.Mesh(new THREE.PlaneGeometry(10.5,2.1),
-  new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(760,160,(ctx,w,h)=>{
+ /* Amway 로고: 사진처럼 왼쪽 상단에 흰 글씨+빨간 밑줄 크게 */
+ const amSign=new THREE.Mesh(new THREE.PlaneGeometry(16.5,2.9),
+  new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(1100,200,(ctx,w,h)=>{
    ctx.clearRect(0,0,w,h);ctx.textAlign="center";ctx.textBaseline="middle";
-   ctx.font="italic 900 98px Arial,sans-serif";ctx.fillStyle="#1d4e89";
-   ctx.fillText("Amway",w/2,62);
-   ctx.strokeStyle="#e31837";ctx.lineWidth=13;ctx.lineCap="round";
-   ctx.beginPath();ctx.moveTo(205,128);ctx.quadraticCurveTo(w/2,152,558,118);ctx.stroke();})}));
- amSign.position.set(-33.5,11.3,F-.42);amSign.rotation.y=Math.PI;g.add(amSign);
+   ctx.font="italic 900 138px Arial,sans-serif";
+   ctx.shadowColor="rgba(90,80,70,.55)";ctx.shadowBlur=6;ctx.shadowOffsetY=5;
+   ctx.fillStyle="#ffffff";ctx.fillText("Amway",w/2,78);
+   ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+   ctx.strokeStyle="#e31837";ctx.lineWidth=17;ctx.lineCap="round";
+   ctx.beginPath();ctx.moveTo(300,162);ctx.quadraticCurveTo(w/2,192,812,150);ctx.stroke();})}));
+ amSign.position.set(-31,11.35,F-.42);amSign.rotation.y=Math.PI;g.add(amSign);
  const amSign2=amSign.clone();amSign2.scale.setScalar(.62);
  amSign2.position.set(40,8.55,F-.42);g.add(amSign2);
  /* 테라스 파시아 입구 사인 */
