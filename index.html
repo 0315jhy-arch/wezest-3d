@@ -153,6 +153,8 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 .prod-card .nm{font-weight:900;color:#4a3423;font-size:15px}
 .prod-card .ds{font-size:13px;line-height:1.65;color:#7a6750;margin-top:4px}
 .chip.sel{background:#4a3423;color:#fff6e6;border-color:#4a3423}
+.btn.kakao{background:#FEE500;color:#191919;border-color:#e8d200;font-weight:900}
+.consult-done{background:rgba(111,149,120,.16);border:1px solid rgba(111,149,120,.45);border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:800;color:#3f6b4a;margin-bottom:10px}
 .chip-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:11px}
 .chip{border:1px solid #e0cda6;background:#fffaf0;color:#6b563e;font-weight:700;font-size:12.5px;padding:7px 13px;border-radius:999px;cursor:pointer;font-family:inherit}
 .answer-box{background:#f6fbf2;border:1px solid #dcead0;border-radius:16px;padding:13px 15px;font-size:13.5px;line-height:1.7;color:#4a5a3e;white-space:pre-wrap;display:none}
@@ -3573,7 +3575,7 @@ const ZONE_META={
  product:{title:"✨ 빅제품 진열",desc:"빅제품을 눌러 한 문장 설명을 들어보세요.",x:-22,z:-8},
  explain:{title:"📈 사업 설명존",desc:"파트너에게 사업을 설명했나요? 완료하면 사업 설명이 체크돼요.",item:"explain",btn:"설명 완료",g:true,presets:[["오늘 밤 9시","플랜 설명 같이 📈"],["내일 오전 11시","오프너 연습"]],x:-25,z:-14.5},
  trust:{title:"💛 신뢰 쌓기존",desc:"소중한 사람과 마음을 나눴나요? 완료하면 신뢰 쌓기가 체크돼요.",item:"trust",btn:"마음 나눴어요",g:true,presets:[["지금","안부 전화 💛"],["오늘 밤 9시","고민 들어주기"]],x:11,z:-17.2},
- consult:{title:"💬 상담존",desc:"파트너와 상담을 나눴나요? 완료하면 상담이 체크돼요.",item:"consult",btn:"상담 완료",g:true,presets:[["오늘 밤 9시","스폰서 상담 💬"],["내일 오전 10시","신규 파트너 면담"]],x:-24.8,z:9.4},
+ consult:{title:"💬 상담존",desc:"스폰서님께 암웨이 사업 내용을 카톡으로 보내면 상담 도장이 자동으로 체크돼요.",item:"consult",btn:"상담 완료",g:true,presets:[["오늘 밤 9시","스폰서 상담 💬"],["내일 오전 10시","신규 파트너 면담"]],x:-24.8,z:9.4},
  consumer:{title:"🤝 소비자 관리존",desc:"소비자에게 안부 인사를 전했나요? 완료하면 소비자 관리가 체크돼요.",item:"consumer",btn:"인사 전했어요",g:true,presets:[["지금","안부 연락 3명 🤝"],["오늘 밤 8시","제품 후기 확인"]],x:8.5,z:17},
  mind:{title:"🌿 마음 나눔방",desc:"이름 없이 기도하고 응원해요. 마음을 나누면 신뢰 쌓기가 체크돼요.",item:"trust",btn:"응원했어요",g:true,presets:[["지금","같이 기도 🙏"],["오늘 밤 10시","응원 나누기"] ],x:27,z:8}};
 Object.values(ZONE_META).forEach(m=>{if(m.x!=null){m.x*=SPREAD;m.z*=SPREAD;}});
@@ -3788,6 +3790,81 @@ function ytPlay(idx){ytIdx=idx;ytHeardSeated=false;
  const o=document.getElementById("ytOpen");if(o)o.href="https://www.youtube.com/watch?v="+v.id;
  if(ytPlayer&&ytPlayer.loadVideoById)ytPlayer.loadVideoById(v.id);
  else bindAudioVideo();}
+/* ===== 💬 상담존: 스폰서님께 카톡 발송 → 상담 도장 자동 체크 ===== */
+const CONSULT_TEMPLATES=[
+ {id:"report",label:"📋 오늘 사업 보고",text:sp=>"스폰서님, 안녕하세요! "+(myName||"")+"입니다 😊\n오늘 10코어 "+checkedCount()+"/10 진행했어요.\n오늘 한 일: \n내일 계획: \n점검 부탁드려요. 감사합니다!"},
+ {id:"ask",label:"🙋 상담 요청",text:sp=>"스폰서님, 안녕하세요! "+(myName||"")+"입니다 😊\n암웨이 사업 방향으로 상담드리고 싶은 내용이 있어요.\n상담 내용: \n편하신 시간 알려주시면 맞춰서 연락드릴게요. 감사합니다!"},
+ {id:"new",label:"🌱 신규 소비자·파트너",text:sp=>"스폰서님, 안녕하세요! "+(myName||"")+"입니다 😊\n오늘 신규 소비자/파트너 관련 소식이 있어 공유드려요.\n내용: \n다음 단계 어떻게 하면 좋을지 조언 부탁드려요!"},
+ {id:"goal",label:"🎯 목표·PV 점검",text:sp=>"스폰서님, 안녕하세요! "+(myName||"")+"입니다 😊\n이번 달 목표와 PV 진행 상황 점검 부탁드려요.\n현재 상황: \n남은 기간 집중할 부분 조언 부탁드립니다!"},
+ {id:"meeting",label:"🎥 미팅 후기·질문",text:sp=>"스폰서님, 안녕하세요! "+(myName||"")+"입니다 😊\n미팅 참석 후 느낀 점과 질문 공유드려요.\n느낀 점: \n질문: \n감사합니다!"}];
+function consultPendingKey(){return "wezest3d.consultKakaoPending."+todayKey();}
+function consultKakaoHtml(){
+ const done=!!core.checked.consult;
+ let pending=false;try{pending=localStorage.getItem(consultPendingKey())==="1";}catch(e){}
+ let sponsor="";try{sponsor=localStorage.getItem("wezest3d.sponsorName")||"";}catch(e){}
+ return '<div class="sec-title">💬 스폰서님께 카톡 보내기</div>'+
+  (done?'<div class="consult-done">✅ 오늘 상담 도장이 이미 찍혀 있어요. 카톡은 또 보내도 돼요!</div>':"")+
+  '<p class="sheet-note">사업 내용을 골라 다듬은 뒤 카톡으로 보내세요. 발송이 끝나면 상담 도장이 자동으로 체크돼요.</p>'+
+  '<input type="text" id="ckSponsor" maxlength="20" placeholder="스폰서님 이름 (선택, 예: ○○ 스폰서님)" value="'+esc(sponsor)+'">'+
+  '<div class="chip-row" id="ckTemplates">'+CONSULT_TEMPLATES.map((t,i)=>
+   '<button class="chip'+(i===0?" sel":"")+'" data-ck-tpl="'+t.id+'" type="button">'+t.label+"</button>").join("")+"</div>"+
+  '<textarea id="ckText" rows="6" maxlength="1000"></textarea>'+
+  '<div class="row" style="margin:0 0 8px"><button class="btn kakao" id="ckSend" type="button">💬 카카오톡으로 보내기</button>'+
+  '<button class="btn" id="ckCopy" type="button">📋 복사하기</button></div>'+
+  '<p class="sheet-note" id="ckStatus"></p>'+
+  '<div class="row" id="ckConfirmRow" style="margin:0 0 8px'+(pending&&!done?"":";display:none")+'">'+
+  '<button class="btn primary" id="ckConfirm" type="button">✅ 카톡 발송했어요 · 상담 체크</button></div>';}
+function bindConsultKakao(){
+ const textEl=document.getElementById("ckText");if(!textEl)return;
+ const sponsorEl=document.getElementById("ckSponsor"),statusEl=document.getElementById("ckStatus");
+ const confirmRow=document.getElementById("ckConfirmRow");
+ const fill=id=>{const t=CONSULT_TEMPLATES.find(x=>x.id===id)||CONSULT_TEMPLATES[0];
+  const sp=(sponsorEl.value||"").trim();
+  let txt=t.text(sp);
+  if(sp)txt=txt.replace(/^스폰서님/,sp.replace(/님$/,"")+"님");
+  textEl.value=txt;};
+ fill("report");
+ document.querySelectorAll("[data-ck-tpl]").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("[data-ck-tpl]").forEach(x=>x.classList.toggle("sel",x===b));
+  fill(b.dataset.ckTpl);textEl.focus();}));
+ sponsorEl.addEventListener("change",()=>{
+  try{localStorage.setItem("wezest3d.sponsorName",sponsorEl.value.trim());}catch(e){}});
+ const markPending=()=>{try{localStorage.setItem(consultPendingKey(),"1");}catch(e){}
+  if(!core.checked.consult)confirmRow.style.display="";};
+ const autoCheck=()=>{
+  try{localStorage.removeItem(consultPendingKey());}catch(e){}
+  confirmRow.style.display="none";
+  if(core.checked.consult){toast("카톡 발송 완료! 오늘 상담은 이미 체크돼 있어요 ✓");return;}
+  checkItem("consult","💬 카톡 발송 완료! 상담 도장 자동 체크 "+(checkedCount()+1)+"/10");
+  if(me)me.say("스폰서님께 카톡 보냈어요 💬");};
+ const getText=()=>{const t=textEl.value.trim();
+  if(!t){toast("보낼 내용을 적어주세요");textEl.focus();return "";}return t;};
+ const copyText=async t=>{
+  try{await navigator.clipboard.writeText(t);return true;}
+  catch(e){textEl.select();try{document.execCommand("copy");return true;}catch(e2){return false;}}};
+ document.getElementById("ckCopy").addEventListener("click",async()=>{
+  const t=getText();if(!t)return;
+  if(await copyText(t)){markPending();
+   statusEl.textContent="📋 복사했어요. 카톡에서 스폰서님께 붙여넣어 보내고, 돌아와서 아래 버튼을 눌러주세요.";
+   toast("복사했어요 📋 카톡에 붙여넣어 보내세요");}
+  else toast("복사가 안 돼요. 내용을 길게 눌러 복사해주세요");});
+ document.getElementById("ckSend").addEventListener("click",async()=>{
+  const t=getText();if(!t)return;
+  try{localStorage.setItem("wezest3d.sponsorName",sponsorEl.value.trim());}catch(e){}
+  if(navigator.share){
+   markPending();
+   statusEl.textContent="공유 창에서 카카오톡을 골라 스폰서님께 보내주세요.";
+   try{await navigator.share({text:t});autoCheck();}
+   catch(e){statusEl.textContent="발송을 마쳤다면 아래 버튼을 눌러주세요. 상담 도장이 체크돼요.";}
+   return;}
+  /* 공유 API가 없는 환경: 복사 후 카톡 앱 열기 */
+  const copied=await copyText(t);markPending();
+  statusEl.textContent=copied
+   ?"📋 내용을 복사했어요. 카톡에서 스폰서님께 붙여넣어 보내고, 돌아와서 아래 버튼을 눌러주세요."
+   :"카톡에서 내용을 붙여넣어 보내고, 돌아와서 아래 버튼을 눌러주세요.";
+  toast(copied?"복사했어요 📋 카톡을 열게요":"카톡을 열게요 💬");
+  setTimeout(()=>{try{location.href="kakaotalk://";}catch(e){}},350);});
+ document.getElementById("ckConfirm").addEventListener("click",autoCheck);}
 async function openZoneSheet(zone){
  const meta=ZONE_META[zone];if(!meta)return;
  if(zone==="album"){openAlbumSheet();return;}
@@ -3806,7 +3883,8 @@ async function openZoneSheet(zone){
   '<input type="text" id="gmMemo" maxlength="40" placeholder="한 줄 메모 (예: 3일째 것모닝 완료!)">'+
   '<div class="row" style="margin:0 0 8px"><button class="btn primary" id="gmSubmit" type="button">것모닝 인증 올리기</button></div>'+
   '<div id="gmList"></div>';
- if(meta.item)specific+='<div class="row" style="margin:0 0 8px"><button class="btn primary" id="zoneCheckBtn" type="button">'+
+ if(zone==="consult")specific+=consultKakaoHtml();
+ if(meta.item&&zone!=="consult")specific+='<div class="row" style="margin:0 0 8px"><button class="btn primary" id="zoneCheckBtn" type="button">'+
   (core.checked[meta.item]?"✅ 오늘 완료했어요":meta.btn)+"</button></div>";
  if(zone==="queen")specific+='<div id="queenBox"></div>';
  if(zone==="promo")specific+='<div class="promo-banner">📣 암웨이 프로모션 소식을 확인해보세요</div><div id="promoBox"><p class="sheet-note">불러오는 중…</p></div>';
@@ -3819,6 +3897,7 @@ async function openZoneSheet(zone){
  document.getElementById("zoneClose2").addEventListener("click",closeSheet);
  document.getElementById("zoneGo2").addEventListener("click",()=>{
   closeSheet();standUp(true);pendingSeat=null;walkTarget={x:meta.x,z:meta.z};});
+ if(zone==="consult")bindConsultKakao();
  if(zone==="audio")bindAudioVideo();
  if(meta.timer)bindTimerBlock(zone);
  const zp=document.getElementById("zonePromise");
