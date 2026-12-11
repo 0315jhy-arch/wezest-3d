@@ -1267,8 +1267,8 @@ zoneRug("derma",24.5,-13,3.1,0xf6e8ee,1.0);zoneSignTap("✨ 더마 아키텍트"
  seats.push(seat);obstacle(25.2,-13,1.3);zoneTap(g,"derma");})();
 chair(22.6,-15.2,Math.PI*.75,0xe8c4d4,null,"더마 아키텍트");
 /* 가운데 북쪽 존들 */
-zoneRug("explain",-11,-18,3.0,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존",-11,-21,0,"explain");
-(function(){const g=new THREE.Group();g.position.set(-11,0,-20.4);scene.add(g);
+zoneRug("explain",-25,-16.5,2.6,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존",-25,-19.8,0,"explain");
+(function(){const g=new THREE.Group();g.position.set(-25,0,-18.6);scene.add(g);
  RB(3.4,2.0,.2,PAL.white,0,1.9,0,g,.08);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.05,1.7),
   new THREE.MeshBasicMaterial({map:canvasTex(384,220,(ctx,w,h)=>{
@@ -1276,9 +1276,9 @@ zoneRug("explain",-11,-18,3.0,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존",
    ctx.beginPath();ctx.moveTo(40,180);ctx.lineTo(130,130);ctx.lineTo(210,150);ctx.lineTo(330,50);ctx.stroke();
    ctx.fillStyle="#5a4230";ctx.textAlign="center";ctx.font="900 40px sans-serif";
    ctx.fillText("📈 사업 설명",w/2,52);})}));
- scr.position.set(0,1.9,.12);g.add(scr);obstacle(-11,-20.4,1.5);zoneTap(g,"explain");})();
-roundTable(-11,-17.7,.85);chair(-12.4,-17.7,Math.PI/2,PAL.butter,null,"사업 설명존");
-chair(-9.6,-17.7,-Math.PI/2,PAL.butter,null,"사업 설명존");
+ scr.position.set(0,1.9,.12);g.add(scr);obstacle(-25,-18.6,1.5);zoneTap(g,"explain");})();
+roundTable(-25,-15.9,.85);chair(-26.4,-15.9,Math.PI/2,PAL.butter,null,"사업 설명존");
+chair(-23.6,-15.9,-Math.PI/2,PAL.butter,null,"사업 설명존");
 zoneRug("trust",9,-9.5,3.0,0xf6ecd8,.85);zoneSignTap("💛 신뢰 쌓기존",9,-12.8,0,"trust");
 sofa(9,-11.2,Math.PI,0xd9b380,null,"신뢰 쌓기존",3.0);
 chair(6.4,-8.2,Math.PI*.8,PAL.peach,null,"신뢰 쌓기존");chair(11.6,-8.2,-Math.PI*.8,PAL.peach,null,"신뢰 쌓기존");
@@ -1358,9 +1358,9 @@ zoneRug("shelf",-14.5,14.6,2.6,0xe4eef6,.8);
  obstacle(-14.5,16.3,2.2);obstacle(-10.6,15.6,.6);zoneTap(g,"shelf");})();
 chair(-14.5,14.1,0,PAL.sky,null,"Amway 제품 상담소");
 /* 📋 프로모션 게시판 */
-zoneRug("promo",-24.2,-15.4,2.0,0xf6ecd8,.85);zoneSignTap("📋 프로모션 게시판",-24.5,-18,0,"promo");
+zoneRug("promo",-11,-18,2.0,0xf6ecd8,.85);zoneSignTap("📋 프로모션 게시판",-11,-21,0,"promo");
 let promoRedraw=null;
-(function(){const g=new THREE.Group();g.position.set(-24.5,0,-16.2);scene.add(g);
+(function(){const g=new THREE.Group();g.position.set(-11,0,-19.8);scene.add(g);
  RB(3.6,2.7,.22,PAL.woodL,0,2.0,0,g,.08);
  const pc=document.createElement("canvas");pc.width=512;pc.height=368;
  const pctx=pc.getContext("2d");
@@ -1378,7 +1378,7 @@ let promoRedraw=null;
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
  const promoHead=signPlane("이달의 암웨이 프로모션을\n확인해보세요",5.6,1.5,"#fff3d6","#8a5a1e",52);
  promoHead.position.set(0,4.75,.1);g.add(promoHead);
- obstacle(-24.5,-16.2,1.4);zoneTap(g,"promo");})();
+ obstacle(-11,-19.8,1.4);zoneTap(g,"promo");})();
 /* 📸 사진첩 게시판 */
 zoneRug("album",12.9,16.2,1.5,0xe8f0e4,.85);
 (function(){const g=new THREE.Group();g.position.set(12.9,0,16.8);g.rotation.y=Math.PI;scene.add(g);
@@ -1941,10 +1941,10 @@ snow.visible=false;scene.add(snow);
  section(-24.5,0,5.4,6.8,0xf0dfba);section(24.5,0,5.4,6.8,0xeccfc4);
  section(-4,16.5,9.6,7.6,0xf0e2ba);section(24.5,8,5.4,6.8,0xd8e8cc);
  section(-24.5,-8,5.4,6.8,0xe2d4ec);section(24.5,-13,5.4,6.8,0xf0d2de);
- section(-11,-18,6.6,5.8,0xead9b4);section(9,-9.5,6.6,5.8,0xf0e0b2);
+ section(-11,-18.2,6.0,5.4,0xf0e0b2);section(9,-9.5,6.6,5.8,0xf0e0b2);
  section(-27.2,9.4,7.4,5.8,0xeccdb2);section(8.5,18.5,6.2,5.8,0xd8e8cc);
  section(11,-18.6,7.8,6.0,0xc8dcea);section(-27.2,18,7.4,6.4,0xecc8da);
- section(-14.5,14.6,4.8,4.6,0xcfe0ec);section(-24.2,-15.4,4.4,4.6,0xf0e0b2);
+ section(-14.5,14.6,4.8,4.6,0xcfe0ec);section(-25,-16.5,5.6,5.0,0xead9b4);
  section(12.9,16.2,3.0,3.4,0xd4e6c8);
  /* 카페: 메뉴판 + 테이블 컵/받침 */
  const menu=signPlane("☕ 것모닝\n유산균 · 단백질",2.8,1.6,"#4a4238","#fff6e6",46);
@@ -2378,9 +2378,9 @@ const ZONES=[{name:"것모닝 카페",x:-18,z:-12},{name:"책읽기존",x:-9,z:6
  {name:"25센트 라이드",x:-24.5,z:0},{name:"리플렉서 발마사지존",x:24.5,z:0},
  {name:"퀸쿡존",x:-4,z:16.5},{name:"마음 나눔방",x:24.5,z:8},
  {name:"빅제품 진열",x:-24.5,z:-8},{name:"더마 아키텍트",x:24.5,z:-13},
- {name:"사업 설명존",x:-11,z:-18},{name:"신뢰 쌓기존",x:9,z:-9.5},
+ {name:"사업 설명존",x:-25,z:-16.5},{name:"신뢰 쌓기존",x:9,z:-9.5},
  {name:"상담존",x:-27.2,z:9.4},{name:"소비자 관리존",x:8.5,z:18.5},
- {name:"Amway 제품 상담소",x:-13.9,z:14.7},{name:"프로모션 게시판",x:-24.2,z:-15.4},
+ {name:"Amway 제품 상담소",x:-13.9,z:14.7},{name:"프로모션 게시판",x:-11,z:-18},
  {name:"WEZEST 사진첩",x:12.9,z:16.2},
  {name:"내 사업현황",x:11,z:-18.6},{name:"이벤트존",x:-27.2,z:18},
  ];
@@ -3024,14 +3024,14 @@ const ZONE_META={
  sofa:{title:"🛋️ 중앙 소파",desc:"중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리",g:true,presets:[["지금 소파에서","옹기종기 수다 🛋️"],["오늘 밤 9시","10코어 마무리 얘기"],["주말 오후 3시","팀 수다방"]],x:-11,z:-5},
  wish_tree:{title:"🎄 소원 트리",desc:"2027 삿포로 · 소원을 달고 같이 기도해요",g:true,presets:[["오늘 밤 9시","소원 달고 같이 기도 🙏"],["내일 아침 7시","삿포로 소원 빌기 🎄"],["주말 오후 3시","우리 팀 소원 모으기"]],x:6,z:6},
  shelf:{title:"🤖 Amway 제품 상담소",desc:"AI 제품 상담 · 제품 존 · 제품·섭취·가격을 편하게 물어보세요.",x:-14.5,z:12},
- promo:{title:"📋 프로모션 게시판",desc:"매월 · 한국암웨이 진행 중 프로모션을 파트너들과 같이 봐요.",g:true,presets:[["오늘 밤 9시","12월 프로모션 같이 보기"],["내일 오전 10시","CORE 오픈 준비"],["주말 오후 2시","에키네시아 안내 연습"]],x:-24.5,z:-13},
+ promo:{title:"📋 프로모션 게시판",desc:"매월 · 한국암웨이 진행 중 프로모션을 파트너들과 같이 봐요.",g:true,presets:[["오늘 밤 9시","12월 프로모션 같이 보기"],["내일 오전 10시","CORE 오픈 준비"],["주말 오후 2시","에키네시아 안내 연습"]],x:-11,z:-16.5},
  pv:{title:"📊 내 사업현황",desc:"키오스크 앞에 서서 이번 달 PV·후원 실적을 LOS MAP에서 확인해요.",x:11,z:-17},
  soop:{title:"💻 SOOP 미팅존",desc:"월·목 10:30~12:00 · 19:30~21:00 온라인 미팅 · 같이 들어오는 온라인 미팅 시간이에요.",x:18,z:10},
  album:{title:"📸 WEZEST 사진첩",desc:"우리가 같이 찍은 사진을 모아 두는 게시판 · 함께 찍은 사진을 올리고 같이 봐요.",x:12.9,z:14.8},
  event:{title:"💎 이벤트존",desc:"이번달 10코어 1등에게는 한정판 다이아몬드 머리띠를 드려요!",x:-23.5,z:18},
  board:{title:"📺 전광판",desc:"실시간 리더들의 10코어 현황 중계",x:0,z:5},
  product:{title:"✨ 빅제품 진열",desc:"빅제품을 눌러 한 문장 설명을 들어보세요.",x:-22,z:-8},
- explain:{title:"📈 사업 설명존",desc:"파트너에게 사업을 설명했나요? 완료하면 사업 설명이 체크돼요.",item:"explain",btn:"설명 완료",g:true,presets:[["오늘 밤 9시","플랜 설명 같이 📈"],["내일 오전 11시","오프너 연습"]],x:-11,z:-16.5},
+ explain:{title:"📈 사업 설명존",desc:"파트너에게 사업을 설명했나요? 완료하면 사업 설명이 체크돼요.",item:"explain",btn:"설명 완료",g:true,presets:[["오늘 밤 9시","플랜 설명 같이 📈"],["내일 오전 11시","오프너 연습"]],x:-25,z:-14.5},
  trust:{title:"💛 신뢰 쌓기존",desc:"소중한 사람과 마음을 나눴나요? 완료하면 신뢰 쌓기가 체크돼요.",item:"trust",btn:"마음 나눴어요",g:true,presets:[["지금","안부 전화 💛"],["오늘 밤 9시","고민 들어주기"]],x:9,z:-8},
  consult:{title:"💬 상담존",desc:"파트너와 상담을 나눴나요? 완료하면 상담이 체크돼요.",item:"consult",btn:"상담 완료",g:true,presets:[["오늘 밤 9시","스폰서 상담 💬"],["내일 오전 10시","신규 파트너 면담"]],x:-24.8,z:9.4},
  consumer:{title:"🤝 소비자 관리존",desc:"소비자에게 안부 인사를 전했나요? 완료하면 소비자 관리가 체크돼요.",item:"consumer",btn:"인사 전했어요",g:true,presets:[["지금","안부 연락 3명 🤝"],["오늘 밤 8시","제품 후기 확인"]],x:8.5,z:17},
