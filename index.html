@@ -461,6 +461,16 @@ function sofa(x,z,ry,c,timer,zone,w=2.6){
  [[-w/2+.25,-.4],[w/2-.25,-.4],[-w/2+.25,.4],[w/2-.25,.4]].forEach(p=>CY(.05,.04,.28,PAL.woodD,p[0],.14,p[1],g,8));
  const seat={x,z,ry,timer:timer||null,zone:zone||"소파",seatY:.64,group:g};seats.push(seat);mark(g,{type:"seat",seat});
  obstacle(x,z,1.1);return seat;}
+function sofaChair(x,z,ry,c,timer,zone){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+ RB(1.5,.55,1.25,c,0,.48,0,g,.18);
+ const back=RB(1.5,1.15,.36,c,0,1.12,-.5,g,.17);back.rotation.x=-.1;
+ RB(.4,.9,1.25,c,-.68,.84,0,g,.17);RB(.4,.9,1.25,c,.68,.84,0,g,.17);
+ RB(.95,.26,.9,new THREE.Color(c).offsetHSL(0,0,.05).getHex(),0,.82,.1,g,.12);
+ const pil=RB(.55,.55,.2,PAL.orange,0,1.14,-.3,g,.15);pil.rotation.x=-.25;
+ [[-.58,-.45],[.58,-.45],[-.58,.45],[.58,.45]].forEach(q=>CY(.05,.04,.26,PAL.woodD,q[0],.13,q[1],g,8));
+ const seat={x,z,ry,timer:timer||null,zone:zone||"소파 의자",seatY:.66,group:g};seats.push(seat);mark(g,{type:"seat",seat});
+ obstacle(x,z,.85);return seat;}
 function stool(x,z,c,timer,zone){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  CY(.42,.42,.16,PAL.orange,0,.78,0,g,24);CY(.06,.06,.7,PAL.woodD,0,.38,0,g,10);
  CY(.3,.34,.06,PAL.woodD,0,.04,0,g,18);
@@ -865,9 +875,9 @@ zoneRug("audio",18,-12,3.4,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",18,-1
   CY(.24,.24,.08,PAL.dark,dx,1.35,.38,g,18).rotation.x=Math.PI/2;
   CY(.14,.14,.08,PAL.dark,dx,.75,.38,g,18).rotation.x=Math.PI/2;});
  obstacle(18,-15.4,2.2);zoneTap(g,"audio");})();
-[-2.4,0,2.4].forEach(dx=>chair(18+dx,-12.6,Math.PI,0xb7c3bd,"audio","음원듣기존"));
-chair(15,-10.4,Math.PI*.88,0xb7c3bd,"audio","음원듣기존");
-chair(21,-10.4,-Math.PI*.88,0xb7c3bd,"audio","음원듣기존");
+[-2.7,0,2.7].forEach(dx=>sofaChair(18+dx,-12.6,Math.PI,0xb7c3bd,"audio","음원듣기존"));
+sofaChair(14.9,-10.3,Math.PI*.88,0xc3cfc7,"audio","음원듣기존");
+sofaChair(21.1,-10.3,-Math.PI*.88,0xc3cfc7,"audio","음원듣기존");
 /* 💻 SOOP 미팅 SE 안쪽 */
 zoneRug("soop",18,12,3.4,0xe2dcf2,.8);
 (function(){const g=new THREE.Group();g.position.set(18,0,15.8);g.rotation.y=Math.PI;scene.add(g);
