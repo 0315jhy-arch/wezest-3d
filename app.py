@@ -31,7 +31,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-11.6"
+APP_REV = "2026-12-12.1"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -2291,81 +2291,688 @@ def api_goodmorning():
 
 
 # ---------------------------------------------------------------- AI 제품 상담
-_ASK_RULES = [
-    (("이스프링", "정수", "물맛", "수돗물", "미네랄"),
-     "이스프링 정수기를 추천해요. 탄소 필터와 UV 램프로 불순물과 미생물을 "
-     "줄이면서 미네랄은 남기는 방식이라, 마시는 물맛이 고민일 때 많이 "
-     "선택하세요. 필터 교체 주기와 설치 공간을 먼저 확인해보세요."),
-    (("엣모스피어", "공기청정", "미세먼지", "알레르기", "공기"),
-     "엣모스피어 스카이 공기청정기를 추천해요. 미세먼지와 냄새, 알레르기 "
-     "유발 물질을 걸러주는 헤파 필터 방식이라 거실이나 침실 공기가 "
-     "걱정될 때 좋아요. 사용 공간 크기에 맞는 모델인지 확인해보세요."),
-    (("더마아키텍트", "피부", "주름", "탄력", "미용기기", "리프팅"),
-     "더마아키텍트를 추천해요. 집에서 피부 탄력과 결 관리를 돕는 홈케어 "
-     "기기예요. 사용 빈도와 함께 쓰는 스킨케어 제품을 같이 점검하면 "
-     "좋아요."),
-    (("옵티미스트", "가습", "건조", "습도"),
-     "옵티미스트 가습기를 추천해요. 필터를 씻어 쓰는 기화식이라 하얀 "
-     "가루 걱정이 적고, 건조한 겨울밤 방을 촉촉하게 해줘요. 물은 매일 "
-     "갈아 주세요."),
-    (("눈", "시력", "안구", "눈피로", "루테인"),
-     "눈 건강은 루테인 제품을 살펴보세요. 화면을 오래 보는 분께 "
-     "추천해요."),
-    (("리플렉서", "리플렉스", "1699", "발마사지", "발바닥", "다리피로"),
-     "리플렉서 1699 발마사지기를 추천해요. 발바닥과 종아리를 주물러 "
-     "하루 피로를 푸는 데 좋아요. 라운지 리플렉서존에서 10분 체험하면 "
-     "제품 애용 코어도 함께 챙길 수 있어요."),
-    (("굿모닝", "것모닝", "아침", "단백질", "쉐이크"),
-     "굿모닝카페처럼 아침에 단백질 쉐이크로 시작하는 걸 추천해요. "
-     "단백질 파우더에 과일이나 채소를 곁들이면 든든한 아침 식사가 돼요."),
-    (("더블엑스", "종합비타민", "비타민", "영양제", "피로", "활력"),
-     "더블엑스를 추천해요. 비타민·미네랄과 식물영양소를 한 번에 챙기는 "
-     "종합 영양 제품이라 식사가 불규칙하거나 활력이 떨어질 때 기본으로 "
-     "많이 드세요."),
-    (("유산균", "장", "소화", "변비"),
-     "유산균 제품을 추천해요. 장 건강이 고민이면 유산균과 함께 식이섬유 "
-     "섭취, 물 마시기를 같이 챙기면 좋아요."),
-    (("콜라겐", "관절", "뼈", "칼슘"),
-     "콜라겐이나 칼슘 제품을 살펴보세요. 관절·뼈 건강은 단백질 섭취와 "
-     "꾸준한 체력단련을 함께 하는 게 중요해요."),
-    (("다이어트", "체중", "살", "체지방"),
-     "체중 관리는 단백질 중심 식사와 체력단련(라이드 30분)을 기본으로, "
-     "식사 대용 쉐이크를 활용하는 방법을 추천해요. 무리한 절식은 "
-     "피하세요."),
-    (("수면", "잠", "불면"),
-     "수면이 고민이면 취침 전 카페인 줄이기와 규칙적인 기상 시간이 "
-     "기본이에요. 마그네슘이 든 영양 제품을 함께 살펴봐도 좋아요."),
-    (("구강", "치약", "칫솔", "입냄새"),
-     "구강 케어는 불소 치약과 부드러운 칫솔, 치실 사용이 기본이에요. "
-     "글리스터 라인 제품을 살펴보세요."),
-    (("세제", "청소", "주방", "세탁"),
-     "홈케어 제품으로는 농축 세제를 추천해요. 소량으로 오래 쓰고 "
-     "환경 부담도 줄일 수 있어요."),
-    (("에키네시아", "면역", "감기"),
-     "이뮤니티 에키네시아를 추천해요. 면역 건강이 신경 쓰이는 계절에 "
-     "많이 찾으세요."),
-    (("밀크씨슬", "간", "숙취"),
-     "밀크씨슬 이엑스를 살펴보세요. 간 건강 관리에 도움을 주는 "
-     "제품이에요."),
-    (("칼맥", "칼슘", "마그네슘"),
-     "칼맥 디를 추천해요. 칼슘·마그네슘·비타민D를 함께 챙길 수 있어요."),
-    (("오메가", "혈행", "epa", "dha"),
-     "오메가-3를 추천해요. 혈행과 눈 건강 관리에 많이 드세요."),
-    (("아티스트리", "스킨", "화장품", "스킨케어"),
-     "아티스트리 스킨 뉴트리션을 살펴보세요. 피부 고민에 맞는 라인을 "
-     "고르면 좋아요."),
-    (("퀸", "냄비", "프라이팬", "웍", "요리"),
-     "암웨이 퀸 냄비를 추천해요. 저수분·저유분 요리가 가능해요. "
-     "라운지 퀸쿡존에서 레시피 28가지를 볼 수 있어요."),
-    (("엘오씨", "l.o.c", "다목적"),
-     "L.O.C. 다목적 세정제는 희석해서 쓰는 농축 세정제예요. "
-     "용도별 희석 비율을 확인해 쓰세요."),
-    (("디쉬드랍스", "주방세제", "설거지"),
-     "디쉬드랍스 주방세제를 살펴보세요. 소량으로 거품이 잘 나요."),
-    (("가격", "pv", "얼마"),
-     "가격·PV는 주문 화면에서 한 번 더 확인해 주세요. 프로모션 "
-     "게시판에서 이번 달 혜택도 같이 보세요."),
+#
+# 세 겹으로 답한다.
+#   1) 실시간 조회 — amway.co.kr 검색·상세 페이지에서 지금 파는 제품 이름·가격·PV/BV를
+#      읽어 온다 (r.jina.ai 를 거쳐서. 사이트가 봇을 막아 직접 요청은 캡차로 떨어진다).
+#      3~4초 타임아웃 + 6시간 캐시. 실패하면 조용히 건너뛰고 아래 2)·3) 만으로 답한다.
+#   2) LLM — OPENAI_API_KEY / GEMINI_API_KEY / ANTHROPIC_API_KEY 가 환경에 있으면
+#      대화 맥락을 이어 붙여 상담사 답변을 만든다.
+#   3) 내장 상담 지식 — 키가 없거나 LLM 이 실패해도 한두 줄로 끝내지 않는다.
+#      질문 의도(효능·성분·섭취법·대상·비교·가격/PV·주의사항)와 실시간 조회 결과,
+#      이전 대화의 제품을 엮어 '핵심 → 특징 → 먹는 법 → 주의 → 조합 → 다음 질문'
+#      순서의 구조화된 답을 만든다.
+import urllib.parse
+
+_ASK_HISTORY = 6                  # 이어서 쓰는 최근 대화 수(질문+답 한 쌍 = 2)
+_ASK_LIVE_TTL = 6 * 3600          # 제품 조회 결과 캐시
+_ASK_LIVE_TIMEOUT = 3.5           # 한 번의 조회에 기다리는 시간
+_ASK_LLM_TIMEOUT = 14
+_ASK_LIVE_LOCK = threading.Lock()
+_ASK_LIVE_CACHE = {}              # 검색어 → (받은 시각, 결과)
+_ASK_PAGE_CACHE = {}              # 상세 페이지 URL → (받은 시각, PV/BV)
+
+
+# --- 내장 상담 지식 ---------------------------------------------------------
+#   이름·별칭·구성은 한국암웨이 공식 사이트에서 확인한 것을 기준으로 적었다.
+#   가격·PV·BV 는 여기 적지 않는다 — 항상 실시간 조회로만 말한다(바뀌기 때문).
+_ASK_PRODUCTS = [
+ {"name": "더블엑스", "search": "더블엑스", "cat": "영양제",
+  "alias": ["더블엑스", "더블 엑스", "double x", "종합비타민", "멀티비타민", "뉴트리라이트 종합"],
+  "gist": "비타민·미네랄·식물영양소를 한 번에 챙기는 뉴트리라이트 기본 종합 영양제예요.",
+  "features": ["3팩 구성 — 멀티비타민 · 멀티미네랄 · 식물영양소",
+               "31일분(124정×3팩)과 10일분(20포) 두 가지",
+               "팩이 나뉘어 있어 매일 챙기기 편해요"],
+  "howto": "하루 1회, 팩마다 1정씩 식사 직후 물과 함께 드세요. 10 데이즈는 하루 2포로 간편하게 먹는 구성이에요.",
+  "cautions": ["임신·수유 중이거나 약을 드시면 먼저 전문가와 상담하세요",
+               "지용성 비타민이 들어 있어 정해진 양을 넘기지 마세요",
+               "개봉 후에는 습기 없는 곳에 보관하세요"],
+  "pairs": ["뉴트리 마린 오메가-3", "칼맥 디", "프로바이오틱스"],
+  "target": "식사가 불규칙하거나 외식이 많은 분, 영양제를 처음 시작하는 분",
+  "tip": "매달 같은 날 오는 스마트오더(리필)가 본품보다 저렴해요."},
+ {"name": "이스프링", "search": "이스프링", "cat": "빅제품 · 정수기",
+  "alias": ["이스프링", "espring", "정수기", "물맛", "수돗물"],
+  "gist": "탄소 필터와 UV 램프로 불순물과 미생물을 줄이면서 미네랄은 남기는 정수기예요.",
+  "features": ["탄소 필터 + UV 램프 2단 정수",
+               "미네랄을 남기는 방식이라 물맛이 부드러워요",
+               "것모닝 물 한 잔도 이스프링 물로 시작하면 좋아요"],
+  "howto": "설치 후 필터 교체 시기(사용량 기준)를 꼭 확인하세요. 오래 안 쓸 때는 물을 조금 흘려 보낸 뒤 드세요.",
+  "cautions": ["필터를 오래 방치하면 정수 성능이 떨어져요",
+               "설치·수리는 고객센터(1588-0080)로 예약하세요"],
+  "pairs": ["뉴트리 파이토 푸로틴", "디쉬 드랍스"],
+  "target": "생수 사 오는 게 번거롭거나 물맛이 고민인 가정",
+  "tip": "렌탈이 아니라 구매 제품이라 필터만 사서 계속 쓰는 구조예요."},
+ {"name": "엣모스피어 스카이", "search": "엣모스피어", "cat": "빅제품 · 공기청정기",
+  "alias": ["엣모스피어", "atmosphere", "공기청정기", "미세먼지", "공기"],
+  "gist": "헤파 필터로 미세먼지·냄새·알레르기 유발 물질을 걸러 주는 공기청정기예요.",
+  "features": ["헤파 필터 방식", "거실·침실 등 쓰는 공간 크기에 맞춰 고르면 좋아요",
+               "필터를 갈아 주는 주기가 성능을 좌우해요"],
+  "howto": "창문을 닫고 쓰되 하루 한두 번은 환기하세요. 필터 교체 표시가 뜨면 바로 갈아 주세요.",
+  "cautions": ["필터를 오래 쓰면 오히려 냄새가 날 수 있어요",
+               "설치·점검은 고객센터로 예약하세요"],
+  "pairs": ["옵티미스트"],
+  "target": "미세먼지가 심한 지역, 알레르기가 있는 가정",
+  "tip": "겨울엔 가습기(옵티미스트)와 함께 두면 쾌적해요."},
+ {"name": "옵티미스트", "search": "옵티미스트", "cat": "빅제품 · 가습기",
+  "alias": ["옵티미스트", "optimist", "가습기", "건조", "습도"],
+  "gist": "겨울철 건조할 때 쓰는 가습기예요. 미세 수분을 내보내 방 안을 촉촉하게 해줘요.",
+  "features": ["워셔블 필터를 씻어 쓰는 방식이라 위생 관리가 쉬워요",
+               "넓은 공간용이라 거실에 두기 좋아요",
+               "필터는 따로 사서 갈아 끼워요(워셔블 필터 별매)"],
+  "howto": "물은 매일 갈아 주고, 필터는 주기적으로 씻어 완전히 말린 뒤 끼우세요. 습도는 40~60%가 적당해요.",
+  "cautions": ["물을 오래 두면 세균이 번식할 수 있어요",
+               "과습은 곰팡이 원인이 되니 습도계를 함께 보세요"],
+  "pairs": ["엣모스피어 스카이"],
+  "target": "겨울에 방이 건조하거나 아이·노약자가 있는 가정",
+  "tip": "겨울 프로모션(안심촉촉)이 자주 열려요 — 게시판의 이달 프로모션을 같이 보세요."},
+ {"name": "리플렉서 1699", "search": "리플렉서", "cat": "빅제품 · 발마사지기",
+  "alias": ["리플렉서", "리플렉스", "1699", "발마사지", "발바닥", "다리피로"],
+  "gist": "발바닥과 종아리를 주물러 주는 발마사지기예요. 하루 종일 서서 일한 날 저녁에 좋아요.",
+  "features": ["발 전체를 감싸 압을 주는 방식", "라운지 리플렉서존에서 10분 체험할 수 있어요",
+               "스마트페이로 결제하면 구성이 달라져요"],
+  "howto": "하루 10~15분, 발이 아프지 않은 세기로 쓰세요. 라운지에서 10분 타이머로 체험하면 제품 애용 코어도 함께 찍혀요.",
+  "cautions": ["당뇨·혈관 질환이 있으면 세기와 시간을 전문가와 상의하세요",
+               "식후 바로는 피하고 자기 전이 편해요"],
+  "pairs": ["칼맥 디"],
+  "target": "서서 일하는 분, 다리 붓기와 발 피로가 고민인 분",
+  "tip": "라운지 리플렉서존에서 먼저 체험해 보고 결정하면 실패가 적어요."},
+ {"name": "더마아키텍트", "search": "더마아키텍트", "cat": "빅제품 · 피부 홈케어",
+  "alias": ["더마아키텍트", "더마", "derma", "피부", "탄력", "리프팅", "홈케어 기기"],
+  "gist": "집에서 피부 결과 탄력 관리를 돕는 홈케어 라인이에요. 비싼 관리를 매일 짧게 하는 쪽이에요.",
+  "features": ["집에서 하는 데일리 케어", "함께 쓰는 스킨케어 제품과 조합이 중요해요",
+               "라운지 더마존에서 10분 케어로 체험할 수 있어요"],
+  "howto": "세안 후 화장수로 피부를 정돈하고, 정해진 순서대로 짧게 쓰세요. 매일 같은 시간이 효과적이에요.",
+  "cautions": ["자극이 느껴지면 세기를 낮추고 휴지하세요",
+               "피부 질환이 있으면 피부과 상담이 먼저예요"],
+  "pairs": ["아티스트리 스킨케어"],
+  "target": "집에서 꾸준히 피부 관리를 하고 싶은 분",
+  "tip": "라운지 더마존 10분 타이머로 체험하고 후기를 남기면 코인도 쌓여요."},
+ {"name": "뉴트리 파이토 푸로틴", "search": "푸로틴", "cat": "영양제 · 단백질",
+  "alias": ["푸로틴", "프로틴", "단백질", "굿모닝", "것모닝", "쉐이크"],
+  "gist": "식물성 단백질 쉐이크예요. 아침 대용이나 운동 후 한 잔으로 든든하게 챙기기 좋아요.",
+  "features": ["450g·900g·스틱(14포) 구성", "녹차맛·하이드라 액티브 등 종류가 있어요",
+               "물이나 우유에 타서 마시는 방식"],
+  "howto": "한 번에 1~2스푼(제품 표기 기준)을 물 200~250ml에 타서 드세요. 아침 대용이면 과일·견과를 곁들이면 든든해요.",
+  "cautions": ["단백질을 처음 늘릴 때는 물을 충분히 드세요",
+               "신장 질환이 있으면 단백질 양을 전문가와 상의하세요"],
+  "pairs": ["더블엑스", "프로바이오틱스"],
+  "target": "아침을 거르는 분, 운동 후 단백질이 필요한 분",
+  "tip": "것모닝 카페처럼 아침에 한 잔으로 시작하면 10코어의 아침 루틴이 돼요."},
+ {"name": "밀크씨슬 이엑스", "search": "밀크씨슬", "cat": "영양제 · 간 건강",
+  "alias": ["밀크씨슬", "간", "숙취", "간 건강"],
+  "gist": "간 건강 관리에 쓰는 밀크씨슬 제품이에요. 술자리가 잦거나 피로가 오래 갈 때 살펴보세요.",
+  "features": ["60정 30일분 구성", "밀크씨슬 추출물 기반"],
+  "howto": "하루 2정을 물과 함께, 식후에 드세요(제품 표기 확인).",
+  "cautions": ["술을 줄이는 게 먼저예요 — 영양제로 대신할 수 없어요",
+               "간 질환으로 치료 중이면 전문가와 상의하세요"],
+  "pairs": ["더블엑스"],
+  "target": "회식이 잦은 분, 피로가 잘 안 풀리는 분",
+  "tip": "술 마시는 날만 몰아 먹기보다 매일 같은 시간이 좋아요."},
+ {"name": "이뮤니티 에키네시아", "search": "에키네시아", "cat": "영양제 · 면역",
+  "alias": ["에키네시아", "면역", "감기", "환절기"],
+  "gist": "환절기 면역 건강이 신경 쓰일 때 찾는 에키네시아 제품이에요.",
+  "features": ["14포(14일분)·56포(56일분) 구성", "포로 나와 있어 물에 타 먹기 편해요"],
+  "howto": "하루 1포를 물에 타서 드세요. 컨디션이 떨어지는 시기에 짧게 집중해서 쓰는 편이에요.",
+  "cautions": ["국화과 식물 알레르기가 있으면 피하세요",
+               "면역 억제제를 복용 중이면 전문가와 상의하세요"],
+  "pairs": ["더블엑스", "프로바이오틱스"],
+  "target": "환절기마다 감기에 잘 걸리는 분",
+  "tip": "증상이 생긴 뒤보다 컨디션이 흔들릴 때 미리 챙기는 쪽이에요."},
+ {"name": "프로바이오틱스", "search": "프로바이오틱스", "cat": "영양제 · 장 건강",
+  "alias": ["프로바이오틱스", "유산균", "장", "소화", "변비", "마이크로바이옴"],
+  "gist": "장 건강을 위한 유산균 제품이에요. 소화가 더부룩하거나 배변이 불규칙할 때 살펴보세요.",
+  "features": ["30포(30일분)·90포 구성", "마이크로바이옴 2는 다른 라인이라 비교해 고르면 좋아요"],
+  "howto": "하루 1포를 물과 함께 드세요. 빈속보다 식후가 편한 분이 많아요.",
+  "cautions": ["처음엔 가스가 찰 수 있어요 — 며칠 지나면 대개 괜찮아져요",
+               "면역이 많이 떨어진 분은 전문가와 상의하세요"],
+  "pairs": ["더블엑스", "뉴트리 파이토 푸로틴"],
+  "target": "소화가 더부룩한 분, 배변이 불규칙한 분",
+  "tip": "물과 식이섬유를 같이 챙기면 체감이 빨라요."},
+ {"name": "칼맥 디", "search": "칼맥", "cat": "영양제 · 뼈 건강",
+  "alias": ["칼맥", "칼맥 디", "칼슘", "마그네슘", "뼈", "관절"],
+  "gist": "칼슘·마그네슘·비타민D를 함께 챙기는 뼈 건강 제품이에요.",
+  "features": ["120정(30일분)·360정(90일분) 구성", "칼슘 흡수를 돕는 비타민D가 함께 들어 있어요"],
+  "howto": "하루 4정을 나눠 식후에 드세요(제품 표기 확인). 한 번에 몰아 먹기보다 나눠 먹는 게 좋아요.",
+  "cautions": ["신장 결석 병력이 있으면 전문가와 상의하세요",
+               "다른 칼슘 제품과 겹쳐 먹지 마세요"],
+  "pairs": ["더블엑스", "뉴트리 마린 오메가-3"],
+  "target": "뼈 건강이 신경 쓰이는 분, 유제품을 잘 안 먹는 분",
+  "tip": "비타민D는 햇빛으로도 채워지니 낮 산책을 같이 하면 좋아요."},
+ {"name": "뉴트리 마린 오메가-3", "search": "오메가", "cat": "영양제 · 혈행",
+  "alias": ["오메가", "오메가3", "오메가-3", "epa", "dha", "혈행", "눈 건강"],
+  "gist": "혈행과 눈 건강 관리에 쓰는 오메가-3 제품이에요.",
+  "features": ["120캡슐 30일분 구성", "해양 유래 오메가-3"],
+  "howto": "하루 4캡슐을 식후에 나눠 드세요(제품 표기 확인). 비린내가 나면 냉동 보관이 도움이 돼요.",
+  "cautions": ["아스피린·항응고제를 드시면 전문가와 상의하세요",
+               "수술 전에는 복용을 멈추는 게 좋아요"],
+  "pairs": ["더블엑스", "칼맥 디"],
+  "target": "기름진 식사를 자주 하는 분, 눈이 자주 뻑뻑한 분",
+  "tip": "산화를 막으려면 개봉 후 서늘한 곳에 두세요."},
+ {"name": "아세로라 C", "search": "아세로라", "cat": "영양제 · 비타민C",
+  "alias": ["아세로라", "비타민c", "비타민 c", "vc"],
+  "gist": "천연 비타민C를 챙기는 제품이에요. 환절기 컨디션 관리에 기본으로 많이 드세요.",
+  "features": ["300정 100일분 구성", "아세로라 열매 유래"],
+  "howto": "하루 3정을 식후에 나눠 드세요(제품 표기 확인).",
+  "cautions": ["위가 약하면 공복 복용을 피하세요",
+               "요로결석 병력이 있으면 양을 전문가와 상의하세요"],
+  "pairs": ["더블엑스", "이뮤니티 에키네시아"],
+  "target": "과일·채소 섭취가 적은 분",
+  "tip": "비타민C는 물에 녹아서 자주 나눠 먹는 쪽이 좋아요."},
+ {"name": "바이탈 팩", "search": "바이탈 팩", "cat": "영양제 · 종합",
+  "alias": ["바이탈 팩", "바이탈팩", "에너지 팩"],
+  "gist": "하루 필요한 영양을 팩으로 묶은 종합 구성이에요. 여행·출장 때 챙기기 편해요.",
+  "features": ["60팩 30일분 구성", "스마트오더로 매달 받을 수 있어요"],
+  "howto": "하루 2팩을 나눠 드세요(제품 표기 확인).",
+  "cautions": ["다른 종합 영양제와 겹치지 않게 하세요"],
+  "pairs": ["뉴트리 마린 오메가-3"],
+  "target": "여러 제품을 한 번에 챙기고 싶은 분",
+  "tip": "더블엑스와 역할이 겹치니 하나만 고르세요."},
+ {"name": "아티스트리", "search": "아티스트리", "cat": "스킨케어",
+  "alias": ["아티스트리", "artistry", "스킨케어", "화장품", "크림", "세럼"],
+  "gist": "피부 고민별로 라인을 고르는 스킨케어 브랜드예요.",
+  "features": ["보습·안티에이징·미스트 등 라인이 나뉘어 있어요",
+               "비타민 크림 미스트 같은 데일리 제품도 있어요"],
+  "howto": "세안 → 토너 → 세럼 → 크림 순서로, 계절에 따라 보습 단계를 조절하세요.",
+  "cautions": ["새 제품은 팔 안쪽에 먼저 테스트하세요",
+               "자극이 있으면 바로 중단하세요"],
+  "pairs": ["더마아키텍트"],
+  "target": "피부 고민에 맞춰 라인을 고르고 싶은 분",
+  "tip": "더마아키텍트와 같이 쓰면 홈케어 효과를 받쳐 줘요."},
+ {"name": "글리스터", "search": "글리스터", "cat": "구강 케어",
+  "alias": ["글리스터", "치약", "칫솔", "구강", "입냄새"],
+  "gist": "불소 치약과 칫솔로 구성된 구강 케어 라인이에요.",
+  "features": ["프로액션 컴플리트 치약(200g) 등 종류가 있어요",
+               "치실·가글과 함께 쓰면 좋아요"],
+  "howto": "치약은 pea 크기만 짜서 2분간 닦고, 치실을 하루 한 번 함께 쓰세요.",
+  "cautions": ["어린이는 삼키지 않도록 보호자와 함께 쓰세요"],
+  "pairs": ["디쉬 드랍스"],
+  "target": "온 가족 구강 케어를 챙기는 분",
+  "tip": "치약은 소모품이라 스마트오더로 묶어 두면 편해요."},
+ {"name": "L.O.C.", "search": "L.O.C", "cat": "홈케어 · 세정제",
+  "alias": ["l.o.c", "loc", "다목적 세정제", "세정제", "청소"],
+  "gist": "물에 희석해 쓰는 농축 다목적 세정제예요. 한 병으로 오래 써요.",
+  "features": ["농축형이라 용도별로 희석해서 사용", "주방·욕실·바닥 등 여러 곳에 써요"],
+  "howto": "용도별 희석 비율을 지켜 쓰세요. 희석액은 며칠 안에 쓰는 게 좋아요.",
+  "cautions": ["원액을 피부에 오래 묻히지 마세요",
+               "식기에는 희석 비율을 낮춰 쓰고 물로 충분히 헹구세요"],
+  "pairs": ["디쉬 드랍스"],
+  "target": "세제를 자주 사는 게 번거로운 가정",
+  "tip": "희석 비율표를 냉장고에 붙여 두면 편해요."},
+ {"name": "디쉬 드랍스", "search": "디쉬 드랍스", "cat": "홈케어 · 주방세제",
+  "alias": ["디쉬", "디쉬드랍스", "디쉬 드랍스", "주방세제", "설거지"],
+  "gist": "소량으로 거품이 잘 나는 농축 주방세제예요.",
+  "features": ["1L 대용량", "바이오퀘스트 계열"],
+  "howto": "스펀지에 몇 방울만 묻혀 쓰세요. 기름기가 많은 그릇은 따뜻한 물과 함께 쓰면 좋아요.",
+  "cautions": ["눈에 들어가지 않게 하세요", "어린이 손이 닿지 않게 보관하세요"],
+  "pairs": ["L.O.C."],
+  "target": "설거지 양이 많은 가정",
+  "tip": "농축이라 한 병이 오래가요 — 코인보다 실속이 좋아요."},
+ {"name": "퀸", "search": "퀸", "cat": "홈케어 · 조리기구",
+  "alias": ["퀸", "냄비", "프라이팬", "웍", "요리"],
+  "gist": "저수분·저유분 요리가 가능한 조리기구 라인이에요.",
+  "features": ["스테인리스 다층 구조", "라운지 퀸쿡존에서 레시피 28가지를 볼 수 있어요"],
+  "howto": "중불 이하로 예열하고, 물과 기름을 적게 써도 재료 수분으로 익혀요.",
+  "cautions": ["빈 냄비를 강불에 오래 두지 마세요",
+               "세척 후 물기를 바로 닦아 주세요"],
+  "pairs": ["뉴트리 파이토 푸로틴"],
+  "target": "건강한 요리를 집에서 하는 분",
+  "tip": "퀸쿡존 레시피 28가지가 조합을 알려줘요."},
 ]
+
+# 제품이 특정되지 않을 때 쓰는 주제별 안내
+_ASK_TOPICS = [
+ (("가격", "얼마", "비싸", "pv", "bv", "얼마예요", "가격표"),
+  "가격·PV/BV는 공식 사이트와 주문 화면에서 확인하는 게 정확해요. "
+  "제가 방금 amway.co.kr에서 조회한 값이 있으면 함께 보여드릴게요. "
+  "PV/BV는 ABO 등급·프로모션에 따라 달라질 수 있어 주문 직전 한 번 더 확인하세요."),
+ (("처음", "입문", "시작", "뭐부터", "기본"),
+  "처음이면 (1) 매일 마시는 물 — 이스프링, (2) 기본 영양 — 더블엑스, "
+  "(3) 아침 한 잔 — 뉴트리 파이토 푸로틴 순서가 무리가 없어요. "
+  "한 번에 다 사기보다 하나씩 2~4주 써 보고 늘리는 편이 좋아요."),
+ (("추천", "뭐가 좋", "골라", "선택"),
+  "고민을 알려주시면 딱 맞는 걸로 좁혀 드릴게요. "
+  "물·공기 같은 생활 제품인지, 영양제인지, 피부·홈케어인지 먼저 말씀해 주세요."),
+ (("배송", "주문", "스마트오더", "반품", "교환"),
+  "주문·배송·반품은 amway.co.kr 주문 내역에서 처리하고, 급하면 고객센터(1588-0080)로 "
+  "문의하시면 빨라요. 스마트오더는 매달 같은 날 자동 배송이라 리필 제품이 저렴해요."),
+ (("부작용", "주의", "먹어도", "임산부", "수유", "아이", "어린이"),
+  "영양제는 정해진 양을 지키는 게 가장 중요해요. 임신·수유 중이거나 약을 드시는 분, "
+  "아이에게 줄 때는 먼저 의사·약사와 상의하세요. "
+  "이상 반응이 있으면 바로 중단하고 상담하세요."),
+]
+
+_ASK_INTENTS = [
+ ("price", ("가격", "얼마", "비싸", "pv", "bv", "할인", "프로모션", "스마트오더")),
+ ("howto", ("어떻게 먹", "먹는 법", "먹는법", "복용", "섭취", "언제 먹", "몇 정", "하루",
+            "사용법", "쓰는 법", "어떻게 쓰", "언제", "몇 분", "시간")),
+ ("ingredient", ("성분", "원료", "함량", "뭐가 들", "들어있", "들어 있")),
+ ("caution", ("부작용", "주의", "임산부", "수유", "어린이", "아이", "알레르기", "간", "신장",
+              "먹어도", "괜찮")),
+ ("compare", ("비교", "차이", "어느 게", "뭐가 더", "대신", "vs")),
+ ("combo", ("같이", "조합", "함께", "세트", "패키지", "묶어")),
+ ("target", ("누가", "대상", "몇 살", "연령", "어떤 사람", "추천 대상")),
+ ("effect", ("효능", "효과", "좋아", "도움", "왜 먹", "개선", "왜 좋")),
+]
+
+_ASK_FOLLOW = ("그거", "그건", "그럼", "그 제품", "이거", "이건", "그쪽", "거기", "그게", "그 제품은")
+
+
+def _ask_clean(text, limit=160):
+    text = str(text or "").replace("\u200b", "").replace("\ufeff", "")
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:limit]
+
+
+def _http_text(url, timeout, limit=400000):
+    """짧은 타임아웃으로 글만 받아 온다. 실패하면 None (상담은 계속된다)."""
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+                      "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 "
+                      "Mobile/15E148 Safari/604.1",
+        "Accept": "text/markdown,text/plain,text/html;q=0.9,*/*;q=0.8"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read(limit)
+        return raw.decode("utf-8", "replace")
+    except Exception:
+        return None
+
+
+def _ask_live_search(term):
+    """amway.co.kr 검색 결과에서 '제품명 (규격) + 가격' 을 뽑는다. 6시간 캐시."""
+    key = _ask_clean(term, 60)
+    if not key:
+        return None
+    now = time.time()
+    with _ASK_LIVE_LOCK:
+        hit = _ASK_LIVE_CACHE.get(key)
+        if hit and now - hit[0] < _ASK_LIVE_TTL:
+            return hit[1]
+    url = "https://r.jina.ai/https://www.amway.co.kr/search?text=" + \
+        urllib.parse.quote(key)
+    md = _http_text(url, _ASK_LIVE_TIMEOUT)
+    items = []
+    if md:
+        seen = set()
+        for m in re.finditer(r"\[([^\]\n]{2,90}?)\*\*([\d,]+) 원\*\*\]"
+                             r"\((https://www\.amway\.co\.kr/[^)\s]+)\)", md):
+            name = _ask_clean(m.group(1), 80)
+            if not name or name in seen:
+                continue
+            seen.add(name)
+            items.append({"name": name,
+                          "price": int(m.group(2).replace(",", "")),
+                          "url": m.group(3).split("?")[0]})
+            if len(items) >= 6:
+                break
+    if items:
+        # 검색 결과 아래에 붙는 '함께 본 상품'까지 잡혀 온다 — 검색어가 들어간
+        # 제품이 하나라도 있으면 그 제품만 남긴다.
+        k = key.lower()
+        hit = [i for i in items if k in i["name"].lower()]
+        if hit:
+            items = hit
+    data = {"term": key, "items": items,
+            "checked": time.strftime("%Y-%m-%d %H:%M")} if items else None
+    with _ASK_LIVE_LOCK:
+        _ASK_LIVE_CACHE[key] = (now, data)
+        if len(_ASK_LIVE_CACHE) > 200:
+            for old in list(_ASK_LIVE_CACHE)[:50]:
+                _ASK_LIVE_CACHE.pop(old, None)
+    return data
+
+
+def _ask_live_pv(url):
+    """제품 상세 페이지의 PV/BV. 가격·PV 질문일 때만 부른다. 6시간 캐시."""
+    now = time.time()
+    with _ASK_LIVE_LOCK:
+        hit = _ASK_PAGE_CACHE.get(url)
+        if hit and now - hit[0] < _ASK_LIVE_TTL:
+            return hit[1]
+    md = _http_text("https://r.jina.ai/" + url, _ASK_LIVE_TIMEOUT)
+    pv = bv = None
+    if md:
+        m = re.search(r"PV\s*:\s*([\d,]+)\s*BV\s*:\s*([\d,]+)", md)
+        if m:
+            pv = int(m.group(1).replace(",", ""))
+            bv = int(m.group(2).replace(",", ""))
+    data = {"pv": pv, "bv": bv} if pv else None
+    with _ASK_LIVE_LOCK:
+        _ASK_PAGE_CACHE[url] = (now, data)
+    return data
+
+
+def _ask_match_product(question):
+    q = re.sub(r"\s+", "", question.lower())
+    best, best_len = None, 0
+    for p in _ASK_PRODUCTS:
+        for alias in p["alias"]:
+            a = re.sub(r"\s+", "", alias.lower())
+            if a and a in q and len(a) > best_len:
+                best, best_len = p, len(a)
+    return best
+
+
+def _ask_intents(question):
+    q = question.lower()
+    return {name for name, words in _ASK_INTENTS if any(w in q for w in words)}
+
+
+def _ask_topic(question):
+    q = question.lower()
+    for words, text in _ASK_TOPICS:
+        if any(w in q for w in words):
+            return text
+    return ""
+
+
+def _ask_product_by_name(name):
+    key = _ask_clean(name, 40)
+    return next((p for p in _ASK_PRODUCTS if p["name"] == key), None)
+
+
+def _ask_history_product(history):
+    """바로 앞 대화에서 다룬 제품 — '그거 어떻게 먹어요?' 같은 후속 질문용.
+
+    답변 본문에서 찾으면 '같이 쓰면 좋은 조합'에 나온 다른 제품이 잡힌다.
+    그래서 (1) 화면이 함께 보내 준 제품 이름, (2) 앞 질문 문장 순서로만 본다."""
+    for turn in reversed(history[-4:]):
+        p = _ask_product_by_name(turn.get("product"))
+        if p:
+            return p
+        p = _ask_match_product(str(turn.get("q") or ""))
+        if p:
+            return p
+    return None
+
+
+def _ask_fmt_price(items, pv, limit=4):
+    out = []
+    for it in items[:limit]:
+        line = "· %s — %s원" % (it["name"], format(it["price"], ","))
+        if pv and it is items[0] and pv.get("pv"):
+            line += " (PV %s / BV %s)" % (format(pv["pv"], ","), format(pv["bv"] or 0, ","))
+        out.append(line)
+    return out
+
+
+def _ask_match_all(question, limit=3):
+    """질문에 나온 제품을 여럿 찾는다 (별칭이 긴 것부터). '유산균이랑 더블엑스'처럼
+    두 제품을 함께 물을 때 둘 다 짚어 주기 위해서."""
+    q = re.sub(r"\s+", "", question.lower())
+    hits = []
+    for p in _ASK_PRODUCTS:
+        best = 0
+        for alias in p["alias"]:
+            a = re.sub(r"\s+", "", alias.lower())
+            if a and a in q:
+                best = max(best, len(a))
+        if best:
+            hits.append((best, p))
+    hits.sort(key=lambda x: -x[0])
+    out = []
+    for _n, p in hits:
+        if p not in out:
+            out.append(p)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _ask_price_lines(live, pv, limit=4):
+    if not live or not live.get("items"):
+        return []
+    rows = ["· 지금 가격 (amway.co.kr %s 기준)" % live["checked"]]
+    rows.extend("  " + r for r in _ask_fmt_price(live["items"], pv, limit))
+    return rows
+
+
+def _ask_combo(prods, live, pv, intents):
+    """두 제품을 함께 물었을 때 — 같이 먹어도 되는지, 순서, 주의를 짚는다."""
+    a, b = prods[0], prods[1]
+    lines = ["💛 %s + %s 같이 챙겨도 될까요?" % (a["name"], b["name"])]
+    lines.append("· 결론  역할이 달라 함께 챙기는 분이 많아요. 대신 같은 성분이 겹치지 않는지 "
+                 "라벨을 한 번 확인하고, 새로 시작하는 제품은 하나씩 늘리세요.")
+    lines.append("· %s  %s" % (a["name"], a["howto"]))
+    lines.append("· %s  %s" % (b["name"], b["howto"]))
+    lines.append("· 주의  %s / %s" % (a["cautions"][0], b["cautions"][0]))
+    lines.append("· 순서 팁  둘 다 식후에 드시면 잊지 않고 챙기기 쉬워요. "
+                 "속이 불편하면 한 제품씩 나눠 드세요.")
+    lines.extend(_ask_price_lines(live, pv, 4))
+    lines.append("· 다음 단계  %s" % a["tip"])
+    return "\n".join(lines)
+
+
+def _ask_focus(product, intents, live, pv, question):
+    """앞 대화를 이어 받은 짧은 후속 질문 — 물어본 부분만 또렷하게."""
+    lines = ["💛 %s — 물어보신 부분만 짚어 드릴게요." % product["name"]]
+    if "price" in intents and live:
+        lines.extend(_ask_price_lines(live, pv, 4))
+    if "howto" in intents or not (intents - {"price"}):
+        lines.append("· " + product["howto"])
+    if "ingredient" in intents:
+        lines.append("· 성분  정확한 함량은 제품 라벨과 상세 페이지에 있어요. "
+                     "라벨 사진을 보내주시면 같이 읽어 드릴게요.")
+    if "caution" in intents:
+        lines.append("· 주의  " + " / ".join(product["cautions"][:2]))
+    if "target" in intents or "effect" in intents:
+        lines.append("· 이런 분께  %s" % product["target"])
+        lines.append("· 핵심  %s" % product["gist"])
+    if "price" not in intents and live and live.get("items"):
+        lines.extend(_ask_price_lines(live, pv, 2))
+    lines.append("· 더 궁금하면 ‘가격·PV’, ‘같이 쓰면 좋은 제품’, ‘누가 쓰면 좋나요?’ 처럼 "
+                 "이어서 물어보세요.")
+    return "\n".join(lines)
+
+
+def _ask_local(question, products, live, history, intents):
+    """LLM 없이도 '한두 줄'이 아닌 구조화된 상담 답변을 만든다."""
+    product = products[0] if products else None
+    pv = None
+    wants_price = bool(intents & {"price"}) or "가격" in question or "얼마" in question
+    if live and live.get("pv_url") and wants_price:
+        pv = _ask_live_pv(live["pv_url"])
+    if live:
+        live["pv"] = pv
+
+    if len(products) >= 2 and (intents & {"combo", "compare", "caution"}):
+        return _ask_combo(products, live, pv, intents)
+
+    if product and history and len(intents) <= 2 and len(question) <= 40:
+        return _ask_focus(product, intents, live, pv, question)
+
+    lines = []
+    topic = "" if product else _ask_topic(question)
+    if product:
+        lines.append("💛 %s 상담" % product["name"])
+        lines.append("핵심  %s" % product["gist"])
+        if "effect" in intents or "target" in intents:
+            lines.append("· 이런 분께  %s" % product["target"])
+        feats = product["features"]
+        if "compare" in intents:
+            lines.append("· 비교 포인트  %s 와(과) 역할이 겹치는 제품은 하나만 고르세요. "
+                         "함께 쓰기 좋은 조합은 %s 입니다."
+                         % (product["name"], ", ".join(product["pairs"])))
+            feats = feats[:2]
+        lines.append("· 특징  " + " / ".join(feats))
+        if "ingredient" in intents:
+            lines.append("· 성분  정확한 함량은 제품 라벨과 상세 페이지에 있어요. "
+                         "사진을 보내주시면 라벨 기준으로 같이 읽어 드릴게요.")
+        label = "쓰는 법·관리" if product["cat"].startswith("빅제품") else "먹는 법·사용법"
+        lines.append("· %s  %s" % (label, product["howto"]))
+        lines.append("· 주의  " + " / ".join(product["cautions"][:2]))
+        if "combo" in intents or len(lines) < 6:
+            lines.append("· 같이 쓰면  " + ", ".join(product["pairs"]))
+        lines.extend(_ask_price_lines(live, pv, 4))
+        lines.append("· 다음 단계  %s" % product["tip"])
+    else:
+        if topic:
+            lines.append(topic)
+        else:
+            lines.append("어떤 제품·고민인지 조금만 더 알려주세요. 예를 들어 "
+                         "‘더블엑스 먹는 법’, ‘건조해서 가습기’, ‘아침 단백질’ 처럼 "
+                         "제품 이름이나 상황을 말해 주시면 바로 좁혀 드릴게요.")
+        if live and live.get("items"):
+            lines.append("amway.co.kr에서 ‘%s’로 찾은 제품이에요 (%s 기준):"
+                         % (live["term"], live["checked"]))
+            lines.extend(_ask_fmt_price(live["items"], None, 5))
+        names = ", ".join(p["name"] for p in _ASK_PRODUCTS[:8])
+        lines.append("바로 안내할 수 있는 제품: " + names + " 등이에요.")
+
+    # 후속 질문인데 제품이 안 잡혔을 때 — 앞 대화의 제품을 이어서 붙인다
+    if not product:
+        prev = _ask_history_product(history)
+        if prev:
+            lines.append("앞에서 물어보신 %s 기준으로 다시 정리하면 — %s"
+                         % (prev["name"], prev["howto"]))
+    lines.append("제품 안내는 참고용이에요. 건강 고민·복용 중인 약이 있으면 "
+                 "전문가와 함께 결정하세요.")
+    return "\n".join(lines)
+
+
+# --- LLM ------------------------------------------------------------------
+_ASK_LLM_ORDER = (
+    ("openai", "OPENAI_API_KEY", "WEZEST_OPENAI_MODEL", "gpt-4o-mini"),
+    ("gemini", "GEMINI_API_KEY", "WEZEST_GEMINI_MODEL", "gemini-2.0-flash"),
+    ("anthropic", "ANTHROPIC_API_KEY", "WEZEST_ANTHROPIC_MODEL",
+     "claude-3-5-haiku-latest"),
+)
+
+_ASK_SYSTEM = (
+    "당신은 한국암웨이 WEZEST 팀의 제품 상담 도우미입니다. 고객(ABO와 소비자)의 "
+    "질문에 한국어 존댓말로, 실제 상담사처럼 자세하고 친절하게 답합니다.\n"
+    "규칙:\n"
+    "1) 답은 다음 순서로 쓰세요 — 한 줄 핵심 / 성분·특징 / 먹는 법·사용법 / "
+    "주의할 점 / 같이 쓰면 좋은 조합 / 다음에 물어볼 것. 각 항목은 '·' 로 시작하는 "
+    "짧은 문장으로.\n"
+    "2) 아래 제공된 [제품 정보]와 [실시간 조회]에 없는 가격·PV·BV·성분 수치는 "
+    "지어내지 말고 '공식 사이트에서 확인이 필요하다'고 말하세요.\n"
+    "3) 질병의 치료·예방·완치를 말하지 마세요. 건강 고민은 전문가 상담을 권하세요.\n"
+    "4) 이전 대화에서 다룬 제품을 기억하고, 짧은 후속 질문도 그 제품 기준으로 답하세요.\n"
+    "5) 350~700자, 불릿 위주. 인사말로 시작하지 말고 바로 내용으로 들어가세요."
+)
+
+
+def _ask_llm_messages(question, history, context):
+    msgs = []
+    for turn in history[-_ASK_HISTORY:]:
+        q = _ask_clean(turn.get("q"), 300)
+        a = _ask_clean(turn.get("a"), 900)
+        if q:
+            msgs.append({"role": "user", "content": q})
+        if a:
+            msgs.append({"role": "assistant", "content": a})
+    msgs.append({"role": "user",
+                 "content": "[참고 자료]\n%s\n\n[질문]\n%s" % (context, question)})
+    return msgs
+
+
+def _ask_llm_openai(key, model, msgs):
+    payload = {"model": model, "temperature": 0.4, "max_tokens": 900,
+               "messages": [{"role": "system", "content": _ASK_SYSTEM}] + msgs}
+    req = urllib.request.Request(
+        "https://api.openai.com/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json",
+                 "Authorization": "Bearer " + key})
+    with urllib.request.urlopen(req, timeout=_ASK_LLM_TIMEOUT) as resp:
+        data = json.loads(resp.read(200000).decode("utf-8", "replace"))
+    return (data["choices"][0]["message"]["content"] or "").strip()
+
+
+def _ask_llm_gemini(key, model, msgs):
+    contents = [{"role": "assistant" if m["role"] == "assistant" else "user",
+                 "parts": [{"text": m["content"]}]} for m in msgs]
+    payload = {"systemInstruction": {"parts": [{"text": _ASK_SYSTEM}]},
+               "contents": contents,
+               "generationConfig": {"temperature": 0.4, "maxOutputTokens": 900}}
+    req = urllib.request.Request(
+        "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s"
+        % (model, urllib.parse.quote(key)),
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=_ASK_LLM_TIMEOUT) as resp:
+        data = json.loads(resp.read(200000).decode("utf-8", "replace"))
+    parts = (data["candidates"][0]["content"]["parts"] or [])
+    return "".join(p.get("text", "") for p in parts).strip()
+
+
+def _ask_llm_anthropic(key, model, msgs):
+    payload = {"model": model, "max_tokens": 900, "system": _ASK_SYSTEM,
+               "messages": [{"role": "assistant" if m["role"] == "assistant" else "user",
+                             "content": m["content"]} for m in msgs]}
+    req = urllib.request.Request(
+        "https://api.anthropic.com/v1/messages",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-api-key": key,
+                 "anthropic-version": "2023-06-01"})
+    with urllib.request.urlopen(req, timeout=_ASK_LLM_TIMEOUT) as resp:
+        data = json.loads(resp.read(200000).decode("utf-8", "replace"))
+    return "".join(b.get("text", "") for b in data.get("content", [])
+                   if b.get("type") == "text").strip()
+
+
+_ASK_LLM_CALLS = {"openai": _ask_llm_openai, "gemini": _ask_llm_gemini,
+                  "anthropic": _ask_llm_anthropic}
+
+
+_ASK_LLM_DOWN = {}          # 제공자 → 다시 시도해도 되는 시각 (실패하면 5분 쉰다)
+
+
+def _ask_llm(question, history, context):
+    """환경에 키가 있는 첫 제공자로 답한다. 실패하면 None (내장 상담으로 넘어간다)."""
+    now = time.time()
+    for engine, env_key, env_model, default_model in _ASK_LLM_ORDER:
+        key = os.environ.get(env_key, "").strip()
+        if not key:
+            continue
+        if _ASK_LLM_DOWN.get(engine, 0) > now:
+            continue
+        model = os.environ.get(env_model, "").strip() or default_model
+        try:
+            answer = _ASK_LLM_CALLS[engine](key, model,
+                                            _ask_llm_messages(question, history, context))
+            if answer and len(answer) > 40:
+                _ASK_LLM_DOWN.pop(engine, None)
+                return engine, answer
+        except Exception:
+            traceback.print_exc()
+            # 키가 틀렸거나 그 서비스에 못 닿으면 5분간은 건너뛴다
+            # (질문마다 14초를 기다리게 하지 않으려고)
+            _ASK_LLM_DOWN[engine] = now + 300
+    return None, None
+
+
+def _ask_llm_configured():
+    return next((e for e, k, _m, _d in _ASK_LLM_ORDER if os.environ.get(k, "").strip()),
+                "")
+
+
+def _ask_context(products, live, topic):
+    parts = []
+    for product in products[:3]:
+        parts.append("[제품 정보] %s (%s)\n%s\n특징: %s\n먹는 법·사용법: %s\n주의: %s\n"
+                     "같이 쓰면: %s\n추천 대상: %s\n한마디: %s"
+                     % (product["name"], product["cat"], product["gist"],
+                        " / ".join(product["features"]), product["howto"],
+                        " / ".join(product["cautions"]),
+                        ", ".join(product["pairs"]), product["target"], product["tip"]))
+    if live and live.get("items"):
+        rows = ["%s %s원" % (i["name"], format(i["price"], ",")) for i in live["items"][:5]]
+        pv = live.get("pv") or {}
+        extra = ""
+        if pv.get("pv"):
+            extra = " (첫 제품 PV %s / BV %s)" % (format(pv["pv"], ","),
+                                                  format(pv["bv"] or 0, ","))
+        parts.append("[실시간 조회] amway.co.kr %s 기준 — %s%s\n출처: %s"
+                     % (live["checked"], ", ".join(rows), extra,
+                        live["items"][0]["url"]))
+    if topic:
+        parts.append("[일반 안내] %s" % topic)
+    if not parts:
+        parts.append("[제품 정보] 특정 제품이 잡히지 않았습니다. 제품 목록: %s"
+                     % ", ".join(p["name"] for p in _ASK_PRODUCTS))
+    return "\n\n".join(parts)
 
 
 @app.route("/api/ask", methods=["POST"])
@@ -2374,19 +2981,49 @@ def api_ask():
     question = clean_text(data.get("question"), 500)
     if not question:
         return err("질문을 입력해주세요.")
-    answer = None
-    for keywords, text in _ASK_RULES:
-        if any(k in question for k in keywords):
-            answer = text
-            break
-    if answer is None:
-        answer = ("어떤 고민인지 조금 더 알려주세요. 물(이스프링), "
-                  "공기(엣모스피어 스카이), 피부(더마아키텍트), "
-                  "눈(옵티미스트), 발 피로(리플렉서 1699) 같은 빅제품부터 "
-                  "굿모닝 단백질, 더블엑스까지 안내해드릴 수 있어요.")
-    answer += " (제품 안내는 참고용이며, 건강 고민은 전문가와 상담하세요.)"
-    return jsonify({"ok": True, "answer": answer})
+    history = []
+    for turn in (data.get("history") or [])[-_ASK_HISTORY:]:
+        if isinstance(turn, dict):
+            history.append({"q": _ask_clean(turn.get("q"), 300),
+                            "a": _ask_clean(turn.get("a"), 1200)})
 
+    products = _ask_match_all(question)
+    product = products[0] if products else None
+    intents = _ask_intents(question)
+    topic = "" if product else _ask_topic(question)
+
+    # 후속 질문('그거 어떻게 먹어요?')이면 앞 대화의 제품을 끌어온다
+    if product is None and (len(question) <= 20 or any(w in question for w in _ASK_FOLLOW)):
+        product = _ask_history_product(history)
+        if product:
+            products = [product]
+            intents = intents or {"howto"}
+
+    live = None
+    term = product["search"] if product else (
+        _ask_clean(question, 30) if ("price" in intents or "제품" in question) else "")
+    if term and not os.environ.get("WEZEST_LIVE_LOOKUP") == "0":
+        try:
+            live = _ask_live_search(term)
+            if live and live.get("items"):
+                live["pv_url"] = live["items"][0]["url"]
+            elif live:
+                live = None
+        except Exception:
+            traceback.print_exc()
+            live = None
+
+    context = _ask_context(products, live, topic)
+    engine, answer = _ask_llm(question, history, context)
+    if not answer:
+        answer = _ask_local(question, products, live, history, intents)
+        engine = "local"
+    return jsonify({"ok": True, "answer": answer, "engine": engine,
+                    "llm_available": bool(_ask_llm_configured()),
+                    "product": product["name"] if product else "",
+                    "sources": [{"name": i["name"], "url": i["url"]}
+                                for i in (live or {}).get("items", [])[:3]],
+                    "live": bool(live)})
 
 
 # ---------------------------------------------------------------- 존 함께할시간·인증샷 (기존 라운지 G 기능)

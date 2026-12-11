@@ -48,7 +48,7 @@ ZONES = [
     ("board", "board", "10코어 현황", "오늘의 상"),
     ("pv", "pv", "내 사업현황", "LOS MAP"),
     ("product", "product", "빅제품 진열", "이스프링"),
-    ("shelf", "open:shelf", "제품 상담소", "AI 제품 상담소"),
+    ("shelf", "open:shelf", "제품 상담소", "amway.co.kr"),
     ("queen", "open:queen", "퀸쿡존", "오늘의 추천"),
     ("shop", "shop", "옷장", "보유 코인"),
     ("feed", "feed", "피드", "이번 달 피드"),

@@ -469,7 +469,14 @@ function canvasTex(w,h,draw){const cv=document.createElement("canvas");cv.width=
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
  ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 const seats=[],interactives=[],obstacles=[];
-function mark(obj,data){obj.traverse(o=>{if(o.isMesh){o.userData.act=data;interactives.push(o);}});}
+/* mark 는 누를 수 있는 메시를 interactives 에 넣고, 그 목록을 돌려준다.
+   (사람 캐릭터가 나가거나 옷을 갈아입으면 unmark 로 빼야 한다 — 예전에는
+   씬에서만 지우고 interactives 에 남겨 둬서, 나간 사람의 보이지 않는 몸이
+   그 자리에서 계속 터치를 잡아챘다.) */
+function mark(obj,data){const list=[];obj.traverse(o=>{if(o.isMesh){o.userData.act=data;
+ interactives.push(o);list.push(o);}});return list;}
+function unmark(list){if(!list)return;
+ for(const o of list){const i=interactives.indexOf(o);if(i>=0)interactives.splice(i,1);}}
 function obstacle(x,z,r){obstacles.push({x,z,r});}
 function rug(x,z,r,c,ry=1){
  const tone=((Math.round(x+z)%2)+2)%2?0xe9dfc9:0xdfe6d2;
@@ -2965,35 +2972,75 @@ document.getElementById("talkBtn").addEventListener("click",()=>{if(!entered)ret
  openModal("💬 한마디","파트너들에게 한마디를 남겨보세요.","남기기",true,"한마디를 적어주세요",(v)=>{
   if(!v){toast("한마디를 적어주세요");return;}
   myBubble=v;myBubbleTs=Date.now();if(me)me.say(v,4.5);sendPresence();
-  if(!checkItem("online","💬 온라인 소통 완료! "+checkedCount()+"/10"))
-   toast("한마디를 남겼어요 💬");});});
+  /* 한마디는 한마디대로 남기기만 한다 — '온라인 소통' 도장은 도장판에서 직접
+     눌렀을 때만 찍힌다 (예전엔 한마디를 남기면 자동으로 찍혔다). */
+  toast("한마디를 남겼어요 💬");});});
 /* ===== 입력: 드래그/탭/핀치/조이스틱/키 ===== */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
-const pointers=new Map();let downAt=0,downPos=null,dragMoved=0,lastPinch=0;
+const pointers=new Map();let downAt=0,downPos=null,dragMoved=0,lastPinch=0,pinched=false;
+/* 탭 판정 — 아이폰보다 안드로이드 터치가 손가락 흔들림이 훨씬 크다. 예전 기준
+   (누른 자리에서 7px·450ms)은 흔들린 탭을 전부 '드래그'로 버려서, 안드로이드에서는
+   다른 사람 캐릭터를 눌러도 응원 시트가 열리지 않고 바닥을 누른 것으로 처리됐다.
+   화면이 무거운 폰에서는 누르고 떼는 사이가 1초를 넘기도 해 시간 기준도 넉넉히 둔다. */
+const TAP_SLOP=18,DRAG_START=10;
 const el=renderer.domElement;
-el.addEventListener("pointerdown",e=>{skipIntro();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- downAt=performance.now();downPos={x:e.clientX,y:e.clientY};dragMoved=0;
- el.setPointerCapture(e.pointerId);});
+el.addEventListener("pointerdown",e=>{
+ if(pointers.size===0){downAt=performance.now();downPos={x:e.clientX,y:e.clientY};
+  dragMoved=0;pinched=false;}
+ skipIntro();
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size>1)pinched=true;      /* 두 손가락(핀치)은 탭이 아니다 */
+ try{el.setPointerCapture(e.pointerId);}catch(_){}});
 el.addEventListener("pointermove",e=>{
  if(!pointers.has(e.pointerId))return;
  const prev=pointers.get(e.pointerId);
  const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pointers.size===2){const pts=[...pointers.values()];
+ if(pointers.size>=2){pinched=true;
+  const pts=[...pointers.values()];
   const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
   if(lastPinch)camDist=Math.max(5,Math.min(46,camDist*lastPinch/d));
-  lastPinch=d;dragMoved+=5;return;}
- dragMoved+=Math.abs(dx)+Math.abs(dy);
- if(dragMoved>6){camYaw-=dx*.0055;
+  lastPinch=d;return;}
+ if(!downPos)return;
+ const far=Math.hypot(e.clientX-downPos.x,e.clientY-downPos.y);
+ if(far>dragMoved)dragMoved=far;        /* 왕복으로 흔들려도 '누른 자리'에서의 거리 */
+ if(far>DRAG_START){camYaw-=dx*.0055;   /* 10px 넘게 움직여야 카메라 회전 */
   camPitch=Math.max(.28,Math.min(1.25,camPitch+dy*.004));}});
-function pointerUp(e){
- const wasTap=pointers.size===1&&dragMoved<7&&performance.now()-downAt<450;
- pointers.delete(e.pointerId);if(pointers.size<2)lastPinch=0;
- if(!wasTap||!entered||!me)return;
- ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+/* 누른 자리에 있는 것 — 캐릭터·존·좌석. 손가락이 가장자리를 살짝 비껴 눌러도
+   가까운 사람 캐릭터는 잡아 준다 (포인터가 없는 안드로이드에서 특히). */
+function pickAt(px,py,slop){
+ ndc.set(px/innerWidth*2-1,-(py/innerHeight)*2+1);
  ray.setFromCamera(ndc,camera);
  const hits=ray.intersectObjects(interactives,false);
- if(hits.length&&hits[0].distance<60){doAction(hits[0].object.userData.act);return;}
+ if(hits.length&&hits[0].distance<60)return hits[0].object.userData.act||null;
+ if(!slop)return null;
+ let best=null,bd=slop;
+ for(const rp of remotePlayers.values()){
+  if(rp.ch.group.parent!==scene)continue;
+  for(const y of [.7,1.3,1.9,2.4]){
+   const v=rp.ch.group.position.clone();v.y=y;v.project(camera);
+   if(v.z>1)continue;
+   const d=Math.hypot((v.x+1)/2*innerWidth-px,(1-v.y)/2*innerHeight-py);
+   if(d<bd){bd=d;best={type:"cheer",name:rp.name};}}}
+ return best;}
+function pointerUp(e){
+ const dur=performance.now()-downAt;
+ /* 누르고 뗀 '시간'은 탭 판정에 쓰지 않는다 — 화면이 무거운 안드로이드 폰에서는
+    한 프레임이 오래 걸려 빠른 탭도 1초 넘게 재진다. 앱에 길게 누르는 기능이
+    없으니, 손가락이 제자리에 있으면 탭으로 본다. */
+ const wasTap=pointers.size===1&&!pinched&&dragMoved<=TAP_SLOP;
+ try{if(window.__w3d&&window.__w3d.players)window.__w3d.players.lastTap=
+  {wasTap,moved:Math.round(dragMoved),ms:Math.round(dur),
+   x:e.clientX,y:e.clientY,ptx:e.pointerType,size:pointers.size};}catch(_){}
+ pointers.delete(e.pointerId);if(pointers.size<2)lastPinch=0;
+ if(!wasTap||!entered||!me)return;
+ /* 누른 좌표는 pointerdown 자리로 잡는다 — 안드로이드에서 pointerup 의 clientX/Y 가
+    마지막 이동 좌표로 오는 경우가 있어 손가락이 튄 곳을 눌러 버린다. */
+ const tap=downPos||{x:e.clientX,y:e.clientY};
+ const act=pickAt(tap.x,tap.y,26);
+ if(act){doAction(act);return;}
+ ndc.set(tap.x/innerWidth*2-1,-(tap.y/innerHeight)*2+1);
+ ray.setFromCamera(ndc,camera);
  const floorHit=ray.intersectObject(floor,false);
  if(floorHit.length){const p=floorHit[0].point;
   standUp(true);pendingSeat=null;
@@ -3356,11 +3403,12 @@ function syncRemotes(others){const seen=new Set();
   const eq=o.equipped||{};
   const key=o.cloth+"|"+o.hair+"|"+(o.gender||"f")+"|"+(eq.accessory||"")+"|"+(eq.hairstyle||"")+"|"+(eq.outfit||"");
   let rp=remotePlayers.get(o.name);
-  if(!rp||rp.key!==key){if(rp)scene.remove(rp.ch.group);
+  if(!rp||rp.key!==key){if(rp){scene.remove(rp.ch.group);unmark(rp.meshes);}
    const ch=makeCharacter({cloth:o.cloth,hair:o.hair,name:o.name,gender:o.gender||"f",dress:o.gender!=="m",
     accessory:eq.accessory||"",hairstyle:eq.hairstyle||"",outfit:eq.outfit||""});
-   ch.group.position.set(o.x,0,o.z);mark(ch.group,{type:"cheer",name:o.name});
-   rp={ch,key,tx:o.x,tz:o.z,try_:o.ry,lastBubble:"",lastEmote:""};
+   ch.group.position.set(o.x,0,o.z);
+   const meshes=mark(ch.group,{type:"cheer",name:o.name});
+   rp={ch,key,meshes,name:o.name,tx:o.x,tz:o.z,try_:o.ry,lastBubble:"",lastEmote:""};
    remotePlayers.set(o.name,rp);}
   rp.tx=o.x;rp.tz=o.z;rp.try_=o.ry;
   rp.ch.sitting=!!o.sitting;rp.ch.bike=!!o.bike;
@@ -3369,7 +3417,7 @@ function syncRemotes(others){const seen=new Set();
   if(o.bubble&&o.bubble!==rp.lastBubble){rp.ch.say(o.bubble,4);rp.lastBubble=o.bubble;}
   if(!o.bubble)rp.lastBubble="";}
  for(const [name,rp] of remotePlayers)if(!seen.has(name)){
-  scene.remove(rp.ch.group);remotePlayers.delete(name);}}
+  scene.remove(rp.ch.group);unmark(rp.meshes);remotePlayers.delete(name);}}
 setInterval(()=>{for(const rp of remotePlayers.values()){
  const p=rp.ch.group.position,dx=rp.tx-p.x,dz=rp.tz-p.z,d=Math.hypot(dx,dz);
  if(d>.05){p.x+=dx*.25;p.z+=dz*.25;}
@@ -3404,7 +3452,8 @@ const sheetScrim=document.getElementById("sheetScrim"),sheetBody=document.getEle
 /* 지금 열려 있는 시트의 이름 — 늦게 도착한 응답이 이미 닫은(또는 다른) 시트를
    다시 그려 열어 버리는 일을 막는다. */
 let curSheetKey="";
-function openSheet(title,html){curSheetKey="";
+let sheetOpenedAt=0;
+function openSheet(title,html){curSheetKey="";sheetOpenedAt=performance.now();
  document.getElementById("sheetTitle").textContent=title;
  sheetBody.innerHTML=html;sheetScrim.classList.add("open");}
 function openSheetK(key,title,html){openSheet(title,html);curSheetKey=key;}
@@ -3412,7 +3461,12 @@ function sheetAlive(key){return curSheetKey===key;}
 function closeSheet(){curSheetKey="";sheetScrim.classList.remove("open");if(typeof ytDestroy==="function")ytDestroy();
  if(typeof stopShopPreview==="function")stopShopPreview();}
 document.getElementById("sheetClose").addEventListener("click",closeSheet);
-sheetScrim.addEventListener("click",e=>{if(e.target===sheetScrim)closeSheet();});
+/* 시트 바깥을 눌러 닫는 것은 click 이 아니라 pointerdown 으로 받는다.
+   캐릭터를 누르면 pointerup 에서 시트가 열리는데, 이어서 오는 같은 탭의 click 이
+   방금 깔린 바깥 배경에 떨어져 시트를 즉시 닫아 버렸다 (기기·렌더 속도에 따라
+   열렸다 닫혔다 해 '응원하기가 안 된다'는 증상). 새로 누르는 pointerdown 만 닫는다. */
+sheetScrim.addEventListener("pointerdown",e=>{
+ if(e.target===sheetScrim)closeSheet();});
 function fmtTime(ts){const d=new Date(typeof ts==="number"?ts*1000:ts);
  return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
 function compressPhoto(file){return new Promise((resolve,reject)=>{
@@ -3978,33 +4032,56 @@ const BIG_PRODUCTS=[
  ["🚰 이스프링 정수기","미네랄은 남기고 불순물을 걸러주는 정수기예요. 것모닝 물 한 잔도 이스프링 물로 시작해 보세요. 빅제품 중 매일 가장 자주 쓰는 제품이에요."],
  ["🌬️ 엣모스피어 스카이","집 안 공기를 맑게 해주는 공기청정기예요. 미세먼지·냄새가 신경 쓰이는 집에 추천해요."],
  ["✨ 더마아키텍트","피부 탄력과 광채를 위한 프리미엄 스킨케어예요. 특별한 날 전 집중 케어로 좋아요."],
- ["💡 옵티미스트","눈 건강을 챙기는 루테인 제품이에요. 스마트폰·컴퓨터를 오래 보는 분께 추천해요."],
+ ["💧 옵티미스트","필터를 씻어 쓰는 가습기예요. 겨울에 방이 건조하거나 목이 마를 때 추천해요."],
  ["🦶 리플렉스 1699","발을 감싸 마사지해주는 리플렉서예요. 라운지 리플렉서존에서 10분 타이머로 제품 애용도 체크돼요."]];
 function openProductSheet(){openSheet("✨ 빅제품 진열",
  BIG_PRODUCTS.map(p=>'<div class="prod-card"><div class="nm">'+p[0]+
   '</div><div class="ds">'+p[1]+"</div></div>").join("")+
  '<div class="row"><button class="btn primary" id="prodAiBtn" type="button">🤖 AI제품상담소에서 물어보기</button></div>');
  document.getElementById("prodAiBtn").addEventListener("click",openAiSheet);}
-function openAiSheet(){openSheet("🤖 AI 제품 상담소",
- '<p class="sheet-note">🤖 AI 제품 상담소 · 제품·섭취·가격 무엇이든 물어보세요.</p>'+
- '<div class="chip-row">'+["더블엑스 어떻게 먹나요?","것모닝 유산균 특징","에키네시아 추천 대상","엣모스피어 스카이 필터","L.O.C. 희석 비율"].map(c=>
-  '<button class="chip" data-q="'+c+'" type="button">'+c+"</button>").join("")+"</div>"+
- '<div id="aiLog"></div>'+
- '<input type="text" id="aiQ" maxlength="120" placeholder="예: 더블엑스 어떻게 먹나요?">'+
- '<div class="row" style="margin:0 0 12px"><button class="btn primary" id="aiAsk" type="button">보내기</button></div>'+
- '<p class="sheet-note">제가 아는 제품은 바로 답해요. 가격·PV는 주문 화면에서 한 번 더 확인해 주세요.</p>');
- const ask=async q=>{if(!q)return;const log=document.getElementById("aiLog");
-  log.innerHTML+='<div class="wish-item" style="text-align:right">'+esc(q)+"</div>";
-  const ans=document.createElement("div");ans.className="answer-box";ans.style.display="block";
-  ans.style.marginBottom="9px";ans.textContent="생각 중…";log.appendChild(ans);
-  try{ans.textContent=(await api("/api/ask",{question:q})).answer;}
-  catch(e){ans.textContent="상담 연결이 안 돼요. 잠시 후 다시 시도해주세요.";}};
- document.getElementById("aiAsk").addEventListener("click",()=>
-  ask(document.getElementById("aiQ").value.trim()));
- document.getElementById("aiQ").addEventListener("keydown",e=>{
-  if(e.key==="Enter")ask(e.target.value.trim());});
+/* AI 제품 상담소 — 서버(/api/ask)가 실시간 amway.co.kr 조회 + (키가 있으면) LLM +
+   내장 상담 지식으로 답한다. 여기서는 대화를 이어 붙이고(history) 기다리는 동안
+   '상담 중'을 보여 준다. */
+function openAiSheet(){
+ const CHIPS=["더블엑스 어떻게 먹나요?","더블엑스 가격과 PV","처음 시작하려면 뭐부터?",
+  "아침 단백질 뭐가 좋아요?","건조한데 가습기 추천","에키네시아는 누가 먹나요?",
+  "L.O.C. 희석 비율","유산균이랑 같이 먹어도 돼요?"];
+ openSheet("🤖 AI 제품 상담소",
+  '<p class="sheet-note">제품·성분·섭취법·가격·PV까지 물어보세요. 지금 파는 가격은 amway.co.kr에서 바로 확인해요.</p>'+
+  '<div class="chip-row">'+CHIPS.map(c=>
+   '<button class="chip" data-q="'+c+'" type="button">'+c+"</button>").join("")+"</div>"+
+  '<div id="aiLog"></div>'+
+  '<input type="text" id="aiQ" maxlength="200" placeholder="예: 더블엑스 어떻게 먹나요?">'+
+  '<div class="row" style="margin:0 0 12px"><button class="btn primary" id="aiAsk" type="button" style="flex:1">보내기</button></div>'+
+  '<p class="sheet-note">가격·PV는 조회한 값이라 프로모션에 따라 달라질 수 있어요. 주문 화면에서 한 번 더 확인하세요.</p>');
+ const log=document.getElementById("aiLog"),input=document.getElementById("aiQ"),
+  btn=document.getElementById("aiAsk"),hist=[];
+ const toBottom=()=>{const sh=document.getElementById("sheet");sh.scrollTop=sh.scrollHeight;};
+ const ask=async q=>{
+  q=(q||"").trim();if(!q||btn.disabled)return;
+  const mine=document.createElement("div");mine.className="wish-item";
+  mine.style.textAlign="right";mine.textContent=q;log.appendChild(mine);
+  const ans=document.createElement("div");ans.className="answer-box";
+  ans.style.display="block";ans.style.marginBottom="9px";
+  ans.textContent="상담 내용을 정리하고 있어요…";log.appendChild(ans);toBottom();
+  btn.disabled=true;btn.textContent="상담 중…";
+  try{
+   const r=await api("/api/ask",{question:q,history:hist.slice(-6)});
+   ans.textContent=r.answer||"답을 만들지 못했어요. 다시 물어봐 주세요.";
+   if((r.sources||[]).length){
+    const src=document.createElement("div");src.className="sheet-note";
+    src.innerHTML="🔎 실시간 확인 · "+r.sources.map(x=>
+     '<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.name)+"</a>").join(" · ");
+    log.insertBefore(src,ans.nextSibling);}
+   hist.push({q:q,a:r.answer||"",product:r.product||""});
+   while(hist.length>6)hist.shift();
+  }catch(e){ans.textContent="상담 연결이 안 돼요. 잠시 후 다시 시도해주세요.";}
+  btn.disabled=false;btn.textContent="보내기";input.value="";toBottom();};
+ btn.addEventListener("click",()=>ask(input.value));
+ input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ask(input.value);}});
  sheetBody.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{
-  document.getElementById("aiQ").value=b.dataset.q;ask(b.dataset.q);}));}
+  input.value=b.dataset.q;ask(b.dataset.q);}));
+ setTimeout(()=>input.focus(),120);}
 /* SOOP 미팅존 — 누르는 순간 열린다.  참석 표시와 후기는 화면이 이미 가진
    값으로 먼저 그리고, 최신은 뒤에서 받아 조용히 갈아 끼운다. */
 function soopData(){
@@ -5195,6 +5272,23 @@ animate();
 /* 성능 측정용 손잡이 — bench/measure.py · bench/attrib.py 가 이걸로 프레임을 잰다.
    화면 동작에는 관여하지 않는다. */
 window.__w3d={renderer,scene,camera,ready:true,
+ /* 점검용 손잡이 — bench/android_touch.py 가 다른 사람 캐릭터의 화면 좌표를
+    구해 실제 터치로 눌러 본다. 화면 동작에는 관여하지 않는다. */
+ players:{me:()=>me,remotes:remotePlayers,sync:()=>sendPresence(),intro:()=>!!intro,
+  cam:()=>({yaw:camYaw,pitch:camPitch,dist:camDist,
+   target:[camTarget.x,camTarget.y,camTarget.z]}),
+  focus:()=>{if(me)camTarget.set(me.group.position.x,1.3,me.group.position.z);},
+  pick:(x,y)=>{ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
+   const hits=ray.intersectObjects(interactives,false);
+   const inScene=o=>{let p=o;while(p){if(p===scene)return true;p=p.parent;}return false;};
+   return {count:interactives.length,
+    hits:hits.slice(0,4).map(h=>({d:+h.distance.toFixed(2),
+     act:h.object.userData.act||null,shown:inScene(h.object),vis:h.object.visible}))};},
+  screenOf:(name,y)=>{const rp=remotePlayers.get(name);if(!rp)return null;
+   const g=rp.ch.group;if(g.parent!==scene)return null;
+   const v=g.position.clone();v.y=(y==null?1.15:y);v.project(camera);
+   return {x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight,
+    onScreen:v.z<1&&Math.abs(v.x)<1&&Math.abs(v.y)<1};}},
  /* 점검용 손잡이 — bench/zones.py 가 존 시트를 열어 시간을 잰다 */
  zone:{open:openZoneSheet,soop:openSoopSheet,feed:openFeedSheet,album:openAlbumSheet,
   rank:openRankSheet,shop:openShopSheet,promise:openPromiseSheet,stamp:openStampSheet,
