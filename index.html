@@ -1380,8 +1380,8 @@ let promoRedraw=null;
  promoHead.position.set(0,4.75,.1);g.add(promoHead);
  obstacle(-24.5,-16.2,1.4);zoneTap(g,"promo");})();
 /* 📸 사진첩 게시판 */
-zoneRug("album",12.2,16.2,2.0,0xe8f0e4,.85);
-(function(){const g=new THREE.Group();g.position.set(12.5,0,16.8);g.rotation.y=Math.PI;scene.add(g);
+zoneRug("album",12.9,16.2,1.5,0xe8f0e4,.85);
+(function(){const g=new THREE.Group();g.position.set(12.9,0,16.8);g.rotation.y=Math.PI;scene.add(g);
  RB(3.6,2.7,.22,PAL.white,0,2.0,0,g,.08);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.35),
   new THREE.MeshBasicMaterial({map:canvasTex(384,280,(ctx,w,h)=>{
@@ -1392,7 +1392,7 @@ zoneRug("album",12.2,16.2,2.0,0xe8f0e4,.85);
     rr(ctx,p[0],p[1],84,72,12);ctx.fill();});})}));
  scr.position.set(0,2.0,.13);g.add(scr);
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
- obstacle(12.5,16.8,1.4);zoneTap(g,"album");})();
+ obstacle(12.9,16.8,1.4);zoneTap(g,"album");})();
 /* 📊 내 사업현황존: 셀프체크아웃 키오스크 스타일 (사진 참고) */
 zoneRug("pv",11,-18.6,3.4,0xdce8f0,.8);
 (function(){const goal=["OPV 없애기","신규소비자 제품전달","뉴핀 달성하기"][new Date().getMonth()%3];
@@ -1937,15 +1937,15 @@ snow.visible=false;scene.add(snow);
    const ring=mesh(new THREE.TorusGeometry(r[0],r[1],8,72),M(r[2],.8),0,.13,0,g);
    ring.rotation.x=Math.PI/2;P(ring);});})();
  section(-18,-12,8.4,6.4,0xf0dcc0);section(-9,6,8.4,6.4,0xd6e4c8);
- section(18,-12,8.4,6.4,0xcfdfec);section(18,12,8.4,6.4,0xdbd2ea);
- section(-24.5,0,6.0,6.8,0xf0dfba);section(24.5,0,6.0,6.8,0xeccfc4);
- section(-4,16.5,9.6,7.6,0xf0e2ba);section(24.5,8,6.0,6.8,0xd8e8cc);
- section(-24.5,-8,6.0,6.8,0xe2d4ec);section(24.5,-13,6.0,6.8,0xf0d2de);
+ section(18,-12,8.4,6.4,0xcfdfec);section(18,12,7.8,6.4,0xdbd2ea);
+ section(-24.5,0,5.4,6.8,0xf0dfba);section(24.5,0,5.4,6.8,0xeccfc4);
+ section(-4,16.5,9.6,7.6,0xf0e2ba);section(24.5,8,5.4,6.8,0xd8e8cc);
+ section(-24.5,-8,5.4,6.8,0xe2d4ec);section(24.5,-13,5.4,6.8,0xf0d2de);
  section(-11,-18,6.6,5.8,0xead9b4);section(9,-9.5,6.6,5.8,0xf0e0b2);
- section(-27.2,9.4,7.4,5.8,0xeccdb2);section(8.5,18.5,6.6,5.8,0xd8e8cc);
+ section(-27.2,9.4,7.4,5.8,0xeccdb2);section(8.5,18.5,6.2,5.8,0xd8e8cc);
  section(11,-18.6,7.8,6.0,0xc8dcea);section(-27.2,18,7.4,6.4,0xecc8da);
- section(-14.5,14.6,4.8,4.6,0xcfe0ec);section(-24.2,-15.4,4.8,4.6,0xf0e0b2);
- section(13.2,15.6,4.0,4.2,0xd4e6c8);
+ section(-14.5,14.6,4.8,4.6,0xcfe0ec);section(-24.2,-15.4,4.4,4.6,0xf0e0b2);
+ section(12.9,16.2,3.0,3.4,0xd4e6c8);
  /* 카페: 메뉴판 + 테이블 컵/받침 */
  const menu=signPlane("☕ 것모닝\n유산균 · 단백질",2.8,1.6,"#4a4238","#fff6e6",46);
  menu.position.set(-20.6,3.5,-16.1);scene.add(menu);
@@ -2381,7 +2381,7 @@ const ZONES=[{name:"것모닝 카페",x:-18,z:-12},{name:"책읽기존",x:-9,z:6
  {name:"사업 설명존",x:-11,z:-18},{name:"신뢰 쌓기존",x:9,z:-9.5},
  {name:"상담존",x:-27.2,z:9.4},{name:"소비자 관리존",x:8.5,z:18.5},
  {name:"Amway 제품 상담소",x:-13.9,z:14.7},{name:"프로모션 게시판",x:-24.2,z:-15.4},
- {name:"WEZEST 사진첩",x:12.2,z:16.2},
+ {name:"WEZEST 사진첩",x:12.9,z:16.2},
  {name:"내 사업현황",x:11,z:-18.6},{name:"이벤트존",x:-27.2,z:18},
  ];
 ZONES.forEach(z=>{z.x*=SPREAD;z.z*=SPREAD;
@@ -3027,7 +3027,7 @@ const ZONE_META={
  promo:{title:"📋 프로모션 게시판",desc:"매월 · 한국암웨이 진행 중 프로모션을 파트너들과 같이 봐요.",g:true,presets:[["오늘 밤 9시","12월 프로모션 같이 보기"],["내일 오전 10시","CORE 오픈 준비"],["주말 오후 2시","에키네시아 안내 연습"]],x:-24.5,z:-13},
  pv:{title:"📊 내 사업현황",desc:"키오스크 앞에 서서 이번 달 PV·후원 실적을 LOS MAP에서 확인해요.",x:11,z:-17},
  soop:{title:"💻 SOOP 미팅존",desc:"월·목 10:30~12:00 · 19:30~21:00 온라인 미팅 · 같이 들어오는 온라인 미팅 시간이에요.",x:18,z:10},
- album:{title:"📸 WEZEST 사진첩",desc:"우리가 같이 찍은 사진을 모아 두는 게시판 · 함께 찍은 사진을 올리고 같이 봐요.",x:14.5,z:12},
+ album:{title:"📸 WEZEST 사진첩",desc:"우리가 같이 찍은 사진을 모아 두는 게시판 · 함께 찍은 사진을 올리고 같이 봐요.",x:12.9,z:14.8},
  event:{title:"💎 이벤트존",desc:"이번달 10코어 1등에게는 한정판 다이아몬드 머리띠를 드려요!",x:-23.5,z:18},
  board:{title:"📺 전광판",desc:"실시간 리더들의 10코어 현황 중계",x:0,z:5},
  product:{title:"✨ 빅제품 진열",desc:"빅제품을 눌러 한 문장 설명을 들어보세요.",x:-22,z:-8},
