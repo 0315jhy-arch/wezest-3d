@@ -1055,8 +1055,8 @@ reflexer(24.5,-3);reflexer(24.5,0);reflexer(24.5,3);
    leg.rotation.z=dx>0?-.12:.12;leg.rotation.x=dz>0?.12:-.12;}));});
  mark(g,{type:"zone",zone:"reflexer"});})();
 /* 🍳 퀸쿡존 W-S : 사진 참고 — 긴 흰 대리석 아일랜드 + 퀸 냄비 + 칼꽂이 + 다크 주방 벽 + 라인 조명 */
-zoneRug("queen",-26.6,8,3.3,0xf6ecd8,1.02);
-(function(){const g=new THREE.Group();g.position.set(-27,0,8);scene.add(g);
+zoneRug("queen",-27.4,8,3.3,0xf6ecd8,1.02);
+(function(){const g=new THREE.Group();g.position.set(-27.8,0,8);scene.add(g);
  const steel=new THREE.MeshStandardMaterial({color:0xd7dde2,roughness:.28,metalness:.88});
  const potSteel=new THREE.MeshStandardMaterial({color:0xe9edf1,roughness:.3,metalness:.5,emissive:0x3a3f44,emissiveIntensity:.18});
  const darkWall=new THREE.MeshStandardMaterial({color:0x3d434b,roughness:.8,metalness:.1});
@@ -1126,7 +1126,7 @@ zoneRug("queen",-26.6,8,3.3,0xf6ecd8,1.02);
   bar.material=new THREE.MeshBasicMaterial({color:0xffffff});bar.material.toneMapped=false;
   bar.castShadow=false;
   [-3.4,0,3.4].forEach(dz=>CY(.018,.018,5.5,0x8a8074,dx,8.15,dz,g,6).castShadow=false);});
- obstacle(-27,5.5,1.8);obstacle(-27,8,1.8);obstacle(-27,10.5,1.8);obstacle(-32.6,8,2.6);
+ obstacle(-27.8,5.5,1.8);obstacle(-27.8,8,1.8);obstacle(-27.8,10.5,1.8);obstacle(-33.4,8,2.6);
  zoneTap(g,"queen");})();
 /* 퀸쿡 자리: 아일랜드 양쪽 스툴 (앉아서 요리) */
 function queenStool(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
@@ -1137,7 +1137,7 @@ function queenStool(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);scen
  CY(.32,.36,.06,PAL.woodD,0,.04,0,g,18);
  const seat={x,z,ry,timer:null,zone:"퀸쿡존",seatY:.94,group:g};
  seats.push(seat);mark(g,{type:"seat",seat});return seat;}
-[-2.6,0,2.6].forEach(dz=>{queenStool(-24.6,8+dz,-Math.PI/2);queenStool(-29.5,8+dz,Math.PI/2);});
+[-2.6,0,2.6].forEach(dz=>{queenStool(-25.4,8+dz,-Math.PI/2);queenStool(-30.3,8+dz,Math.PI/2);});
 /* 🌿 마음 나눔방 E-S (기존 3D 존 유지) */
 zoneRug("mind",24.5,8,3.3,0xe6efe0,1.02);zoneSignTap("🌿 마음 나눔방",27.8,8,-Math.PI/2,"mind");
 sofa(25.8,8,-Math.PI/2,PAL.sage,null,"마음 나눔방",3.0);
@@ -1799,31 +1799,42 @@ snow.visible=false;scene.add(snow);
   const hh=P(RB(.07,.45,.03,0x4a3423,Math.sin(ha)*.2,Math.cos(ha)*.2,.09,g,.01));hh.rotation.z=-ha;
   const mh=P(RB(.05,.65,.03,0x4a3423,Math.sin(ma)*.3,Math.cos(ma)*.3,.1,g,.01));mh.rotation.z=-ma;
   SP(.07,0xc96a52,0,0,.11,g).castShadow=false;})();
- /* 존 섹션: 바닥 경계 라인 + 낮은 파티션(모인 식물) */
+ /* 존 섹션: 가벽 없이 바닥 칸(패널+테두리+격자)으로 구간 구분 */
  function section(x,z,w,d,c){
   const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
-  const line=0xd8c49c;
-  [[0,-d/2,w,.14],[0,d/2,w,.14],[-w/2,0,.14,d],[w/2,0,.14,d]].forEach(e=>{
-   P(RB(e[2],.045,e[3],line,e[0],.035,e[1],g,.02));});
+  /* 은은한 색 바닥 패널 */
+  P(RB(w,.035,d,c||0xf0e2c4,0,.0175,0,g,.04));
+  /* 패널 안쪽 칸 격자 (바닥 타일 칸 느낌, 옅게) */
+  const grid=0xd9c9a6;
+  for(let gx=-w/2+2.2;gx<w/2-.4;gx+=2.2)
+   P(RB(.055,.045,d-.5,grid,gx,.0225,0,g,.01));
+  for(let gz=-d/2+2.2;gz<d/2-.4;gz+=2.2)
+   P(RB(w-.5,.045,.055,grid,0,.0225,gz,g,.01));
+  /* 이중 테두리: 바깥 우드 골드 라인 + 안쪽 가는 라인 */
+  [[0,-d/2,w,.2],[0,d/2,w,.2],[-w/2,0,.2,d],[w/2,0,.2,d]].forEach(e=>{
+   P(RB(e[2],.07,e[3],0xb08d5a,e[0],.035,e[1],g,.02));});
+  const iw=w-.64,id=d-.64;
+  [[0,-id/2,iw,.07],[0,id/2,iw,.07],[-iw/2,0,.07,id],[iw/2,0,.07,id]].forEach(e=>{
+   P(RB(e[2],.06,e[3],0xcbb086,e[0],.03,e[1],g,.01));});
+  /* 모서리 포인트 */
+  [[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].forEach(p=>{
+   P(RB(.36,.09,.36,0xc9a86a,p[0],.045,p[1],g,.03));});
   return g;}
- function partition(x,z,w,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
-  P(RB(w,.62,.42,0xf3ead8,0,.31,0,g,.06));
-  P(RB(w-.2,.1,.3,0xa08a6e,0,.66,0,g,.03));
-  const n=Math.max(3,Math.round(w/1.1));
-  for(let i=0;i<n;i++){const px=-w/2+.6+i*(w-1.2)/(n-1);
-   const bush=mesh(new THREE.IcosahedronGeometry(.3,0),
-    new THREE.MeshStandardMaterial({color:i%2?0x7fae72:0x93b29a,roughness:.95,flatShading:true}),
-    px,.95,0,g);bush.scale.y=.85;P(bush);}
-  obstacle(x,z,Math.max(.7,w*.32));return g;}
- section(-18,-12,8.4,6.4);section(-9,6,8.4,6.4);
- section(18,-12,8.4,6.4);section(18,12,8.4,6.4);
- section(-24.5,0,6.0,6.8);section(24.5,0,6.0,6.8);
- section(-24.5,8,6.0,6.8);section(24.5,8,6.0,6.8);
- section(-24.5,-8,6.0,6.8);section(24.5,-8,6.0,6.8);
- section(-11,-18,6.6,5.8);section(9,-9.5,6.6,5.8);
- section(-8.5,18.5,6.6,5.8);section(8.5,18.5,6.6,5.8);
- section(11,-18.6,7.8,6.0);section(0,19,7.8,6.0);
- section(-13.9,14.7,4.8,4.6);section(-24.2,-15.4,4.8,4.6);section(12.2,16.2,4.8,4.6);
+ /* 중앙 광장 원형 칸 테두리 */
+ (function(){const g=new THREE.Group();scene.add(g);
+  [[8.6,.09,0xb08d5a],[7.9,.045,0xcbb086]].forEach(r=>{
+   const ring=mesh(new THREE.TorusGeometry(r[0],r[1],8,72),M(r[2],.8),0,.13,0,g);
+   ring.rotation.x=Math.PI/2;P(ring);});})();
+ section(-18,-12,8.4,6.4,0xf0dcc0);section(-9,6,8.4,6.4,0xd6e4c8);
+ section(18,-12,8.4,6.4,0xcfdfec);section(18,12,8.4,6.4,0xdbd2ea);
+ section(-24.5,0,6.0,6.8,0xf0dfba);section(24.5,0,6.0,6.8,0xeccfc4);
+ section(-27.4,8,7.6,9.6,0xf0e2ba);section(24.5,8,6.0,6.8,0xd8e8cc);
+ section(-24.5,-8,6.0,6.8,0xe2d4ec);section(24.5,-13,6.0,6.8,0xf0d2de);
+ section(-11,-18,6.6,5.8,0xead9b4);section(9,-9.5,6.6,5.8,0xf0e0b2);
+ section(-8.5,18.5,6.6,5.8,0xeccdb2);section(8.5,18.5,6.6,5.8,0xd8e8cc);
+ section(11,-18.6,7.8,6.0,0xc8dcea);section(0,19,7.8,6.0,0xecc8da);
+ section(-14.5,14.6,4.8,4.6,0xcfe0ec);section(-24.2,-15.4,4.8,4.6,0xf0e0b2);
+ section(13.2,15.6,4.0,4.2,0xd4e6c8);
  /* 카페: 메뉴판 + 테이블 컵/받침 */
  const menu=signPlane("☕ 것모닝\n유산균 · 단백질",2.8,1.6,"#4a4238","#fff6e6",46);
  menu.position.set(-20.6,3.5,-16.1);scene.add(menu);
@@ -2236,7 +2247,7 @@ const keys={};let joyVec={x:0,y:0};
 const ZONES=[{name:"것모닝 카페",x:-18,z:-12},{name:"책읽기존",x:-9,z:6},
  {name:"음원듣기존",x:18,z:-12},{name:"SOOP 미팅존",x:18,z:12},
  {name:"25센트 라이드",x:-24.5,z:0},{name:"리플렉서 발마사지존",x:24.5,z:0},
- {name:"퀸쿡존",x:-24.5,z:8},{name:"마음 나눔방",x:24.5,z:8},
+ {name:"퀸쿡존",x:-26.2,z:8},{name:"마음 나눔방",x:24.5,z:8},
  {name:"빅제품 진열",x:-24.5,z:-8},{name:"더마 아키텍트",x:24.5,z:-13},
  {name:"사업 설명존",x:-11,z:-18},{name:"신뢰 쌓기존",x:9,z:-9.5},
  {name:"상담존",x:-8.5,z:18.5},{name:"소비자 관리존",x:8.5,z:18.5},
@@ -2880,7 +2891,7 @@ const ZONE_META={
  reflexer:{title:"🦶 리플렉서 발마사지존",desc:"타이머 10분 이상이면 제품 애용 도장 자동 체크",g:true,timer:"massage",presets:[["지금 10분","발마사지 같이 🦶"],["오늘 밤 10시","리플렉서 케어"],["주말 오후 3시","발 피로 풀기"]],x:22,z:0},
  ride:{title:"🚴‍♀️ 25센트 라이드",desc:"30분 타면 체력단련 도장 자동 체크",g:true,timer:"ride",presets:[["오늘 밤 9시","같이 타요 🚴‍♀️"],["내일 아침 8시","10분 라이드"],["지금 10분","오프닝 라이드"]],x:-22,z:0},
  derma:{title:"✨ 더마 아키텍트",desc:"타이머 10분 이상 케어하면 제품 애용 도장 자동 체크",g:true,timer:"derma",presets:[["오늘 밤 10시","더마 10분 케어 ✨"],["내일 저녁 8시","같이 케어해요"],["주말 오후 3시","피부 기록 같이"]],x:22,z:-13},
- queen:{title:"🍳 퀸쿡존",desc:"암웨이 퀸 냄비로 한 그릇 · 레시피 보고 같이 요리해요",g:true,presets:[["오늘 밤 7시","저수분 수육 같이 🍳"],["내일 저녁 6시","노오븐 케이크"],["주말 오전 11시","퀸 레시피 한 그릇"]],x:-23,z:8},
+ queen:{title:"🍳 퀸쿡존",desc:"암웨이 퀸 냄비로 한 그릇 · 레시피 보고 같이 요리해요",g:true,presets:[["오늘 밤 7시","저수분 수육 같이 🍳"],["내일 저녁 6시","노오븐 케이크"],["주말 오전 11시","퀸 레시피 한 그릇"]],x:-23.8,z:8},
  sofa:{title:"🛋️ 중앙 소파",desc:"중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리",g:true,presets:[["지금 소파에서","옹기종기 수다 🛋️"],["오늘 밤 9시","10코어 마무리 얘기"],["주말 오후 3시","팀 수다방"]],x:-11,z:-5},
  wish_tree:{title:"🎄 소원 트리",desc:"2027 삿포로 · 소원을 달고 같이 기도해요",g:true,presets:[["오늘 밤 9시","소원 달고 같이 기도 🙏"],["내일 아침 7시","삿포로 소원 빌기 🎄"],["주말 오후 3시","우리 팀 소원 모으기"]],x:6,z:6},
  shelf:{title:"🤖 Amway 제품 상담소",desc:"AI 제품 상담 · 제품 존 · 제품·섭취·가격을 편하게 물어보세요.",x:-14.5,z:12},
