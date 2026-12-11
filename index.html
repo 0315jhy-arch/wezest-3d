@@ -1811,14 +1811,29 @@ let exteriorGroup=null;
  [-30,-24,-18].forEach(z=>{const w=mesh(new THREE.BoxGeometry(.16,2.2,3.4),glassDark,-42.35,8.2,z,g);});
  RB(.6,9.6,18,cream,46,4.8,-25.4,g,.04);
  /* ===== 사인: WEZEST Lounge (메인) + Amway 로고 ===== */
- const wzSign=new THREE.Mesh(new THREE.PlaneGeometry(19,2.5),
-  new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(1024,140,(ctx,w,h)=>{
-   ctx.clearRect(0,0,w,h);ctx.textBaseline="middle";
-   ctx.textAlign="right";ctx.font="900 88px Arial,sans-serif";ctx.fillStyle="#4a3423";
-   ctx.fillText("WEZEST",600,h/2+2);
-   ctx.textAlign="left";ctx.font="italic 700 84px Georgia,serif";ctx.fillStyle="#c9963f";
-   ctx.fillText("Lounge",622,h/2+6);})}));
- wzSign.position.set(-3,11.28,F-.42);wzSign.rotation.y=Math.PI;g.add(wzSign);
+ /* Amway 로고를 WEZEST 바로 앞에 붙여 "Amway WEZEST Lounge"로 나란히 */
+ const wzSign=new THREE.Mesh(new THREE.PlaneGeometry(26,2.6),
+  new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(1600,160,(ctx,w,h)=>{
+   ctx.clearRect(0,0,w,h);ctx.textBaseline="middle";ctx.textAlign="left";
+   ctx.font="italic 900 96px Arial,sans-serif";const aw=ctx.measureText("Amway").width;
+   ctx.font="900 92px Arial,sans-serif";const ww=ctx.measureText("WEZEST").width;
+   ctx.font="italic 700 88px Georgia,serif";const lw=ctx.measureText("Lounge").width;
+   const gap1=48,gap2=28;
+   let x=(w-(aw+gap1+ww+gap2+lw))/2;
+   ctx.font="italic 900 96px Arial,sans-serif";
+   ctx.shadowColor="rgba(90,80,70,.65)";ctx.shadowBlur=7;ctx.shadowOffsetY=5;
+   ctx.fillStyle="#ffffff";ctx.fillText("Amway",x,h/2-10);
+   ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+   ctx.strokeStyle="#e31837";ctx.lineWidth=13;ctx.lineCap="round";
+   ctx.beginPath();ctx.moveTo(x+8,h/2+50);
+   ctx.quadraticCurveTo(x+aw/2,h/2+72,x+aw-4,h/2+42);ctx.stroke();
+   x+=aw+gap1;
+   ctx.font="900 92px Arial,sans-serif";ctx.fillStyle="#4a3423";
+   ctx.fillText("WEZEST",x,h/2+2);
+   x+=ww+gap2;
+   ctx.font="italic 700 88px Georgia,serif";ctx.fillStyle="#c9963f";
+   ctx.fillText("Lounge",x,h/2+6);})}));
+ wzSign.position.set(-10,11.28,F-.42);wzSign.rotation.y=Math.PI;g.add(wzSign);
  /* Amway 로고: 사진처럼 왼쪽 상단에 흰 글씨+빨간 밑줄 크게 */
  const amSign=new THREE.Mesh(new THREE.PlaneGeometry(16.5,2.9),
   new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(1100,200,(ctx,w,h)=>{
@@ -1829,7 +1844,7 @@ let exteriorGroup=null;
    ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
    ctx.strokeStyle="#e31837";ctx.lineWidth=17;ctx.lineCap="round";
    ctx.beginPath();ctx.moveTo(300,162);ctx.quadraticCurveTo(w/2,192,812,150);ctx.stroke();})}));
- amSign.position.set(-31,11.35,F-.42);amSign.rotation.y=Math.PI;g.add(amSign);
+ amSign.rotation.y=Math.PI; /* 메인 로고는 WEZEST 앞 사인에 합침, 별관은 아래 복제본 사용 */
  const amSign2=amSign.clone();amSign2.scale.setScalar(.62);
  amSign2.position.set(40,8.55,F-.42);g.add(amSign2);
  /* 테라스 파시아 입구 사인 */
