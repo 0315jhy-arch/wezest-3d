@@ -356,6 +356,8 @@ def _connect_sqlite():
     raw = sqlite3.connect(_sqlite_path(), timeout=10)
     raw.row_factory = sqlite3.Row
     raw.execute("PRAGMA journal_mode=WAL")
+    raw.execute("PRAGMA synchronous=FULL")
+    raw.execute("PRAGMA busy_timeout=5000")
     return Conn(raw, "sqlite")
 
 
@@ -430,7 +432,7 @@ def body():
 def clean_name(value):
     if not isinstance(value, str):
         return None
-    name = value.strip()
+    name = " ".join(value.split())
     if not name or len(name) > 30:
         return None
     return name
@@ -783,12 +785,78 @@ def api_enter():
     hair = clean_color(data.get("hair"), DEFAULT_HAIR)
     gender = data.get("gender") if data.get("gender") in ("f", "m") else "f"
     with db() as conn:
-        row, _created = ensure_profile(conn, name, cloth, hair, gender)
+        row, created = ensure_profile(conn, name, cloth, hair, gender)
+        items = today_items(conn, name)
+        result = {
+            "ok": True,
+            "created": bool(created),
+            "db": DB_KIND,
+            "profile": profile_dict(row),
+            "today": {"day": today_str(), "items": items, "n": len(items)},
+            "board": build_board(conn),
+        }
+    return jsonify(result)
+
+
+@app.route("/api/restore", methods=["POST"])
+def api_restore():
+    """기기 백업 복원(서버 DB 초기화 대비). 병합만 하고 기존 기록은 지우지 않는다.
+
+    코인은 큰 쪽, 옷장은 합집합, 도장은 날짜별 합집합으로 복원한다.
+    비밀번호 없는 이름 기반 앱이라 본인 기기 백업 복원 용도로만 쓴다.
+    """
+    data = body()
+    name = clean_name(data.get("name"))
+    if not name:
+        return err("이름을 입력해주세요.")
+    gender = data.get("gender") if data.get("gender") in ("f", "m") else None
+    coins = data.get("coins")
+    coins = coins if isinstance(coins, int) and not isinstance(coins, bool) else 0
+    coins = max(0, min(coins, 100000))
+    color_re = re.compile(r"^(cloth|hair)_[0-9a-f]{6}$")
+    owned_in = data.get("owned") if isinstance(data.get("owned"), list) else []
+    owned_in = [i for i in owned_in[:200] if isinstance(i, str)
+                and (i in CATALOG_BY_ID or color_re.match(i))]
+    equipped_in = data.get("equipped") if isinstance(data.get("equipped"), dict) else {}
+    checks_in = data.get("checks") if isinstance(data.get("checks"), dict) else {}
+    with db() as conn:
+        row, _created = ensure_profile(conn, name, gender=gender)
+        owned = _loads(row["owned"], [])
+        for item_id in owned_in:
+            if item_id not in owned:
+                owned.append(item_id)
+        equipped = _loads(row["equipped"], {})
+        for kind in ("cloth", "hair", "accessory", "hairstyle", "outfit"):
+            value = equipped_in.get(kind)
+            if isinstance(value, str) and value in owned:
+                equipped[kind] = value
+        cloth = int(equipped["cloth"][6:], 16) if color_re.match(
+            equipped.get("cloth") or "") else int(row["cloth"])
+        hair = int(equipped["hair"][5:], 16) if color_re.match(
+            equipped.get("hair") or "") else int(row["hair"])
+        conn.execute(
+            "UPDATE profiles SET coins=CASE WHEN coins<? THEN ? ELSE coins END,"
+            " owned=?, equipped=?, cloth=?, hair=?, updated_at=? WHERE name=?",
+            (coins, coins, json.dumps(owned), json.dumps(equipped),
+             cloth, hair, ts_str(), name))
+        today = today_str()
+        cutoff = (now_seoul() - timedelta(days=92)).strftime("%Y-%m-%d")
+        for day, items in list(checks_in.items())[:92]:
+            if not isinstance(day, str) or not re.match(r"^\d{4}-\d{2}-\d{2}$", day):
+                continue
+            if day < cutoff or day > today or not isinstance(items, list):
+                continue
+            for item in items[:10]:
+                if item in ITEM_LABEL:
+                    conn.try_execute(
+                        "INSERT INTO checks(name, day, item, created_at)"
+                        " VALUES(?,?,?,?)", (name, day, item, ts_str()))
+        row = conn.one("SELECT * FROM profiles WHERE name=?", (name,))
         items = today_items(conn, name)
         result = {
             "ok": True,
             "profile": profile_dict(row),
-            "today": {"day": today_str(), "items": items, "n": len(items)},
+            "today": {"day": today, "items": items, "n": len(items)},
             "board": build_board(conn),
         }
     return jsonify(result)

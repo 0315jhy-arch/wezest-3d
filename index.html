@@ -243,6 +243,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 <button id="shopBtn" type="button">🛍️ 옷장</button>
 <button id="talkBtn" type="button">💬 한마디</button>
 <button id="bgmBtn" type="button">🎵 BGM</button>
+<button id="switchBtn" type="button">🔁 아이디 바꾸기</button>
 </div></div>
 <div id="emoteBar"></div>
 <div id="sheetScrim"><div id="sheet">
@@ -2949,11 +2950,40 @@ function joyMove(e){const r=joy.getBoundingClientRect();
  const scaled=mag<DZ?0:(mag-DZ)/(1-DZ);
  joyVec=scaled?{x:dx/mag*scaled,y:dy/mag*scaled}:{x:0,y:0};
  knob.style.transform="translate(calc(-50% + "+dx*36+"px),calc(-50% + "+dy*36+"px))";}
+
+/* ===== 아이디 기억 + 기록 기기 백업 =====
+   이름·성별을 localStorage와 쿠키(1년)에 함께 저장해 다음에 열면 자동 입장.
+   도장·코인·옷장 기록은 아이디별 백업으로 기기에 남겨, 서버 DB가
+   초기화돼도 같은 아이디로 들어오면 복원한다. */
+function cookieGet(k){try{const m=document.cookie.match(new RegExp("(?:^|; )"+k+"=([^;]*)"));
+ return m?decodeURIComponent(m[1]):"";}catch(e){return "";}}
+function cookieSet(k,v){try{document.cookie=k+"="+encodeURIComponent(v)+
+ "; max-age=31536000; path=/; SameSite=Lax";}catch(e){}}
+function cookieDel(k){try{document.cookie=k+"=; max-age=0; path=/; SameSite=Lax";}catch(e){}}
+function rememberId(name,gender){try{localStorage.setItem("wezest3d.name",name);
+  localStorage.setItem("wezest3d.gender",gender);}catch(e){}
+ cookieSet("wezest3d_name",name);cookieSet("wezest3d_gender",gender);}
+function forgetId(){try{localStorage.removeItem("wezest3d.name");
+  localStorage.removeItem("wezest3d.gender");}catch(e){}
+ cookieDel("wezest3d_name");cookieDel("wezest3d_gender");}
+function backupKey(name){return "wezest3d.backup."+name;}
+function loadBackup(name){try{const b=JSON.parse(localStorage.getItem(backupKey(name))||"null");
+ return b&&typeof b==="object"?b:null;}catch(e){return null;}}
+function saveBackup(){if(!myName||myName==="게스트")return;
+ try{const prev=loadBackup(myName)||{};
+  const checks=Object.assign({},prev.checksByDay||{});
+  const d=new Date(),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  checks[day]=ITEMS.filter(i=>core.checked[i.id]).map(i=>i.id);
+  Object.keys(checks).sort().slice(0,-92).forEach(k=>delete checks[k]);
+  localStorage.setItem(backupKey(myName),JSON.stringify({
+   coins:myCoins||0,owned:myOwned||[],equipped:myEquipped||{},
+   gender:selGender,cloth:selCloth,hair:selHair,checksByDay:checks,ts:Date.now()}));
+ }catch(e){}}
 /* ===== 입장 ===== */
 const CLOTH=[0xe3b7ac,0xb7c3bd,0x93b29a,0xecc9a3,0xd3c6bd,0xeeddab,0x8fb0a2,0xf2f0ea];
 const HAIR=[0x3a2c22,0x5a4030,0x7a4a2c,0xa86a3a,0x222222,0x8c8c94,0xd9b98c,0xb96a7a];
 let selCloth=CLOTH[1],selHair=HAIR[1],selGender="f";
-try{selGender=localStorage.getItem("wezest3d.gender")==="m"?"m":"f";}catch(e){}
+try{selGender=(localStorage.getItem("wezest3d.gender")||cookieGet("wezest3d_gender"))==="m"?"m":"f";}catch(e){}
 function setGenderUI(){document.getElementById("genderF").classList.toggle("sel",selGender==="f");
  document.getElementById("genderM").classList.toggle("sel",selGender==="m");}
 document.getElementById("genderF").addEventListener("click",()=>{selGender="f";setGenderUI();});
@@ -2964,16 +2994,34 @@ function swatches(id,colors,sel,cb){const box=document.getElementById(id);
   d.style.background="#"+c.toString(16).padStart(6,"0");
   d.addEventListener("click",()=>{box.querySelectorAll(".sw").forEach(s=>s.classList.remove("sel"));
    d.classList.add("sel");cb(c);});box.appendChild(d);});}
-try{const sn=localStorage.getItem("wezest3d.name");
- if(sn)document.getElementById("nameInput").value=sn;}catch(e){}
+let savedName="";
+try{savedName=localStorage.getItem("wezest3d.name")||cookieGet("wezest3d_name")||"";
+ if(savedName)document.getElementById("nameInput").value=savedName;}catch(e){}
+document.getElementById("switchBtn").addEventListener("click",()=>{
+ forgetId();location.href=location.pathname+"?manual=1";});
 document.getElementById("enterBtn").addEventListener("click",async()=>{playSfx("enter");
- myName=document.getElementById("nameInput").value.trim()||"게스트";
- try{localStorage.setItem("wezest3d.name",myName);
-  localStorage.setItem("wezest3d.gender",selGender);}catch(e){}
- let restored=false;
+ const rawName=document.getElementById("nameInput").value.trim().replace(/\s+/g," ");
+ myName=rawName||"게스트";
+ if(rawName)rememberId(myName,selGender);
+ let restored=false,restoredNote="";
  try{const r=await api("/api/enter",{name:myName,cloth:selCloth,hair:selHair,gender:selGender});
-  if(r&&r.ok){applyProfile(r.profile);applyToday(r.today);
-   if(r.board){boardData=r.board;updateBoard();}restored=true;}}catch(e){}
+  if(r&&r.ok){let prof=r.profile,today=r.today;
+   const bk=loadBackup(myName);
+   const fresh=r.created||((prof.coins||0)===0&&!(today.items||[]).length);
+   if(bk&&fresh&&(bk.coins>0||(bk.owned||[]).length>4||
+       Object.keys(bk.checksByDay||{}).length)){
+    try{const rr=await api("/api/restore",{name:myName,gender:selGender,
+      coins:bk.coins||0,owned:bk.owned||[],equipped:bk.equipped||{},
+      checks:bk.checksByDay||{}});
+     if(rr&&rr.ok){prof=rr.profile;today=rr.today;
+      restoredNote=" 저장된 기록을 복원했어요 💾";}}catch(e){}}
+   applyProfile(prof);applyToday(today);
+   if(r.board){boardData=r.board;updateBoard();}restored=true;}}catch(e){
+  const bk=loadBackup(myName);
+  if(bk){myCoins=bk.coins||0;myOwned=bk.owned||[];myEquipped=bk.equipped||{};
+   const d=new Date(),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+   core.checked={};((bk.checksByDay||{})[day]||[]).forEach(id=>core.checked[id]=true);
+   restoredNote=" 기기에 저장된 기록을 불러왔어요 💾";}}
  if(me)scene.remove(me.group);
  me=makeCharacter({cloth:selCloth,hair:selHair,name:myName,gender:selGender,dress:selGender!=="m",accessory:myEquipped.accessory||"",hairstyle:myEquipped.hairstyle||"",outfit:myEquipped.outfit||""});
  me.group.position.set(3,0,-21);me.group.rotation.y=-0.146;
@@ -2981,10 +3029,12 @@ document.getElementById("enterBtn").addEventListener("click",async()=>{playSfx("
  document.getElementById("startScrim").classList.remove("open");
  joy.style.display="block";document.getElementById("emoteBar").style.display="flex";
  entered=true;renderStamps();updateCoinBadge();
- toast("환영해요, "+myName+"님! 💛"+(restored?"":" (서버 연결 실패, 로컬 모드)"));
+ toast("환영해요, "+myName+"님! 💛"+restoredNote+(restored?"":" (서버 연결 실패, 로컬 모드)"));
  me.say("안녕하세요! 💛",3);startSync();loadWishes();});
-if(new URLSearchParams(location.search).get("preview")==="1")
- document.getElementById("enterBtn").click();
+const _params=new URLSearchParams(location.search);
+if(_params.get("preview")==="1")document.getElementById("enterBtn").click();
+else if(savedName&&_params.get("manual")!=="1")
+ setTimeout(()=>document.getElementById("enterBtn").click(),450);
 renderStamps();
 /* ===== 서버 연동 기능 (기존 10코어 라운지 접목) ===== */
 let myCoins=0,myOwned=[],myEquipped={},myBubble="",myBubbleTs=0,myEmote="",myEmoteTs=0;
@@ -3046,12 +3096,12 @@ async function api(path,body){
  if(!res.ok||!data||data.ok===false)throw new Error((data&&data.error)||("요청 실패 "+res.status));
  return data;}
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function updateCoinBadge(){document.getElementById("coinBadge").textContent="🪙 "+myCoins;}
+function updateCoinBadge(){document.getElementById("coinBadge").textContent="🪙 "+myCoins;saveBackup();}
 function applyProfile(p){if(!p)return;selCloth=p.cloth;selHair=p.hair;
  if(p.gender){selGender=p.gender==="m"?"m":"f";setGenderUI();}
  myCoins=p.coins||0;myOwned=p.owned||[];myEquipped=p.equipped||{};updateCoinBadge();}
 function applyToday(t){if(!t)return;core.checked={};
- (t.items||[]).forEach(id=>core.checked[id]=true);saveCore();renderStamps();}
+ (t.items||[]).forEach(id=>core.checked[id]=true);saveCore();renderStamps();saveBackup();}
 function rebuildMe(){if(!me)return;const pos=me.group.position.clone(),ry=me.group.rotation.y;
  const sitting=me.sitting,bike=me.bike;scene.remove(me.group);
  me=makeCharacter({cloth:selCloth,hair:selHair,name:myName,gender:selGender,dress:selGender!=="m",accessory:myEquipped.accessory||"",hairstyle:myEquipped.hairstyle||"",outfit:myEquipped.outfit||""});
