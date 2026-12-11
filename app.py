@@ -577,12 +577,14 @@ def build_board(conn):
     for p in profiles:
         items = today_items(conn, p["name"], day)
         status.append({"name": p["name"], "n": len(items),
-                       "items": [ITEM_LABEL[i] for i in items]})
+                       "items": [ITEM_LABEL[i] for i in items],
+                       "item_ids": items})
     status.sort(key=lambda s: (-s["n"], s["name"]))
     events = [r["text"] for r in conn.all(
         "SELECT text FROM board_events ORDER BY id DESC LIMIT 8")]
     pv_index = (now.year * 12 + (now.month - 1)) % len(PV_GOALS)
     return {
+        "team_total": sum(x["n"] for x in status),
         "today_status": status,
         "events": events,
         "pv_goal": PV_GOALS[pv_index],
