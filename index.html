@@ -159,6 +159,11 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 .shop-preview-bar .pv-hint{font-size:11px;color:#a08a6c;font-weight:700;flex:none}
 .shop-row{cursor:pointer}
 .shop-row.previewing{border-color:#d9a45c;box-shadow:0 0 0 2px rgba(217,164,92,.5)}
+.shop-badge{display:inline-block;font-size:10.5px;font-weight:900;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.shop-badge.f{background:#fbe3ee;color:#b04a78}
+.shop-badge.m{background:#e0ecfb;color:#3d6396}
+.shop-badge.all{background:#e4f0e2;color:#4a7a45}
+.shop-row.locked{opacity:.62}
 .shop-btn.ghost{background:rgba(255,250,240,.85);color:#6b563e;border:1px solid #e0cda6;padding:8px 11px;flex:none}
 @media(max-width:430px){#shopPreviewCanvas{height:205px}.shop-preview-bar .pv-hint{display:none}}
 /* 반투명 버튼 통일 + 디자인 정돈 + 미니 도장판 제거 */
@@ -3176,8 +3181,9 @@ async function openShopSheet(tab){if(tab)shopTab=tab;
   myCoins=r.coins;myOwned=r.owned||[];myEquipped=r.equipped||{};updateCoinBadge();
   const tabs=[["hairstyle","💇 헤어스타일"],["outfit","👗 옷"],
    ["color","🎨 색상"],["accessory","✨ 액세서리"]];
-  let html='<p class="sheet-note">보유 코인 🪙 '+myCoins+
-   " · 도장을 찍으면 코인이 모여요 · 구매하면 바로 착용돼요</p>";
+  const myGenderLabel=selGender==="m"?"👨 남자 캐릭터":"👩 여자 캐릭터";
+  let html='<p class="sheet-note">보유 코인 🪙 '+myCoins+" · 내 캐릭터: "+
+   myGenderLabel+"<br>헤어·옷은 남자용/여자용으로 나뉘고, 소품·색상은 남녀 공용이에요.</p>";
   if(!shopPreviewSel)shopPreviewInitSel();
   html+='<div class="shop-preview"><canvas id="shopPreviewCanvas"></canvas>'+
    '<div class="shop-preview-bar"><span class="pv-label" id="shopPreviewLabel">👀 '+
@@ -3200,28 +3206,44 @@ async function openShopSheet(tab){if(tab)shopTab=tab;
      it.icon+"</span>"
     :'<span class="shop-dot" style="background:'+dot+'"></span>';
    const price=it.price===0?"기본 지급":owned?"보유 중":"🪙 "+it.price;
-   return '<div class="shop-row" data-preview-id="'+it.id+'">'+icon+
-    '<div class="info"><div class="nm">'+esc(it.label)+'</div><div class="pr">'+
+   const locked=!!it.gender&&it.gender!=="all"&&it.gender!==selGender;
+   const badge=it.gender==="f"?'<span class="shop-badge f">👩 여자용</span>'
+    :it.gender==="m"?'<span class="shop-badge m">👨 남자용</span>'
+    :'<span class="shop-badge all">✨ 남녀 공용</span>';
+   return '<div class="shop-row'+(locked?" locked":"")+'" data-preview-id="'+it.id+'">'+icon+
+    '<div class="info"><div class="nm">'+esc(it.label)+badge+'</div><div class="pr">'+
     (it.desc?esc(it.desc)+" · ":"")+price+"</div></div>"+
     '<button class="shop-btn ghost" data-preview="'+it.id+'" type="button">미리보기</button>'+
-    (owned?'<button class="shop-btn'+(wearing?" wearing":"")+'" data-equip="'+
+    (locked?'<button class="shop-btn" disabled type="button">다른 성별용</button>'
+     :owned?'<button class="shop-btn'+(wearing?" wearing":"")+'" data-equip="'+
        it.id+'" type="button">'+(wearing?"착용 중":"착용")+"</button>"
      :it.buyable===false?'<button class="shop-btn" disabled type="button">이벤트</button>'
      :'<button class="shop-btn" data-buy="'+it.id+'" type="button">🪙 '+
        it.price+" 구매</button>")+"</div>";};
   const items=r.items||[];
   if(shopTab==="hairstyle"||shopTab==="outfit"){
-   const list=items.filter(i=>i.kind===shopTab&&(!i.gender||i.gender===selGender));
-   html+=list.map(rowHtml).join("")||
-    "<p class='sheet-note'>아이템이 없어요.</p>";}
+   const kindName=shopTab==="hairstyle"?"헤어스타일":"옷";
+   const otherGender=selGender==="m"?"f":"m";
+   const secTitle=g=>(g==="f"?"👩 여자용 ":"👨 남자용 ")+kindName+
+    (g===selGender?" (내 캐릭터)":"");
+   const mine=items.filter(i=>i.kind===shopTab&&
+    (!i.gender||i.gender==="all"||i.gender===selGender));
+   const others=items.filter(i=>i.kind===shopTab&&i.gender===otherGender);
+   html+='<div class="sec-title">'+secTitle(selGender)+"</div>"+
+    (mine.map(rowHtml).join("")||"<p class='sheet-note'>아이템이 없어요.</p>");
+   if(others.length)html+='<div class="sec-title">'+secTitle(otherGender)+"</div>"+
+    "<p class='sheet-note'>다른 성별 캐릭터용이라 구매·착용은 안 돼요. 미리보기만 볼 수 있어요.</p>"+
+    others.map(rowHtml).join("");}
   else if(shopTab==="color"){
-   html+='<div class="sec-title">👕 옷 색상</div>'+
+   html+='<div class="sec-title">👕 옷 색상 (남녀 공용)</div>'+
     items.filter(i=>i.kind==="cloth").map(rowHtml).join("");
-   html+='<div class="sec-title">💇 머리 색상</div>'+
+   html+='<div class="sec-title">💇 머리 색상 (남녀 공용)</div>'+
     items.filter(i=>i.kind==="hair").map(rowHtml).join("");}
   else{
+   html+='<div class="sec-title">✨ 남녀 공용 소품</div>'+
+    "<p class='sheet-note'>소품은 남자·여자 캐릭터 모두 구매해서 쓸 수 있어요.</p>";
    html+='<div class="shop-row" data-preview-id="accessory_none"><span class="shop-dot" style="background:#f3e8d2"></span>'+
-    '<div class="info"><div class="nm">액세서리 없음</div></div>'+
+    '<div class="info"><div class="nm">액세서리 없음<span class="shop-badge all">✨ 남녀 공용</span></div></div>'+
     '<button class="shop-btn ghost" data-preview="accessory_none" type="button">미리보기</button>'+
     '<button class="shop-btn'+(!myEquipped.accessory?" wearing":"")+
     '" data-equip="accessory_none" type="button">'+

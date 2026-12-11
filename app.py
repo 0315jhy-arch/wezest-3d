@@ -116,12 +116,14 @@ _OUTFITS = [
 ]
 BASIC_HAIRSTYLE = {"f": "hs_f_long", "m": "hs_m_basic"}
 BASIC_OUTFIT = {"f": "of_f_dress", "m": "of_m_shirt"}
+# 소품은 전부 남녀 공용 (gender="all")
 _ACCESSORIES = [
-    ("ribbon", "리본", 30),
-    ("cap", "모자", 40),
-    ("scarf", "목도리", 35),
-    ("glasses", "안경", 45),
-    ("diamond_headband", "한정판 다이아몬드 머리띠", 0),
+    ("ribbon", "리본", 30, "🎀", "남녀 공용 리본 소품"),
+    ("cap", "모자", 40, "🧢", "남녀 공용 모자 소품"),
+    ("scarf", "목도리", 35, "🧣", "남녀 공용 목도리 소품"),
+    ("glasses", "안경", 45, "👓", "남녀 공용 안경 소품"),
+    ("diamond_headband", "한정판 다이아몬드 머리띠", 0, "💎",
+     "남녀 공용 · 이달의 10코어 1등 상품"),
 ]
 
 
@@ -130,11 +132,11 @@ def _catalog():
     for color, label, price in _CLOTH_COLORS:
         items.append({"id": "cloth_%06x" % color, "kind": "cloth",
                       "label": label, "price": price, "color": color,
-                      "buyable": True})
+                      "gender": "all", "buyable": True})
     for color, label, price in _HAIR_COLORS:
         items.append({"id": "hair_%06x" % color, "kind": "hair",
                       "label": label, "price": price, "color": color,
-                      "buyable": True})
+                      "gender": "all", "buyable": True})
     for item_id, label, price, gender, icon, desc in _HAIRSTYLES:
         items.append({"id": item_id, "kind": "hairstyle", "label": label,
                       "price": price, "color": None, "gender": gender,
@@ -143,15 +145,22 @@ def _catalog():
         items.append({"id": item_id, "kind": "outfit", "label": label,
                       "price": price, "color": None, "gender": gender,
                       "icon": icon, "desc": desc, "buyable": price > 0})
-    for item_id, label, price in _ACCESSORIES:
+    for item_id, label, price, icon, desc in _ACCESSORIES:
         items.append({"id": item_id, "kind": "accessory", "label": label,
-                      "price": price, "color": None,
+                      "price": price, "color": None, "gender": "all",
+                      "icon": icon, "desc": desc,
                       "buyable": item_id != "diamond_headband"})
     return items
 
 
 CATALOG = _catalog()
 CATALOG_BY_ID = {it["id"]: it for it in CATALOG}
+
+
+def gender_ok(item, gender):
+    """성별 전용 아이템은 해당 성별만, 공용(all)은 남녀 모두 가능."""
+    g = item.get("gender")
+    return not g or g == "all" or g == gender
 
 # ---------------------------------------------------------------- 시간
 def now_seoul():
@@ -1105,6 +1114,7 @@ def api_shop():
         row, _created = ensure_profile(conn, name)
         profile = profile_dict(row)
         result = {"ok": True, "coins": profile["coins"],
+                  "gender": profile["gender"],
                   "owned": profile["owned"],
                   "equipped": profile["equipped"], "items": CATALOG}
     return jsonify(result)
@@ -1125,7 +1135,7 @@ def api_shop_buy():
     with db() as conn:
         row, _created = ensure_profile(conn, name)
         profile = profile_dict(row)
-        if item.get("gender") and item["gender"] != profile["gender"]:
+        if not gender_ok(item, profile["gender"]):
             return err("이 상품은 다른 성별 캐릭터용이에요.")
         if item_id in profile["owned"]:
             return err("이미 보유한 상품이에요.", 409)
@@ -1164,7 +1174,7 @@ def api_shop_equip():
                 return err("알 수 없는 상품이에요.", 404)
             if item_id not in profile["owned"]:
                 return err("보유하지 않은 상품이에요. 먼저 구매해주세요.", 403)
-            if item.get("gender") and item["gender"] != profile["gender"]:
+            if not gender_ok(item, profile["gender"]):
                 return err("이 상품은 다른 성별 캐릭터용이에요.")
             equipped[item["kind"]] = item_id
             if item["kind"] == "cloth":
