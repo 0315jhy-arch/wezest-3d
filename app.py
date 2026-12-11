@@ -737,6 +737,30 @@ def index():
     return send_from_directory(BASE, "index.html")
 
 
+@app.route("/manifest.json")
+def pwa_manifest():
+    return send_from_directory(BASE, "manifest.json")
+
+
+@app.route("/icon-192.png")
+@app.route("/icon-512.png")
+@app.route("/apple-touch-icon.png")
+@app.route("/favicon-32.png")
+def pwa_icons():
+    import base64
+
+    from flask import Response
+
+    from icons import ICONS
+
+    name = request.path.lstrip("/")
+    return Response(
+        base64.b64decode(ICONS[name]),
+        mimetype="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @app.route("/api/health")
 def health():
     return jsonify({"ok": True, "app": "wezest-3d", "db": DB_KIND})
