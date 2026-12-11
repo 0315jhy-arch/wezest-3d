@@ -445,8 +445,13 @@ function signBoard(parent,text,w,h,fg){
  let fs=96;meas.font="800 "+fs+"px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
  while(meas.measureText(text).width>1024-150&&fs>40){fs-=4;
   meas.font="800 "+fs+"px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";}
- const tw=meas.measureText(text).width,scale=1024/w; /* px per world unit */
- const cwPx=Math.round(tw+88),chPx=Math.round(fs+78); /* 좌우·상하 여백만 축소 */
+ const tm=meas.measureText(text),scale=1024/w; /* px per world unit */
+ /* 이모지 포함 글자 실측 경계로 크기·정중앙 위치를 잡아 잘리지 않게 */
+ const bl=isFinite(tm.actualBoundingBoxLeft)?tm.actualBoundingBoxLeft:tm.width/2,
+  br=isFinite(tm.actualBoundingBoxRight)?tm.actualBoundingBoxRight:tm.width/2,
+  ba=isFinite(tm.actualBoundingBoxAscent)?tm.actualBoundingBoxAscent:fs*.8,
+  bd=isFinite(tm.actualBoundingBoxDescent)?tm.actualBoundingBoxDescent:fs*.2;
+ const cwPx=Math.ceil(bl+br+88),chPx=Math.ceil(ba+bd+78); /* 좌우·상하 여백만 축소 */
  w=cwPx/scale;h=chPx/scale;g.userData.signW=w;g.userData.signH=h;
  RB(w+.34,h+.32,.16,0x4a3423,0,0,-.1,g,.06).castShadow=false;
  RB(w+.16,h+.14,.08,0xc9a86a,0,0,-.01,g,.04).castShadow=false;
@@ -459,9 +464,10 @@ function signBoard(parent,text,w,h,fg){
    rr(ctx,16,16,cw-32,ch-32,26);ctx.stroke();
    ctx.strokeStyle="rgba(201,168,106,.45)";ctx.lineWidth=2;
    rr(ctx,28,28,cw-56,ch-56,20);ctx.stroke();
-   ctx.fillStyle=fg||"#4a3423";ctx.textAlign="center";ctx.textBaseline="middle";
+   ctx.fillStyle=fg||"#4a3423";ctx.textAlign="center";ctx.textBaseline="alphabetic";
    ctx.font="800 "+fs+"px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
-   ctx.fillText(text,cw/2,20+fs/2);
+   /* 글자 실측 경계의 중심이 네모 간판 정중앙(cw/2,ch/2)에 오도록 보정 */
+   ctx.fillText(text,cw/2-(br-bl)/2,ch/2-(bd-ba)/2);
    const decoY=ch-30,decoHalf=Math.min(120,cw/2-64);
    ctx.strokeStyle="rgba(201,168,106,.9)";ctx.lineWidth=3;ctx.lineCap="round";
    ctx.beginPath();ctx.moveTo(cw/2-decoHalf,decoY);ctx.lineTo(cw/2-26,decoY);
