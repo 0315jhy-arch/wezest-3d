@@ -1972,6 +1972,18 @@ function bubbleSprite(){
   const t=text.length>16?text.slice(0,16)+"…":text;ctx.fillText(t,210,62);
   tex.needsUpdate=true;sp.visible=true;};
  return sp;}
+function emojiSprite(){
+ const cv=document.createElement("canvas");cv.width=192;cv.height=192;
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+ sp.scale.set(1.15,1.15,1);sp.visible=false;
+ sp.userData.set=(em)=>{const ctx=cv.getContext("2d");ctx.clearRect(0,0,192,192);
+  ctx.beginPath();ctx.arc(96,96,80,0,7);ctx.fillStyle="rgba(255,252,244,.92)";ctx.fill();
+  ctx.lineWidth=5;ctx.strokeStyle="rgba(201,168,106,.75)";ctx.stroke();
+  ctx.font="104px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(em,96,102);
+  tex.needsUpdate=true;sp.visible=true;sp.material.opacity=1;};
+ return sp;}
 function makeCharacter(opts){
  let {cloth=0xe3b7ac,hair=0x5a4030,skin=0xffe3c8,name="",dress=false,accessory="",gender="f",hairstyle="",outfit=""}=opts||{};
  const male=gender==="m";if(male)dress=false;
@@ -2132,15 +2144,21 @@ function makeCharacter(opts){
  /* 이름표/말풍선 */
  const tag=nameSprite(name||"게스트");tag.position.y=3.25;g.add(tag);
  const bubble=bubbleSprite();bubble.position.y=3.95;g.add(bubble);
+ const emoji=emojiSprite();emoji.position.y=3.7;g.add(emoji);
  let bubbleUntil=0;
- return {group:g,body,headG,armL,armR,legL,legR,tag,bubble,cloth,hair,accessory,name,gender,hairstyle,outfit,
+ return {group:g,body,headG,armL,armR,legL,legR,tag,bubble,emoji,cloth,hair,accessory,name,gender,hairstyle,outfit,
   phase:Math.random()*6,sitting:false,bike:false,emote:"",emoteUntil:0,emoteStart:0,
   say(text,sec=3.4){bubble.userData.set(text);bubbleUntil=performance.now()+sec*1000;},
-  playEmote(em){this.emote=em;this.emoteStart=performance.now();this.emoteUntil=this.emoteStart+2600;},
+  playEmote(em){this.emote=em;this.emoteStart=performance.now();this.emoteUntil=this.emoteStart+2600;emoji.userData.set(em);},
   update(dt,moving,speed=1){
    if(bubble.visible&&performance.now()>bubbleUntil)bubble.visible=false;
    if(this.emote&&performance.now()<this.emoteUntil){
     const t=(performance.now()-this.emoteStart)/1000,baseY=this.sitting?-.42:0;
+    emoji.position.y=3.7+t*.42;
+    emoji.position.x=Math.sin(t*3.2)*.14;
+    const pop=.65+Math.min(t*4.5,1)*.55+Math.sin(Math.min(t*3,3))*.05;
+    emoji.scale.set(pop,pop,1);
+    emoji.material.opacity=t<1.75?1:Math.max(0,1-(t-1.75)/.85);
     const jump=this.sitting?0:Math.abs(Math.sin(t*6))*.28;
     body.rotation.y=0;
     if(this.emote==="😊"){ /* 방긋 + 손 흔들기 */
@@ -2173,7 +2191,7 @@ function makeCharacter(opts){
      armL.rotation.x=armR.rotation.x=-.5+Math.sin(t*8)*.18;}
     if(this.sitting){legL.rotation.x=legR.rotation.x=-1.35;}
     return;}
-   if(this.emote){this.emote="";body.rotation.y=0;body.rotation.x=0;body.rotation.z=0;
+   if(this.emote){this.emote="";emoji.visible=false;body.rotation.y=0;body.rotation.x=0;body.rotation.z=0;
     headG.rotation.z=0;headG.rotation.x=0;armL.rotation.z=-.18;armR.rotation.z=.18;}
    if(this.sitting){
     body.position.y=-.42;legL.rotation.x=legR.rotation.x=-1.35;
