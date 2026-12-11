@@ -121,9 +121,9 @@ def ensure_tables(conn):
             try:
                 conn.execute(create.format(t=full))
                 if index_col:
-                    schema = full.split(".")[0] + "." if "." in full else ""
-                    conn.execute("CREATE INDEX IF NOT EXISTS %sidx_%s_%s ON %s(%s)"
-                                 % (schema, table, index_col, full, index_col))
+                    # PostgreSQL 의 CREATE INDEX 는 인덱스 이름에 스키마를 붙일 수 없다
+                    conn.execute("CREATE INDEX IF NOT EXISTS idx_%s_%s ON %s(%s)"
+                                 % (table, index_col, full, index_col))
                 conn.commit()
             except Exception:              # 다른 워커가 먼저 만든 경우
                 try:

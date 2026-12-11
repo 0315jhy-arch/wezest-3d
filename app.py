@@ -455,15 +455,22 @@ def _init_schema(conn):
               else "INTEGER PRIMARY KEY AUTOINCREMENT")
     for ddl in _SCHEMA:
         conn.execute(ddl.replace("{ID}", id_ddl))
-    # 🔔 이 앱만 쓰는 표(푸시 구독·기기 토큰)는 전용 자리에 만든다
+    # 🔔 이 앱만 쓰는 표(푸시 구독·기기 토큰)는 전용 자리에 만든다.
+    #    (PostgreSQL 의 CREATE INDEX 는 인덱스 이름에 스키마를 붙일 수 없다 —
+    #     표 이름에만 붙인다.  여기서 생긴 오류로 DB 판별 자체가 실패하지 않도록
+    #     문장마다 따로 시도한다.)
     for table, create, index_col in _APP_TABLES:
-        full = w3d_schema.name(conn, table)
-        conn.execute(create.format(t=full))
-        if index_col:
-            schema = full.split(".")[0] + "." if "." in full else ""
-            conn.execute(
-                "CREATE INDEX IF NOT EXISTS %sidx_%s_%s ON %s(%s)"
-                % (schema, table, index_col, full, index_col))
+        try:
+            full = w3d_schema.name(conn, table)
+            conn.execute(create.format(t=full))
+            if index_col:
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_%s_%s ON %s(%s)"
+                    % (table, index_col, full, index_col))
+            conn.commit()
+        except Exception as exc:
+            conn.rollback()
+            print("[wezest-3d] %s 표를 만들지 못했습니다: %s" % (table, exc), flush=True)
     # 기존 DB 마이그레이션: 없는 칸 채우기
     for table, columns in _COLUMN_MIGRATIONS.items():
         if conn.kind == "postgres":
