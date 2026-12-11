@@ -1290,14 +1290,16 @@ zoneRug("queen",-17.2,17.2,3.3,0xf6ecd8,1.02);
  RB(.85,.1,9.2,0xf7f4ee,-5.35,1.2,0,g,.03);
  [3.1,4.05].forEach(y=>{RB(.7,.08,8.6,0x6b563e,-5.3,y,0,g,.02);
   const strip=RB(.06,.05,8.6,0xfff2d8,-4.98,y-.08,0,g,.01);
-  strip.material=new THREE.MeshBasicMaterial({color:0xfff0d0});strip.castShadow=false;});
+  strip.material=new THREE.MeshBasicMaterial({color:0xffdfae});
+  strip.material.toneMapped=false;strip.castShadow=false;});
  for(let i=0;i<9;i++){const dz=-3.8+i*.95;
   if(i%3===0){const bowl=CY(.3,.18,.2,0xf7f4ee,-5.3,3.25,dz,g,18);bowl.castShadow=false;}
   else if(i%3===1){CY(.14,.14,.42,[0xe8dcc4,0xb7c3bd,0xe3c2b4][i%3],-5.3,3.36,dz,g,12).castShadow=false;}
   else{CY(.2,.16,.3,0xd7dde2,-5.3,3.3,dz,g,14).castShadow=false;}
   CY(.16,.13,.34,[0xf3ead8,0xd3c6bd,0x93b29a][i%3],-5.3,4.32,dz+.3,g,12).castShadow=false;}
  const qsign=signPlane("QUEEN COOK",4.2,.9,"#3d434b","#f0c078",56);
- qsign.rotation.y=Math.PI/2;qsign.position.set(-5.48,4.62,0);g.add(qsign);
+ qsign.rotation.y=Math.PI/2;qsign.position.set(-5.48,4.62,0);
+ qsign.material.toneMapped=false;g.add(qsign);
  /* 긴 흰 대리석 아일랜드 */
  const marbleTex=canvasTex(512,512,(ctx,w,h)=>{ctx.fillStyle="#faf8f4";ctx.fillRect(0,0,w,h);
   for(let i=0;i<26;i++){ctx.strokeStyle="rgba(190,185,175,"+(.12+Math.random()*.2)+")";
@@ -1341,13 +1343,23 @@ zoneRug("queen",-17.2,17.2,3.3,0xf6ecd8,1.02);
    blade.rotation.z=(i%2?-.28:.28);
    const handle=RB(.07,.34,.11,0x1d1f22,kx+(i%2?.1:-.1),.98,kz,kg,.03);
    handle.rotation.z=(i%2?-.28:.28);}});
- /* 천장 긴 라인 조명 2줄 */
+ /* 천장 긴 라인 조명 2줄 — 따뜻한 불빛으로 밝게 */
  [-.95,.95].forEach(dx=>{
   RB(.22,.14,7.8,0x3d434b,dx,5.35,0,g,.04).castShadow=false;
-  const bar=RB(.14,.05,7.6,0xffffff,dx,5.26,0,g,.02);
-  bar.material=new THREE.MeshBasicMaterial({color:0xffffff});bar.material.toneMapped=false;
+  const bar=RB(.14,.05,7.6,0xfff3da,dx,5.26,0,g,.02);
+  bar.material=new THREE.MeshBasicMaterial({color:0xfff3da});bar.material.toneMapped=false;
   bar.castShadow=false;
+  const halo=RB(.55,.03,7.7,0xffdfae,dx,5.2,0,g,.01);
+  halo.material=new THREE.MeshBasicMaterial({color:0xffd9a0,transparent:true,opacity:.28,
+   blending:THREE.AdditiveBlending,depthWrite:false});
+  halo.material.toneMapped=false;halo.castShadow=false;
   [-3.4,0,3.4].forEach(dz=>CY(.018,.018,5.5,0x8a8074,dx,8.15,dz,g,6).castShadow=false);});
+ /* 아일랜드 위 따뜻한 포인트 조명 2개 + 선반 쪽 조명 */
+ [-2.5,2.5].forEach(dz=>{
+  const ql=new THREE.PointLight(0xffd9a0,10,12,1.8);
+  ql.position.set(0,4.7,dz);g.add(ql);});
+ const shelfLight=new THREE.PointLight(0xffd9a0,6,9,1.8);
+ shelfLight.position.set(-4.4,2.8,0);g.add(shelfLight);
  obstacle(-19.7,17.2,1.8);obstacle(-17.2,17.2,1.8);obstacle(-14.7,17.2,1.8);obstacle(-17.2,22.2,2.6);
  zoneTap(g,"queen");})();
 /* 퀸쿡 자리: 아일랜드 양쪽 스툴 (앉아서 요리) */
