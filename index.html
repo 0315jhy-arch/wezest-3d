@@ -5,6 +5,11 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<!-- three.js 는 CDN 에서 받는다. 화면을 읽는 동안 미리 받아 두어 첫 화면이
+     빨리 뜨게 한다(예전에는 HTML 해석이 끝나야 받기 시작했다). -->
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
+<link rel="modulepreload" href="https://unpkg.com/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin>
 <meta name="theme-color" content="#2b1e14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -32,7 +37,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 #menuList{display:none;flex-direction:column;gap:7px;align-items:stretch;background:rgba(255,253,247,.98);border:1px solid rgba(190,160,120,.35);border-radius:20px;padding:10px;box-shadow:0 8px 24px rgba(90,64,36,.15);min-width:150px}
 #menu.open #menuList{display:flex}
 #menuList button{border:0;background:#faf3e3;color:#5a4632;font-weight:800;font-size:14px;padding:11px 16px;border-radius:999px;cursor:pointer;font-family:inherit;text-align:left}
-#hud{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;width:min(560px,calc(100vw - 20px));background:rgba(255,253,248,.92);backdrop-filter:blur(10px);border:1px solid rgba(190,160,120,.28);border-radius:24px;box-shadow:0 8px 24px rgba(90,64,36,.14);padding:12px 16px 10px}
+#hud{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;width:min(560px,calc(100vw - 20px));background:rgba(255,253,248,.94);border:1px solid rgba(190,160,120,.28);border-radius:24px;box-shadow:0 8px 24px rgba(90,64,36,.14);padding:12px 16px 10px}
 #hudTop{display:flex;align-items:center;gap:12px}
 #hudLeft{flex:1;min-width:0;text-align:left}
 #hudTitle{font-size:12px;font-weight:800;letter-spacing:.22em;color:#a98a68}
@@ -163,7 +168,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 .shop-preview{position:sticky;top:-18px;z-index:6;margin:0 -2px 12px;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#fdf6e7,#f2e4c9);border:1px solid #e8dcc2;box-shadow:0 8px 22px rgba(90,64,36,.16)}
 #shopPreviewCanvas{display:block;width:100%;height:228px;touch-action:pan-y;cursor:grab}
 #shopPreviewCanvas:active{cursor:grabbing}
-.shop-preview-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(255,253,247,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.shop-preview-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(255,253,247,.96)}
 .shop-preview-bar .pv-label{flex:1;min-width:0;font-size:13px;font-weight:800;color:#4a3423;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shop-preview-bar .pv-hint{font-size:11px;color:#a08a6c;font-weight:700;flex:none}
 .shop-row{cursor:pointer}
@@ -177,35 +182,35 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple S
 @media(max-width:430px){#shopPreviewCanvas{height:205px}.shop-preview-bar .pv-hint{display:none}}
 /* 반투명 버튼 통일 + 디자인 정돈 + 미니 도장판 제거 */
 #stampGrid,#stampToggle{display:none!important}
-#stampPanel,#moreBtn{background:rgba(255,253,248,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-#menuList{background:rgba(255,253,248,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#stampPanel,#moreBtn{background:rgba(255,253,248,.94)}
+#menuList{background:rgba(255,253,248,.96)}
 #menuList button{background:rgba(250,243,227,.55)}
-#hud{background:rgba(255,253,248,.66);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#hud{background:rgba(255,253,248,.94)}
 #hudActions button{background:rgba(250,243,227,.45)}
-#seatBtn{background:rgba(90,70,50,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-#emoteBar button{background:rgba(255,255,255,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-#timerChip{background:rgba(74,58,44,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-#timerSub{background:rgba(74,58,44,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-#toast{background:rgba(255,246,230,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-#sheet{background:rgba(255,253,247,.9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.card{background:rgba(255,253,247,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.btn{background:rgba(255,255,255,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#seatBtn{background:rgba(90,70,50,.94)}
+#emoteBar button{background:rgba(255,255,255,.88)}
+#timerChip{background:rgba(74,58,44,.93)}
+#timerSub{background:rgba(74,58,44,.89)}
+#toast{background:rgba(255,246,230,.96)}
+#sheet{background:rgba(255,253,247,.98)}
+.card{background:rgba(255,253,247,.98)}
+.btn{background:rgba(255,255,255,.86)}
 .btn.primary{background:rgba(90,70,50,.85);color:#fff6e6}
-.chip{background:rgba(255,250,240,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.chip{background:rgba(255,250,240,.86)}
 .chip.sel{background:rgba(74,52,35,.88);color:#fff6e6}
 .shop-btn{background:rgba(90,70,50,.85)}
 .shop-btn.wearing{background:rgba(111,154,94,.9)}
 .like-btn{background:rgba(255,250,240,.6)}
 .file-row label{background:rgba(255,250,240,.55)}
 #sheetClose{background:rgba(243,232,210,.65)}
-#hint{background:rgba(255,255,255,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#hint{background:rgba(255,255,255,.84)}
 #coinBadge{background:rgba(255,243,214,.75)}
 .feed-card,.prod-card,.shop-row,.core-big{background:rgba(255,255,255,.72)}
 .stamp-row{background:rgba(255,255,255,.65)}
 .stamp-row.done{background:rgba(238,244,230,.8)}
 /* 더보기: 배경 패널 없이 개별 반투명 알약 */
 #menuList{background:transparent;border:0;box-shadow:none;padding:0;min-width:0;align-items:flex-end;backdrop-filter:none;-webkit-backdrop-filter:none}
-#menuList button{background:rgba(255,253,248,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(190,160,120,.35);box-shadow:0 4px 14px rgba(90,64,36,.14);text-align:center;min-width:132px}
+#menuList button{background:rgba(255,253,248,.95);border:1px solid rgba(190,160,120,.35);box-shadow:0 4px 14px rgba(90,64,36,.14);text-align:center;min-width:132px}
 #menu.open #menuList button{animation:menuPop .28s both}
 #menu.open #menuList button:nth-child(2){animation-delay:.03s}
 #menu.open #menuList button:nth-child(3){animation-delay:.06s}
@@ -379,19 +384,32 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xf7efdd);
 scene.fog=new THREE.Fog(0xf7efdd,105,190);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,220);
-const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+/* 기기 성능에 맞춘 화질 — 아이폰(3배 화면)에서 2배로 그리면 픽셀 1.3M,
+   반투명 UI까지 겹쳐 프레임이 떨어진다.  폰에서는 1.5배·1024 그림자·일반 PCF. */
+const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||
+ (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const IS_MOBILE=IS_IOS||/Android/i.test(navigator.userAgent)||
+ (navigator.maxTouchPoints>0&&Math.min(innerWidth,innerHeight)<820);
+const PIXEL_CAP=IS_MOBILE?1.5:2;
+const SHADOW_SIZE=IS_MOBILE?1024:2048;
+/* preserveDrawingBuffer:false — 켜 두면 브라우저가 매 프레임 버퍼를 따로
+   복사해 모바일에서 프레임이 눈에 띄게 떨어진다.  사진찍기(captureLoungePhoto)는
+   render 직후 같은 태스크에서 읽으므로 이 설정으로도 그대로 찍힌다. */
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:false,
+ powerPreference:"high-performance"});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,PIXEL_CAP));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=IS_MOBILE?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xfff8ea,0xe2d2b2,1.12));
 const sun=new THREE.DirectionalLight(0xfff3da,1.55);
 sun.position.set(18,30,14);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(SHADOW_SIZE,SHADOW_SIZE);
 sun.shadow.camera.left=-56;sun.shadow.camera.right=56;sun.shadow.camera.top=44;sun.shadow.camera.bottom=-44;
-sun.shadow.camera.far=90;sun.shadow.bias=-0.0004;sun.shadow.radius=7;
+sun.shadow.camera.far=90;sun.shadow.bias=-0.0004;sun.shadow.radius=IS_MOBILE?2.5:7;
 scene.add(sun);
 const fill=new THREE.DirectionalLight(0xffe9c8,.35);fill.position.set(-20,18,-10);scene.add(fill);
 [[-20,-12],[0,-14],[20,-12],[-20,12],[20,12]].forEach(p=>{
@@ -657,11 +675,14 @@ const drops=Array.from({length:90},()=>({x:Math.random()*512,y:Math.random()*384
 const flakes=Array.from({length:110},()=>({x:Math.random()*512,y:Math.random()*384,r:1.5+Math.random()*3,s:.6+Math.random()*1.4,ph:Math.random()*7}));
 const stars=Array.from({length:90},()=>({x:Math.random()*512,y:Math.random()*220,r:.6+Math.random()*1.6}));
 const buildings=Array.from({length:14},(_,i)=>({x:i*38-8,w:30+((i*37)%22),h:70+((i*53)%90)}));
-function drawWeather(t){
- const h=new Date().getHours(),kind=weatherKind(weatherState.code);
- const night=weatherState.isDay===0||h>=19||h<6;
- const dawn=!night&&(h>=5&&h<8),dusk=!night&&h>=17;
- const ctx=wctx,W=512,H=384;
+/* 창밖 풍경: 하늘·해·건물·바닥은 '상태'가 바뀔 때만 한 번 그리고(weatherBase),
+   매 프레임은 그 위에 구름과 비·눈만 그린다.  예전에는 120ms 마다 건물 창문
+   수백 개를 다시 채웠다. */
+const WB_W=512,WB_H=384;
+let weatherBase=null,weatherBaseKey="";
+function paintWeatherBase(key,night,kind,dawn,dusk,label){
+ const cv=document.createElement("canvas");cv.width=WB_W;cv.height=WB_H;
+ const ctx=cv.getContext("2d"),W=WB_W,H=WB_H;
  const sky=ctx.createLinearGradient(0,0,0,H);
  if(night){sky.addColorStop(0,"#0d1830");sky.addColorStop(.7,"#24365c");sky.addColorStop(1,"#3a4a72");}
  else if(dawn||dusk){sky.addColorStop(0,"#7fa8d8");sky.addColorStop(.55,"#f2b183");sky.addColorStop(1,"#f7d9a8");}
@@ -670,7 +691,7 @@ function drawWeather(t){
  else{sky.addColorStop(0,"#5fb2ef");sky.addColorStop(.65,"#a5dcf7");sky.addColorStop(1,"#e3f5fd");}
  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
  if(night){ctx.fillStyle="#fff";
-  stars.forEach(s2=>{ctx.globalAlpha=.5+.5*Math.sin(t*.002+s2.x);ctx.beginPath();ctx.arc(s2.x,s2.y,s2.r,0,7);ctx.fill();});
+  stars.forEach(s2=>{ctx.globalAlpha=.5+.5*Math.sin(s2.x);ctx.beginPath();ctx.arc(s2.x,s2.y,s2.r,0,7);ctx.fill();});
   ctx.globalAlpha=1;ctx.fillStyle="#f6ecd2";ctx.beginPath();ctx.arc(428,66,26,0,7);ctx.fill();
   ctx.fillStyle="#16233f";ctx.beginPath();ctx.arc(416,58,22,0,7);ctx.fill();}
  else if(kind==="clear"||dawn||dusk){
@@ -679,14 +700,6 @@ function drawWeather(t){
   glow.addColorStop(0,"rgba(255,240,190,.95)");glow.addColorStop(1,"rgba(255,240,190,0)");
   ctx.fillStyle=glow;ctx.fillRect(sx-100,sy-100,200,200);
   ctx.fillStyle="#ffdf7e";ctx.beginPath();ctx.arc(sx,sy,30,0,7);ctx.fill();}
- /* 구름 */
- const cloudA=kind==="clear"?.75:kind==="cloud"?.95:.9;
- ctx.fillStyle=night?"rgba(70,85,120,.9)":"rgba(255,255,255,"+cloudA+")";
- const drift=(t*.008)%620;
- [[70,64,44],[210,44,56],[360,72,48],[480,50,38]].forEach((c,i)=>{
-  const cx=((c[0]+drift*(i%2?.6:1))%620)-60;
-  [[0,0,1],[.8,.18,.72],[-.8,.2,.66]].forEach(o=>{
-   ctx.beginPath();ctx.ellipse(cx+o[0]*c[2],c[1]+o[1]*c[2],c[2]*o[2],c[2]*.42*o[2],0,0,7);ctx.fill();});});
  /* 도시 실루엣 + 야경 불빛 */
  buildings.forEach((b,i)=>{
   ctx.fillStyle=night?"#101a30":kind==="rain"||kind==="fog"?"#7d8fa0":"#8fb0c4";
@@ -698,6 +711,29 @@ function drawWeather(t){
  ctx.fillStyle=night?"#0a1224":"#7fae8a";ctx.fillRect(0,H-16,W,16);
  if(kind==="fog"){ctx.fillStyle="rgba(230,238,244,.55)";
   [90,170,250].forEach(y=>ctx.fillRect(0,y,W,44));}
+ if(label){ctx.fillStyle="rgba(20,30,50,.45)";rr(ctx,14,H-52,190,38,19);ctx.fill();
+  ctx.fillStyle="#fff";ctx.font="800 21px 'Apple SD Gothic Neo',sans-serif";
+  ctx.textAlign="left";ctx.textBaseline="middle";
+  ctx.fillText(label,28,H-32);}
+ weatherBase=cv;weatherBaseKey=key;return cv;}
+function drawWeather(t){
+ const h=new Date().getHours(),kind=weatherKind(weatherState.code);
+ const night=weatherState.isDay===0||h>=19||h<6;
+ const dawn=!night&&(h>=5&&h<8),dusk=!night&&h>=17;
+ const ctx=wctx,W=WB_W,H=WB_H;
+ const label=weatherState.label||"";
+ const key=kind+"|"+(night?1:0)+"|"+(dawn?1:0)+"|"+(dusk?1:0)+"|"+label;
+ if(!weatherBase||key!==weatherBaseKey)
+  paintWeatherBase(key,night,kind,dawn,dusk,label);
+ ctx.drawImage(weatherBase,0,0);
+ /* 구름만 매번 움직인다 */
+ const cloudA=kind==="clear"?.75:kind==="cloud"?.95:.9;
+ ctx.fillStyle=night?"rgba(70,85,120,.9)":"rgba(255,255,255,"+cloudA+")";
+ const drift=(t*.008)%620;
+ [[70,64,44],[210,44,56],[360,72,48],[480,50,38]].forEach((c,i)=>{
+  const cx=((c[0]+drift*(i%2?.6:1))%620)-60;
+  [[0,0,1],[.8,.18,.72],[-.8,.2,.66]].forEach(o=>{
+   ctx.beginPath();ctx.ellipse(cx+o[0]*c[2],c[1]+o[1]*c[2],c[2]*o[2],c[2]*.42*o[2],0,0,7);ctx.fill();});});
  if(kind==="rain"){
   ctx.strokeStyle="rgba(200,225,250,.75)";ctx.lineWidth=2;ctx.beginPath();
   drops.forEach(d=>{d.y+=d.s*2.2;d.x+=1.6;
@@ -713,14 +749,10 @@ function drawWeather(t){
    if(f.y>H){f.y=-6;f.x=Math.random()*W;}
    ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill();});
   ctx.fillStyle="rgba(255,255,255,.9)";ctx.fillRect(0,H-22,W,22);}
- if(weatherState.label){
-  ctx.fillStyle="rgba(20,30,50,.45)";rr(ctx,14,H-52,190,38,19);ctx.fill();
-  ctx.fillStyle="#fff";ctx.font="800 21px 'Apple SD Gothic Neo',sans-serif";
-  ctx.textAlign="left";ctx.textBaseline="middle";
-  ctx.fillText(weatherState.label,28,H-32);}
  weatherTex.needsUpdate=true;}
 drawWeather(0);
-setInterval(()=>drawWeather(performance.now()),120);
+/* 창밖 풍경 갱신 — 눈·비가 눈에 띄게 끊기지 않을 만큼만 (탭이 숨겨져 있으면 건너뜀) */
+setInterval(()=>{if(!document.hidden)drawWeather(performance.now());},150);
 async function loadWeather(lat,lon){
  try{
   const url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+
@@ -2184,31 +2216,40 @@ let ledDraw=null,ledLast=0;
   const ledTex=new THREE.CanvasTexture(ledCv);ledTex.colorSpace=THREE.SRGBColorSpace;
   const led=new THREE.Mesh(new THREE.PlaneGeometry(.95,4.3),
    new THREE.MeshBasicMaterial({map:ledTex,toneMapped:false}));
-  const draw=(t)=>{const ctx=ledCv.getContext("2d"),w=256,h=1024;
-   /* 검정 배경 + 은은한 LED 도트 */
-   ctx.fillStyle="#000000";ctx.fillRect(0,0,w,h);
-   ctx.fillStyle="rgba(255,176,46,.07)";
-   for(let dy=10;dy<h;dy+=20)for(let dx=10;dx<w;dx+=20){
-    ctx.beginPath();ctx.arc(dx,dy,2.2,0,7);ctx.fill();}
-   /* 위에서 아래로 흘러내리는, 불빛처럼 빛나는 문구 */
-   const chars=[...ledMsg],chH=104,total=chars.length*chH;
-   const off=(t*.11)%total;
-   ctx.textAlign="center";ctx.textBaseline="middle";
-   ctx.font="900 84px 'Pretendard','Apple SD Gothic Neo',sans-serif";
+  const w=256,h=1024;
+  /* 글자마다 shadowBlur 로 빛번짐을 3번씩 그리던 것을, 처음 한 번만 그려
+     세로로 긴 띠(strip)에 담아 둔다.  매 프레임은 그 띠를 위로 밀어 붙이기만
+     하므로 8fps→수십fps 로 돌아도 비용이 거의 는다. */
+  const chars=[...ledMsg],chH=104,total=chars.length*chH;
+  const strip=document.createElement("canvas");strip.width=w;strip.height=total;
+  (function paintStrip(){
+   const sc=strip.getContext("2d");
+   sc.textAlign="center";sc.textBaseline="middle";
+   sc.font="900 84px 'Pretendard','Apple SD Gothic Neo',sans-serif";
    for(let i=0;i<chars.length;i++){
-    const y=((i*chH+off)%total)-chH/2;
-    if(y<-chH||y>h+chH)continue;
-    /* 바깥쪽 따뜻한 빛 번짐 */
-    ctx.shadowColor="#ff9a1f";ctx.shadowBlur=34;
-    ctx.fillStyle="#ffb02e";ctx.fillText(chars[i],w/2,y);
-    ctx.fillText(chars[i],w/2,y);
-    /* 안쪽 밝은 빛 */
-    ctx.shadowColor="#ffd76a";ctx.shadowBlur=18;
-    ctx.fillStyle="#ffe9a8";ctx.fillText(chars[i],w/2,y);
-    /* 글자 중심의 하얀 불빛 */
-    ctx.shadowColor="#ffffff";ctx.shadowBlur=8;
-    ctx.fillStyle="#fffdf2";ctx.fillText(chars[i],w/2,y);}
-   ctx.shadowBlur=0;
+    const y=i*chH+chH/2;
+    sc.shadowColor="#ff9a1f";sc.shadowBlur=34;
+    sc.fillStyle="#ffb02e";sc.fillText(chars[i],w/2,y);sc.fillText(chars[i],w/2,y);
+    sc.shadowColor="#ffd76a";sc.shadowBlur=18;
+    sc.fillStyle="#ffe9a8";sc.fillText(chars[i],w/2,y);
+    sc.shadowColor="#ffffff";sc.shadowBlur=8;
+    sc.fillStyle="#fffdf2";sc.fillText(chars[i],w/2,y);}
+   sc.shadowBlur=0;})();
+  /* 검정 배경 + 은은한 LED 도트 (이것도 한 번만) */
+  const backdrop=document.createElement("canvas");backdrop.width=w;backdrop.height=h;
+  (function paintBackdrop(){
+   const bc=backdrop.getContext("2d");
+   bc.fillStyle="#000000";bc.fillRect(0,0,w,h);
+   bc.fillStyle="rgba(255,176,46,.07)";
+   for(let dy=10;dy<h;dy+=20)for(let dx=10;dx<w;dx+=20){
+    bc.beginPath();bc.arc(dx,dy,2.2,0,7);bc.fill();}})();
+  const draw=(t)=>{const ctx=ledCv.getContext("2d");
+   ctx.drawImage(backdrop,0,0);
+   /* 위에서 아래로 흘러내리는, 불빛처럼 빛나는 문구 */
+   const off=(t*.11)%total;
+   let y=off-chH/2;
+   while(y>0)y-=total;
+   for(;y<h+chH;y+=total)ctx.drawImage(strip,0,y);
    ledTex.needsUpdate=true;};
   draw(0);
   return {mesh:led,draw};}
@@ -3161,10 +3202,15 @@ serverCheck=async(id,checked,msg)=>{
   fetchBoard();
  }catch(e){if(was)core.checked[id]=true;else delete core.checked[id];
   saveCore();renderStamps();toast("서버 연결이 안 돼요. 다시 시도해주세요");}};
-async function fetchBoard(){try{const r=await api("/api/board");
- if(r.board){boardData=r.board;updateBoard();}}catch(e){}}
+async function fetchBoard(){if(boardBusy)return;boardBusy=true;
+ try{const r=await api("/api/board");
+  if(r.board){boardData=r.board;updateBoard();}}catch(e){}finally{boardBusy=false;}}
 /* 실시간 함께 있기 */
-async function sendPresence(){if(!entered||!me)return;
+/* 앞 요청이 끝나기 전에 다음 요청을 보내지 않는다 — 서버가 느릴 때
+   요청이 겹겹이 쌓여 더 느려지던 문제를 막는다. */
+let presenceBusy=false,boardBusy=false;
+async function sendPresence(){if(!entered||!me||presenceBusy||document.hidden)return;
+ presenceBusy=true;
  try{const p=me.group.position;
   const r=await api("/api/presence",{name:myName,x:p.x,z:p.z,ry:me.group.rotation.y,
    sitting:!!currentSeat,bike:!!(currentSeat&&currentSeat.bike),
@@ -3174,7 +3220,7 @@ async function sendPresence(){if(!entered||!me)return;
   (r.cheers||[]).forEach(c=>{if(seenCheers.has(c.id))return;seenCheers.add(c.id);
    toast("💛 "+c.from+"님의 응원을 받았습니다!");playSfx("stamp");
    if(me)me.say("응원 고마워요! 💛",3);});
- }catch(e){}}
+ }catch(e){}finally{presenceBusy=false;}}
 function syncRemotes(others){const seen=new Set();
  for(const o of others){seen.add(o.name);
   const eq=o.equipped||{};
@@ -3204,9 +3250,12 @@ setInterval(()=>{for(const rp of remotePlayers.values()){
 let syncStarted=false;
 function startSync(){if(syncStarted)return;syncStarted=true;
  sendPresence();fetchBoard();
- setInterval(sendPresence,2500);
- setInterval(fetchBoard,12000);
- setInterval(()=>{boardPage++;updateBoard();},4000);}
+ setInterval(()=>{if(!document.hidden)sendPresence();},3000);
+ setInterval(()=>{if(!document.hidden)fetchBoard();},15000);
+ setInterval(()=>{if(!document.hidden){boardPage++;updateBoard();}},5000);
+ /* 폰에서 앱을 다시 열었을 때 바로 최신으로 */
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)return;sendPresence();fetchBoard();});}
 /* 도장판 패널 탭 토글 */
 document.getElementById("stampGrid").addEventListener("click",e=>{
  const el=e.target.closest(".stamp");if(!el||!entered)return;
@@ -4739,9 +4788,9 @@ function hudActionsFor(zone){
 let hudKey="";
 function updateHud(){const zone=currentZoneName();
  const label=ZONE_LABEL[zone]||zone;
- document.getElementById("hudZone").innerHTML='<span class="dot"></span>'+label;
  const key=zone+"|"+(currentSeat?currentSeat.timer||"seat":"");
  if(key===hudKey)return;hudKey=key;
+ document.getElementById("hudZone").innerHTML='<span class="dot"></span>'+label;
  const box=document.getElementById("hudActions");box.innerHTML="";
  hudActionsFor(zone).forEach(a=>{const b=document.createElement("button");
   b.type="button";b.innerHTML=a.icon+" "+a.label;
@@ -4781,7 +4830,7 @@ function animate(){requestAnimationFrame(animate);
   n.ch.update(dt,mv,.55);}
  /* 트리 전구 반짝 */
  treeLights.forEach((b,i)=>{b.visible=Math.sin(now*.004+i*1.7)>-0.75;});
- if(ledDraw&&now-ledLast>33){ledLast=now;ledDraw(now);}
+ if(ledDraw&&now-ledLast>LED_EVERY){ledLast=now;ledDraw(now);}
  star.rotation.y+=dt*1.2;
  if(snow.visible){const pos=snowGeo.attributes.position;
   for(let i=0;i<pos.count;i++){let y=pos.getY(i)-dt*1.6;if(y<0)y=16;pos.setY(i,y);}
@@ -4796,8 +4845,9 @@ function animate(){requestAnimationFrame(animate);
   camera.lookAt(intro.look.getPoint(e));
   if(k>=1)skipIntro();
  }else{
-  const focus=me?me.group.position:new THREE.Vector3(0,0,8);
-  camTarget.lerp(new THREE.Vector3(focus.x,1.3,focus.z),1-Math.pow(.0015,dt));
+  const focus=me?me.group.position:ORIGIN;
+  camFocus.set(focus.x,1.3,focus.z);
+  camTarget.lerp(camFocus,1-Math.pow(.0015,dt));
   camera.position.set(
    camTarget.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,
    camTarget.y+Math.sin(camPitch)*camDist,
@@ -4809,11 +4859,19 @@ function animate(){requestAnimationFrame(animate);
  if(ceilingGroup)ceilingGroup.visible=camera.position.y<9.5;
  if(exteriorGroup)exteriorGroup.visible=!!intro||camera.position.z<-29.5;
  const pf=camera.position.y>8.2?0:camera.position.y>6.8?.3:1;
- pendantGroups.forEach(g=>{g.visible=pf>0;
-  if(pf>0)g.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=pf;});});
+ if(pf!==lastPendantFade){lastPendantFade=pf;
+  pendantGroups.forEach(g=>{g.visible=pf>0;
+   if(pf>0)g.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=pf;});});}
  renderer.render(scene,camera);}
+const camFocus=new THREE.Vector3(),ORIGIN=new THREE.Vector3(0,0,8);
+let lastPendantFade=-1;
+const LED_EVERY=IS_MOBILE?60:33;   /* LED 전광판 글자 갱신 간격(ms) */
 animate();
+/* 성능 측정용 손잡이 — bench/measure.py · bench/attrib.py 가 이걸로 프레임을 잰다.
+   화면 동작에는 관여하지 않는다. */
+window.__w3d={renderer,scene,camera,ready:true};
 api("/api/promotions").then(r=>{if(promoRedraw&&(r.items||[]).length)promoRedraw(r.items.map(i=>i.title));}).catch(()=>{});
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+ camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,PIXEL_CAP));
+ renderer.setSize(innerWidth,innerHeight);});
 </script></body></html>

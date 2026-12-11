@@ -1,0 +1,78 @@
+{
+  "label": "final",
+  "url": "http://127.0.0.1:5057/",
+  "load_ms": 3977,
+  "ready_ms": 4214,
+  "fps": {
+    "frames": 16,
+    "fps": 1.9,
+    "avg_ms": 521.1,
+    "p50_ms": 516.7,
+    "p95_ms": 566.7,
+    "worst_ms": 566.7,
+    "over_33ms": 15
+  },
+  "draw_ms": {
+    "p50": 7.5,
+    "p95": 530.3,
+    "avg": 80.27
+  },
+  "render": {
+    "pixelRatio": 1.5,
+    "drawCalls": 236,
+    "triangles": 96476,
+    "geometries": 2130,
+    "textures": 52,
+    "programs": 17,
+    "canvas": "585x1266",
+    "shadow": true
+  },
+  "api": [
+    {
+      "path": "/api/promotions",
+      "ms": 105,
+      "size": 5660
+    },
+    {
+      "path": "/api/presence",
+      "ms": 21,
+      "size": 336
+    },
+    {
+      "path": "/api/wishes",
+      "ms": 10,
+      "size": 324
+    },
+    {
+      "path": "/api/board",
+      "ms": 9,
+      "size": 584
+    },
+    {
+      "path": "/api/presence",
+      "ms": 9,
+      "size": 336
+    },
+    {
+      "path": "/api/enter",
+      "ms": 7,
+      "size": 1008
+    },
+    {
+      "path": "/api/presence",
+      "ms": 7,
+      "size": 336
+    },
+    {
+      "path": "/api/presence",
+      "ms": 5,
+      "size": 336
+    },
+    {
+      "path": "/api/presence",
+      "ms": 4,
+      "size": 336
+    }
+  ],
+  "console_errors": []
+}

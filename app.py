@@ -294,11 +294,17 @@ _APP_TABLES = [
 
 
 class Conn:
-    """sqlite3 / psycopg 연결을 같은 인터페이스로 감싼다."""
+    """sqlite3 / psycopg 연결을 같은 인터페이스로 감싼다.
 
-    def __init__(self, raw, kind):
+    `pooled` 가 있으면 close() 때 연결을 닫지 않고 풀에 돌려준다 — 요청마다
+    Neon 에 새로 접속(TLS 핸드셰이크 + 인증)하느라 1.5~3초씩 걸리던 것을
+    이미 열어 둔 연결의 재사용으로 바꾼다.
+    """
+
+    def __init__(self, raw, kind, pooled=None):
         self.raw = raw
         self.kind = kind
+        self.pooled = pooled
 
     def execute(self, sql, params=()):
         if self.kind == "postgres":
@@ -358,6 +364,16 @@ class Conn:
             pass
 
     def close(self):
+        if self.pooled is not None:
+            try:
+                self.pooled.putconn(self.raw)     # 롤백 후 풀에 반납
+            except Exception:
+                try:
+                    self.raw.close()
+                except Exception:
+                    pass
+            self.raw = None
+            return
         try:
             self.raw.close()
         except Exception:
@@ -534,8 +550,73 @@ _DATABASE_URL = _normalize_database_url(os.environ.get("DATABASE_URL", ""))
 
 def db():
     if DB_KIND == "postgres":
-        return _connect_postgres(_DATABASE_URL)
+        return _connect_pooled(_DATABASE_URL)
     return _connect_sqlite()
+
+
+# --------------------------------------------------- PostgreSQL 연결 풀
+# 예전에는 요청마다 psycopg.connect() 로 Neon 에 새로 접속했다.  TLS·인증·
+# PgBouncer 핸드셰이크가 매번 붙어 /api/board 한 번에 2.7초, /api/feed 1.6초가
+# 걸렸다(하트비트는 2.5초마다!).  연결을 몇 개 열어 두고 돌려쓰면 그 비용은
+# 앱을 켤 때 한 번만 든다.
+#   · max_size 8 — gunicorn gthread 스레드 수와 맞춘다(워커 1개).
+#   · check_connection — 놀고 있던 연결이 서버에서 끊겼는지 보고, 끊겼으면 새로 연다
+#     (Neon 은 한동안 조용하면 컴퓨트를 재우며 연결을 정리한다).
+#   · prepare_threshold=None — PgBouncer(트랜잭션 풀링)에서 prepared statement 금지.
+_POOL = None
+_POOL_ERROR = ""
+
+
+def _postgres_pool(url):
+    """지연 생성.  psycopg_pool 이 없으면 None (그때는 예전처럼 매번 접속)."""
+    global _POOL, _POOL_ERROR
+    if _POOL is not None or _POOL_ERROR:
+        return _POOL
+    try:
+        from psycopg.rows import dict_row
+        from psycopg_pool import ConnectionPool
+    except Exception as exc:               # 패키지가 아직 없을 때
+        _POOL_ERROR = "%s: %s" % (exc.__class__.__name__, exc)
+        print("[wezest-3d] 연결 풀을 쓰지 못해 매번 접속합니다: %s" % _POOL_ERROR,
+              flush=True)
+        return None
+    try:
+        _POOL = ConnectionPool(
+            conninfo=url,
+            min_size=1,
+            max_size=8,
+            timeout=12,                    # 연결을 못 얻으면 12초 안에 포기
+            max_idle=240,
+            max_lifetime=1800,
+            check=ConnectionPool.check_connection,
+            kwargs={"connect_timeout": 10, "row_factory": dict_row,
+                    "prepare_threshold": None},
+            name="w3d",
+        )
+        _POOL.wait(timeout=12)             # 첫 연결이 열릴 때까지 (앱 기동 시 1회)
+    except Exception as exc:
+        _POOL_ERROR = "%s: %s" % (exc.__class__.__name__, exc)
+        print("[wezest-3d] 연결 풀 기동 실패, 매번 접속으로 돌아갑니다: %s" % _POOL_ERROR,
+              flush=True)
+        _POOL = None
+    return _POOL
+
+
+def _connect_pooled(url):
+    pool = _postgres_pool(url)
+    if pool is None:
+        return _connect_postgres(url)
+    try:
+        raw = pool.getconn()
+    except Exception as exc:
+        # 풀에서 연결을 못 얻으면(기동 실패·전부 놀고 있음) 이 요청만 예전
+        # 방식으로 처리하고, 풀은 더 이상 쓰지 않는다 (앱이 멈추지 않게).
+        global _POOL, _POOL_ERROR
+        _POOL_ERROR = "getconn %s: %s" % (exc.__class__.__name__, str(exc)[:120])
+        _POOL = None
+        print("[wezest-3d] 연결 풀 사용 중지: %s" % _POOL_ERROR, flush=True)
+        return _connect_postgres(url)
+    return Conn(raw, "postgres", pooled=pool)
 
 
 def _is_integrity_error(exc):
@@ -685,9 +766,19 @@ def today_items(conn, name, day=None):
     return [i for i in ITEM_IDS if i in checked]
 
 
+def today_items_map(conn, day):
+    """그날 전체 도장을 한 번에 읽어 {이름: [항목…]} 로.  (프로필 수만큼
+    같은 질의를 되풀이하던 N+1 을 없앨 때 쓴다.)"""
+    out = {}
+    for r in conn.all("SELECT name, item FROM w3d_checks WHERE day=?", (day,)):
+        out.setdefault(r["name"], set()).add(r["item"])
+    return {n: [i for i in ITEM_IDS if i in got] for n, got in out.items()}
+
+
 def add_event(conn, text):
     conn.execute("INSERT INTO w3d_board_events(text, ts) VALUES(?,?)",
                  (text, ts_str()))
+    _board_changed()            # 전광판 내용이 바뀌었으니 캐시를 버린다
 
 
 def award_coins(conn, name, day, reason, amount):
@@ -728,6 +819,7 @@ def get_coins(conn, name):
 def apply_check(conn, name, item, checked, day=None):
     """도장 토글 + 코인 규칙. (items, earned) 반환."""
     day = day or today_str()
+    _board_changed()
     existing = conn.one(
         "SELECT item FROM w3d_checks WHERE name=? AND day=? AND item=?",
         (name, day, item))
@@ -801,13 +893,40 @@ def maybe_grant(conn):
 
 # ---------------------------------------------------------------- 전광판
 def build_board(conn):
+    """전광판 데이터.  4초 안에 여러 기기가 불러도 DB 는 한 번만 조회한다.
+
+    (도장·이벤트·어워드가 바뀌면 _board_changed() 로 캐시를 지운다.)
+    """
+    global _BOARD_CACHE
+    key = today_str()
+    cached = _BOARD_CACHE
+    if cached and cached[0] == key and time.time() - cached[1] < _BOARD_TTL:
+        return cached[2]
+    value = _build_board(conn)
+    _BOARD_CACHE = (key, time.time(), value)
+    return value
+
+
+def _board_changed():
+    global _BOARD_CACHE
+    _BOARD_CACHE = None
+
+
+_BOARD_TTL = 4.0
+_BOARD_CACHE = None
+
+
+def _build_board(conn):
     maybe_grant(conn)
     now = now_seoul()
     day = today_str(now)
     profiles = conn.all("SELECT name FROM w3d_profiles")
+    # 오늘 도장은 표 하나를 한 번에 읽어 이름별로 나눈다 (프로필 수만큼
+    # 같은 질의를 되풀이하던 N+1 제거).
+    checked = today_items_map(conn, day)
     status = []
     for p in profiles:
-        items = today_items(conn, p["name"], day)
+        items = checked.get(p["name"], [])
         status.append({"name": p["name"], "n": len(items),
                        "items": [ITEM_LABEL[i] for i in items],
                        "item_ids": items})
@@ -915,6 +1034,8 @@ def push_client_script():
 def health():
     return jsonify({"ok": True, "app": "wezest-3d", "db": DB_KIND,
                     "db_error": _DB_ERROR,
+                    "pool": ("on" if _POOL is not None else
+                             ("off: " + _POOL_ERROR if _POOL_ERROR else "off")),
                     "last_error": globals().get("_LAST_ERROR", "")})
 
 
@@ -1252,13 +1373,26 @@ def api_board():
 
 
 # ---------------------------------------------------------------- 피드
-def _post_dict(conn, row):
-    likes = conn.all("SELECT name FROM w3d_feed_likes WHERE post_id=? ORDER BY name",
-                     (row["id"],))
+def _post_dict(conn, row, likes=None):
+    if likes is None:
+        likes = conn.all("SELECT name FROM w3d_feed_likes WHERE post_id=? ORDER BY name",
+                         (row["id"],))
     liked_by = [r["name"] for r in likes]
     return {"id": int(row["id"]), "name": row["name"], "text": row["text"],
             "photo": row["photo"], "kind": row["kind"], "ts": row["ts"],
             "likes": len(liked_by), "liked_by": liked_by}
+
+
+def _likes_map(conn, ids):
+    """글 여러 개의 좋아요를 한 번에 읽어 {글id: [{name}…]} 로."""
+    if not ids:
+        return {}
+    marks = ",".join("?" for _ in ids)
+    out = {}
+    for r in conn.all("SELECT post_id, name FROM w3d_feed_likes WHERE post_id IN ("
+                      + marks + ") ORDER BY name", tuple(ids)):
+        out.setdefault(int(r["post_id"]), []).append({"name": r["name"]})
+    return out
 
 
 @app.route("/api/feed", methods=["GET"])
@@ -1267,7 +1401,8 @@ def api_feed_list():
         rows = conn.all(
             "SELECT * FROM w3d_feed_posts WHERE month=? ORDER BY id DESC LIMIT 100",
             (month_str(),))
-        posts = [_post_dict(conn, r) for r in rows]
+        like_map = _likes_map(conn, [int(r["id"]) for r in rows])
+        posts = [_post_dict(conn, r, like_map.get(int(r["id"]), [])) for r in rows]
     return jsonify({"ok": True, "posts": posts})
 
 
@@ -1434,8 +1569,8 @@ def api_rankings():
     with db() as conn:
         maybe_grant(conn)
         names = [r["name"] for r in conn.all("SELECT name FROM w3d_profiles")]
-        today = [{"name": n, "n": len(today_items(conn, n, day))}
-                 for n in names]
+        day_map = today_items_map(conn, day)
+        today = [{"name": n, "n": len(day_map.get(n, []))} for n in names]
         today.sort(key=lambda s: (-s["n"], s["name"]))
         month_rows = conn.all(
             "SELECT name, item FROM w3d_checks WHERE day LIKE ?", (month + "-%",))
@@ -2179,14 +2314,22 @@ PROMOTIONS = [
      "tip": "대상·조건은 공식 프로모션 페이지에서 확인하세요."},
 ]
 PROMO_URL = "https://api.amway.co.kr/notifications/promotion"
-_promo_cache = {"ts": 0.0, "items": None, "updated": ""}
+_promo_cache = {"ts": 0.0, "tried": 0.0, "items": None, "updated": ""}
 
 
 def _fetch_promotions():
-    """한국암웨이 공개 프로모션 목록을 가져와 파싱한다(6시간 캐시)."""
+    """한국암웨이 공개 프로모션 목록을 가져와 파싱한다(6시간 캐시).
+
+    가져오기가 실패해도 10분 동안은 다시 시도하지 않는다.  (예전에는 실패하면
+    캐시가 비어 있어서 요청마다 외부 페이지를 다시 받았고, 그게 최대 8초씩
+    스레드를 붙잡았다.)
+    """
     now_ts = time.time()
     if _promo_cache["items"] and now_ts - _promo_cache["ts"] < 6 * 3600:
         return _promo_cache["items"], _promo_cache["updated"]
+    if now_ts - _promo_cache["tried"] < 600:
+        return None, ""
+    _promo_cache["tried"] = now_ts
     try:
         req = urllib.request.Request(
             PROMO_URL, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "

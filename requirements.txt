@@ -1,5 +1,7 @@
 flask
 gunicorn
 psycopg[binary]
+# 🔁 연결 풀 — 요청마다 Neon 에 새로 접속하지 않고 열어 둔 연결을 돌려쓴다.
+psycopg-pool>=3.1,<4
 # 🔔 웹푸시 알림 — VAPID 서명과 알림 암호화에 쓴다 (cryptography·py-vapid 가 같이 설치된다).
 pywebpush>=1.14,<3
