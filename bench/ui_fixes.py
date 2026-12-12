@@ -4,8 +4,10 @@
 
 실행: sh bench/ui_fixes.sh
 """
+import datetime
 import json
 import os
+import sqlite3
 import sys
 import time
 import urllib.parse
@@ -73,6 +75,21 @@ def main():
     except Exception as exc:
         expect("남자 캐릭터는 리본 구매 불가", "다른 성별" in str(exc) or "403" in str(exc)
                or "400" in str(exc), exc)
+
+    # 지난달 시상식 결과를 DB 에 미리 넣어 둔다(순위·단상 시트 확인용)
+    db_path = os.environ.get("WEZEST3D_DB_PATH") or "/tmp/w3d_uifix.db"
+    first = datetime.date.today().replace(day=1)
+    prev = (first - datetime.timedelta(days=1)).strftime("%Y-%m")
+    con = sqlite3.connect(db_path)
+    for kind, name, score, detail in (
+            ("core", "정하연", 210, "한 달 210개"),
+            ("steady", "유경희", 28, "28일 참여"),
+            ("audio", "김파트너", 22, "22일 완료")):
+        con.execute("INSERT OR REPLACE INTO w3d_month_awards"
+                    "(month, kind, name, score, detail, ts) VALUES(?,?,?,?,?,?)",
+                    (prev, kind, name, score, detail, "2026-12-01T00:00:00"))
+    con.commit()
+    con.close()
 
     print("== 화면 점검 ==")
     with sync_playwright() as p:
@@ -186,6 +203,24 @@ def main():
             "() => document.getElementById('ceremonyScrim').classList.contains('open')"))
         seen = page.evaluate("() => localStorage.getItem('wezest3d.ceremony.2026-11.seen')")
         expect("본 날짜를 기억한다(하루 여러 번 안 뜸)", seen == "1", seen)
+
+        # 4-2) 명예의 단상(이벤트존)·순위 시트에도 지난달 수상자가 보인다
+        #      (시상식 표는 main() 처음에 미리 넣어 둔다 — 순위 캐시(12초)에 걸리지 않게)
+        page.evaluate("() => window.__w3d.zone.rank()")
+        page.wait_for_timeout(1200)
+        rank_text = page.inner_text("#sheetBody")
+        expect("순위 시트에 지난달 시상식이 보인다",
+               all(x in rank_text for x in ("정하연", "유경희", "김파트너")), rank_text[:200])
+        page.screenshot(path=os.path.join(OUT, "rank_ceremony.png"))
+        page.evaluate("() => window.__w3d.zone.close()")
+        page.evaluate("() => window.__w3d.zone.open('event')")
+        page.wait_for_timeout(1200)
+        ev_text = page.inner_text("#sheetBody")
+        expect("명예의 단상(이벤트존)에도 지난달 수상자가 보인다",
+               all(x in ev_text for x in ("정하연", "유경희", "김파트너")), ev_text[:200])
+        page.screenshot(path=os.path.join(OUT, "event_ceremony.png"))
+        page.evaluate("() => window.__w3d.zone.close()")
+        page.wait_for_timeout(300)
 
         # 7) 가방
         post("/api/restore", {"name": NAME, "coins": 3000})

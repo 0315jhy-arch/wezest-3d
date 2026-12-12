@@ -5137,12 +5137,20 @@ function loadEventBox(){
  const paint=r=>{
   const box=document.getElementById("eventBox");if(!box)return;
   const best=r.month_best;
+  const pw=r.prev_awards;
   box.innerHTML='<div class="core-big"><div style="font-size:17px;font-weight:900;color:#4a3423">💎 이번달 10코어 1등에게는<br>한정판 다이아몬드 머리띠를 드려요!</div>'+
    '<p class="sheet-note">'+(best?"지금 1등은 "+esc(best.name)+"님 ("+best.total+"개)이에요.":"아직 기록이 없어요.")+"</p></div>"+
+   /* 지난달 시상식(매월 1일) — 명예의 단상에서도 지난 수상자를 본다 */
+   ((pw&&(pw.items||[]).some(i=>i.name))?
+    '<div class="sec-title">🏆 '+esc(pw.label)+" 시상식 (지난달)</div>"+prevAwardsHtml(pw)+
+    '<div class="row" style="margin:6px 0 8px"><button class="btn primary" id="evCeremony" type="button">🎉 시상식 보기</button></div>'
+    :'<div class="sec-title">🏆 시상식</div><p class="sheet-note">매월 1일에 지난달 기록으로 텐코어 우수자 · 꾸준상 · 음원듣기상을 시상해요.</p>')+
    '<div class="sec-title">🏆 오늘의 텐코어 우수자</div>'+rankRows(r.today,"n")+
    '<div class="sec-title">📅 이번 달 부분별 1등 (매월 리셋)</div>'+
    (r.categories||[]).map(c=>'<div class="rank-row"><span class="nm">'+esc(c.label)+"</span><span>"+
-    (c.name?esc(c.name)+"님 · "+c.count+"회":"-")+"</span></div>").join("");};
+    (c.name?esc(c.name)+"님 · "+c.count+"회":"-")+"</span></div>").join("");
+  const cwBtn=document.getElementById("evCeremony");
+  if(cwBtn)cwBtn.addEventListener("click",()=>openCeremony(pw,false));};
  const cached=zcget("rankings");
  if(cached)paint(cached);else initial.innerHTML=zloading();
  if(cached&&zcfresh("rankings",12000))return;
