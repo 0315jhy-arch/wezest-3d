@@ -24,7 +24,7 @@ PREFIX = "w3d_"
 TABLES = (
     "profiles", "checks", "coin_log", "presence", "board_events",
     "feed_posts", "feed_likes", "album", "wishes", "soop_attendance",
-    "reviews", "goodmorning", "awards", "zone_sessions", "zone_joins",
+    "reviews", "goodmorning", "awards", "month_awards", "zone_sessions", "zone_joins",
     "zone_photos", "wish_prays", "item_memos", "cheer_msgs", "cheers",
     "push_subscriptions", "push_settings", "device_tokens",
 )

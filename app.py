@@ -31,7 +31,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-12.6"
+APP_REV = "2026-12-12.7"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -131,14 +131,21 @@ _OUTFITS = [
 ]
 BASIC_HAIRSTYLE = {"f": "hs_f_long", "m": "hs_m_basic"}
 BASIC_OUTFIT = {"f": "of_f_dress", "m": "of_m_shirt"}
-# 소품은 전부 남녀 공용 (gender="all")
+# 소품은 대부분 남녀 공용. 리본만 여자 캐릭터 전용이다.
 _ACCESSORIES = [
-    ("ribbon", "리본", 30, "🎀", "남녀 공용 리본 소품"),
-    ("cap", "모자", 40, "🧢", "남녀 공용 모자 소품"),
-    ("scarf", "목도리", 35, "🧣", "남녀 공용 목도리 소품"),
-    ("glasses", "안경", 45, "👓", "남녀 공용 안경 소품"),
-    ("diamond_headband", "한정판 다이아몬드 머리띠", 0, "💎",
+    ("ribbon", "리본", 30, "f", "🎀", "여자 캐릭터 전용 리본 소품"),
+    ("cap", "모자", 40, "all", "🧢", "남녀 공용 모자 소품"),
+    ("scarf", "목도리", 35, "all", "🧣", "남녀 공용 목도리 소품"),
+    ("glasses", "안경", 45, "all", "👓", "남녀 공용 안경 소품"),
+    ("diamond_headband", "한정판 다이아몬드 머리띠", 0, "all", "💎",
      "남녀 공용 · 이달의 10코어 1등 상품"),
+]
+# 👜 가방 — 몸에 실제로 메고 다니는 소품. 남녀 모두 쓸 수 있는 4종.
+_BAGS = [
+    ("bag_cross", "크로스백", 45, "👜", "어깨에 비스듬히 메는 크로스백"),
+    ("bag_backpack", "백팩", 55, "🎒", "등에 메는 백팩"),
+    ("bag_tote", "에코백", 40, "🛍️", "가볍게 손에 드는 에코백"),
+    ("bag_mini", "미니 숄더백", 60, "👛", "가볍게 어깨에 거는 미니 숄더백"),
 ]
 
 
@@ -160,11 +167,15 @@ def _catalog():
         items.append({"id": item_id, "kind": "outfit", "label": label,
                       "price": price, "color": None, "gender": gender,
                       "icon": icon, "desc": desc, "buyable": price > 0})
-    for item_id, label, price, icon, desc in _ACCESSORIES:
+    for item_id, label, price, gender, icon, desc in _ACCESSORIES:
         items.append({"id": item_id, "kind": "accessory", "label": label,
-                      "price": price, "color": None, "gender": "all",
+                      "price": price, "color": None, "gender": gender,
                       "icon": icon, "desc": desc,
                       "buyable": item_id != "diamond_headband"})
+    for item_id, label, price, icon, desc in _BAGS:
+        items.append({"id": item_id, "kind": "bag", "label": label,
+                      "price": price, "color": None, "gender": "all",
+                      "icon": icon, "desc": desc, "buyable": True})
     return items
 
 
@@ -325,6 +336,12 @@ _SCHEMA = [
         PRIMARY KEY(name, day))""",
     """CREATE TABLE IF NOT EXISTS w3d_awards(
         month TEXT PRIMARY KEY, name TEXT NOT NULL, ts TEXT NOT NULL)""",
+    # 🏆 매월 1일 시상식 — 지난달 기록을 집계해 세 부문 수상자를 적어 둔다.
+    #   kind: core(텐코어 우수자) · steady(꾸준상) · audio(음원듣기상)
+    """CREATE TABLE IF NOT EXISTS w3d_month_awards(
+        month TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
+        score INTEGER NOT NULL DEFAULT 0, detail TEXT NOT NULL DEFAULT '',
+        ts TEXT NOT NULL, PRIMARY KEY(month, kind))""",
     """CREATE TABLE IF NOT EXISTS w3d_zone_sessions(
         id {ID}, zone TEXT NOT NULL, name TEXT NOT NULL,
         time_text TEXT NOT NULL, title TEXT NOT NULL,
@@ -844,6 +861,7 @@ def profile_dict(row):
             "accessory": equipped.get("accessory"),
             "hairstyle": equipped.get("hairstyle"),
             "outfit": equipped.get("outfit"),
+            "bag": equipped.get("bag"),
         },
     }
 
@@ -871,6 +889,13 @@ def ensure_profile(conn, name, cloth=DEFAULT_CLOTH, hair=DEFAULT_HAIR, gender=No
             if not cur or not gender_ok(cur, g) or equipped.get(kind) not in owned:
                 equipped[kind] = basics[g]
                 changed = True
+        # 소품·가방은 성별이 바뀌었거나 보유 목록에서 빠졌으면 벗긴다
+        # (여자 전용이 된 리본을 남자 캐릭터가 계속 쓰고 있던 경우 등).
+        for kind in ("accessory", "bag"):
+            cur = CATALOG_BY_ID.get(equipped.get(kind) or "")
+            if cur and (not gender_ok(cur, g) or equipped.get(kind) not in owned):
+                equipped[kind] = None
+                changed = True
         if changed:
             conn.execute(
                 "UPDATE w3d_profiles SET owned=?, equipped=?, updated_at=?"
@@ -882,7 +907,8 @@ def ensure_profile(conn, name, cloth=DEFAULT_CLOTH, hair=DEFAULT_HAIR, gender=No
     owned = ["cloth_%06x" % cloth, "hair_%06x" % hair,
              BASIC_HAIRSTYLE[g], BASIC_OUTFIT[g]]
     equipped = {"cloth": owned[0], "hair": owned[1], "accessory": None,
-                "hairstyle": BASIC_HAIRSTYLE[g], "outfit": BASIC_OUTFIT[g]}
+                "hairstyle": BASIC_HAIRSTYLE[g], "outfit": BASIC_OUTFIT[g],
+                "bag": None}
     now = ts_str()
     conn.try_execute(
         "INSERT INTO w3d_profiles(name, cloth, hair, gender, coins, owned,"
@@ -1134,12 +1160,101 @@ def maybe_grant(conn):
     _AWARD_CHECKED_KEY = key
     prev = (now.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
     _grant_award(conn, prev)
+    _finalize_month_awards(conn, prev)
     last_day = calendar.monthrange(now.year, now.month)[1]
     if now.day == last_day and (now.hour, now.minute) >= (23, 50):
         _grant_award(conn, month_str(now))
 
 
 _AWARD_CHECKED_KEY = ""
+
+
+# ------------------------------------------- 🏆 매월 1일 시상식 (지난달 집계)
+# 매월 1일(KST)에 지난달 기록으로 세 부문 수상자를 정해 표에 적어 두고,
+# 화면은 그 표를 읽어 시상식 모달·명예의 단상에 보여 준다.
+MONTH_AWARD_KINDS = (
+    ("core", "🏆 텐코어 우수자", "개"),
+    ("steady", "🔥 꾸준상", "일 참여"),
+    ("audio", "🎧 음원듣기상", "일"),
+)
+
+
+def _month_award_rows(conn, month):
+    """한 달 기록으로 세 부문 수상자 후보를 고른다.
+
+    · 텐코어 우수자 — 그 달 도장을 가장 많이 찍은 사람(동점이면 총점에 먼저 도달한 사람)
+    · 꾸준상 — 가장 많은 날(서로 다른 날짜) 참여한 사람(동점이면 도장 수, 그다음 이름)
+    · 음원듣기상 — '음원듣기'를 가장 많은 날 완료한 사람(동점이면 먼저 들은 사람)
+    """
+    rows = conn.all(
+        "SELECT name, day, item, created_at FROM w3d_checks WHERE day LIKE ?",
+        (month + "-%",))
+    if not rows:
+        return []
+    totals, days, audio_days = {}, {}, {}
+    last_ts, audio_ts = {}, {}
+    for r in rows:
+        n = r["name"]
+        totals[n] = totals.get(n, 0) + 1
+        days.setdefault(n, set()).add(r["day"])
+        if n not in last_ts or r["created_at"] > last_ts[n]:
+            last_ts[n] = r["created_at"]
+        if r["item"] == "audio":
+            audio_days.setdefault(n, set()).add(r["day"])
+            if n not in audio_ts or r["created_at"] < audio_ts[n]:
+                audio_ts[n] = r["created_at"]
+    out = []
+    if totals:
+        best = sorted(totals, key=lambda n: (-totals[n], last_ts.get(n, ""), n))[0]
+        out.append(("core", best, totals[best], "한 달 %d개" % totals[best]))
+    if days:
+        best = sorted(days, key=lambda n: (-len(days[n]), -totals.get(n, 0), n))[0]
+        out.append(("steady", best, len(days[best]), "%d일 참여" % len(days[best])))
+    if audio_days:
+        best = sorted(audio_days,
+                      key=lambda n: (-len(audio_days[n]), audio_ts.get(n, ""), n))[0]
+        out.append(("audio", best, len(audio_days[best]),
+                    "%d일 완료" % len(audio_days[best])))
+    return out
+
+
+def _finalize_month_awards(conn, month):
+    """지난달 시상식 결과를 표에 적어 둔다. 이미 적어 둔 부문은 건드리지 않는다."""
+    have = {r["kind"] for r in conn.all(
+        "SELECT kind FROM w3d_month_awards WHERE month=?", (month,))}
+    if len(have) >= len(MONTH_AWARD_KINDS):
+        return False
+    added = False
+    for kind, name, score, detail in _month_award_rows(conn, month):
+        if kind in have:
+            continue
+        if conn.try_execute(
+                "INSERT INTO w3d_month_awards(month, kind, name, score, detail, ts)"
+                " VALUES(?,?,?,?,?,?)", (month, kind, name, int(score), detail, ts_str())):
+            added = True
+    if added:
+        got = {r["kind"]: r["name"] for r in conn.all(
+            "SELECT kind, name FROM w3d_month_awards WHERE month=?", (month,))}
+        parts = ["%s %s님" % (title, got[kind])
+                 for kind, title, _unit in MONTH_AWARD_KINDS if got.get(kind)]
+        if parts:
+            add_event(conn, "🎉 %d월 시상식 · %s" % (int(month[5:7]), " · ".join(parts)))
+    return added
+
+
+def _month_awards(conn, month):
+    """표에 적힌 지난달 수상 내역 (시상식 모달·명예의 단상이 같이 쓴다)."""
+    rows = {r["kind"]: r for r in conn.all(
+        "SELECT kind, name, score, detail FROM w3d_month_awards WHERE month=?",
+        (month,))}
+    out = []
+    for kind, title, unit in MONTH_AWARD_KINDS:
+        row = rows.get(kind)
+        out.append({"kind": kind, "title": title, "unit": unit,
+                    "name": row["name"] if row else "",
+                    "score": int(row["score"]) if row else 0,
+                    "detail": row["detail"] if row else ""})
+    return out
 
 
 # ---------------------------------------------------------------- 전광판
@@ -1233,13 +1348,21 @@ def _build_board(conn):
         acand.sort(key=lambda kv: (-len(kv[1]["audio_days"]),
                                    kv[1]["audio_first"] or "9999", kv[0]))
         audio = {"name": acand[0][0], "days": len(acand[0][1]["audio_days"])}
+    # 🏆 지난달 시상식 — 매월 1일에 맞춰 화면이 축하 모달을 띄울 수 있게 함께 보낸다
+    prev_month = (now.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    prev_awards = _month_awards(conn, prev_month)
     return {
+        "day": day,
         "team_total": sum(x["n"] for x in status),
         "today_status": status,
         "events": events,
         "pv_goal": PV_GOALS[pv_index],
         "month_label": "%d월" % now.month,
         "awards": {"first": first, "steady": steady, "audio": audio},
+        "prev_awards": {"month": prev_month,
+                        "label": "%d월" % int(prev_month[5:7]),
+                        "is_first_day": now.day == 1,
+                        "items": prev_awards},
     }
 
 
@@ -1583,7 +1706,8 @@ def api_restore():
             if item_id not in owned:
                 owned.append(item_id)
         equipped = _loads(row["equipped"], {})
-        for kind in ("cloth", "hair", "accessory", "hairstyle", "outfit"):
+        for kind in ("cloth", "hair", "accessory", "hairstyle", "outfit",
+                     "bag"):
             value = equipped_in.get(kind)
             if isinstance(value, str) and value in owned:
                 equipped[kind] = value
@@ -1723,7 +1847,8 @@ def _pres_look(row):
                          "hair": equipped.get("hair"),
                          "accessory": equipped.get("accessory"),
                          "hairstyle": equipped.get("hairstyle"),
-                         "outfit": equipped.get("outfit")}}
+                         "outfit": equipped.get("outfit"),
+                         "bag": equipped.get("bag")}}
 
 
 @app.route("/api/presence", methods=["POST"])
@@ -2131,6 +2256,8 @@ def api_rankings():
                                        "name": None, "count": 0})
             award_row = conn.one(
                 "SELECT month, name FROM w3d_awards ORDER BY month DESC LIMIT 1")
+            prev_month = (now.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+            prev_awards = _month_awards(conn, prev_month)
         return {
             "ok": True,
             "today": today,
@@ -2148,6 +2275,10 @@ def api_rankings():
                                 "name": award_row["name"]}
                                if award_row else None),
             },
+            "prev_awards": {"month": prev_month,
+                            "label": "%d월" % int(prev_month[5:7]),
+                            "is_first_day": now.day == 1,
+                            "items": prev_awards},
         }
 
     return jsonify(memo_read(TAG_RANK, day, 12, build))
@@ -2219,8 +2350,8 @@ def api_shop_equip():
         profile = profile_dict(row)
         equipped = dict(profile["equipped"])
         cloth, hair = profile["cloth"], profile["hair"]
-        if item_id == "accessory_none":
-            equipped["accessory"] = None
+        if item_id in ("accessory_none", "bag_none"):
+            equipped[item_id.split("_")[0]] = None
         else:
             item = CATALOG_BY_ID.get(item_id)
             if not item:
@@ -2397,7 +2528,7 @@ _ASK_PRODUCTS = [
   "target": "미세먼지가 심한 지역, 알레르기가 있는 가정",
   "tip": "겨울엔 가습기(옵티미스트)와 함께 두면 쾌적해요."},
  {"name": "옵티미스트", "search": "옵티미스트", "cat": "빅제품 · 가습기",
-  "alias": ["옵티미스트", "optimist", "가습기", "건조", "습도"],
+  "alias": ["옵티미스트", "optimist", "가습기", "습도", "가습"],
   "gist": "겨울철 건조할 때 쓰는 가습기예요. 미세 수분을 내보내 방 안을 촉촉하게 해줘요.",
   "features": ["워셔블 필터를 씻어 쓰는 방식이라 위생 관리가 쉬워요",
                "넓은 공간용이라 거실에 두기 좋아요",
@@ -2573,8 +2704,20 @@ _ASK_PRODUCTS = [
   "tip": "퀸쿡존 레시피 28가지가 조합을 알려줘요."},
 ]
 
-# 제품이 특정되지 않을 때 쓰는 주제별 안내
+# 제품이 특정되지 않을 때 쓰는 주제별 안내 (위에서부터 먼저 맞는 것을 쓴다)
 _ASK_TOPICS = [
+ # 라운지 안 기능 — AI 상담소에서 앱 사용법을 물을 때도 여기서 답한다.
+ (("옷장", "코인", "도장", "10코어", "십코어", "피드", "사진찍기", "사진 찍기",
+   "소원", "약속", "라운지"),
+  "이 라운지 안 기능이에요. 🛍️ 옷장은 오른쪽 위 ‘☰ 더보기 → 🛍️ 옷장’에서 열고, "
+  "코인은 도장 1개마다 🪙+1 씩 쌓여요. 📋 10코어 판은 왼쪽 위 도장판이나 ‘더보기 → "
+  "📋 10코어 판’에서 열고, 도장은 항목을 누르면 직접 찍혀요(타이머 존은 자동). "
+  "어느 화면을 어떻게 여는지 물어봐 주시면 그 자리까지 자세히 알려드릴게요."),
+ (("건조", "습도", "건조해", "건조함", "공기가 나빠", "미세먼지"),
+  "방이 건조하면 옵티미스트 가습기(워셔블 필터·필터는 씻어서 사용, 습도 40~60%가 적당)를, "
+  "미세먼지·냄새가 고민이면 엣모스피어 스카이 공기청정기를 먼저 살펴보세요. "
+  "어느 방에 쓸지(침실·거실·아이방)와 넓이를 알려주시면 더 좁혀 드릴게요. "
+  "피부가 건조한 것이라면 아티스트리·더마아키텍트 쪽이에요."),
  (("가격", "얼마", "비싸", "pv", "bv", "얼마예요", "가격표"),
   "가격·PV/BV는 공식 사이트와 주문 화면에서 확인하는 게 정확해요. "
   "제가 방금 amway.co.kr에서 조회한 값이 있으면 함께 보여드릴게요. "
@@ -2674,6 +2817,38 @@ _ASK_AGE_WORDS = ("몇 살", "몇살", "몇개월", "개월", "연령", "나이"
                   "유아", "아기", "키즈", "학생", "청소년")
 _ASK_COUNT_WORDS = ("몇 개", "몇개", "개입", "구성", "세트", "들어있", "들어 있",
                     "몇 포", "몇포", "몇 정", "몇정", "용량")
+# 한 글자 별칭(장·간·물·뼈·퀸)은 낱말일 때만 제품으로 본다 — '옷장'의 장, '시간'의 간,
+# '선물'의 물처럼 다른 낱말 속 글자에 걸리면 엉뚱한 제품이 나온다.
+_ASK_PARTICLES = ("이", "가", "은", "는", "을", "를", "에", "의", "도", "와", "과",
+                  "로", "으로", "만", "부터", "까지", "보다", "처럼", "랑", "이랑",
+                  "하고", "한테", "께", "에서", "에게", "이라", "라고", "입니다",
+                  "이에요", "예요", "야", "요", "이나", "나")
+_ASK_TRIM = "?!.,~…·\"'()[]{}<>"
+
+
+def _ask_tokens(question):
+    return [t.strip(_ASK_TRIM) for t in re.split(r"\s+", str(question or "").lower())
+            if t.strip(_ASK_TRIM)]
+
+
+def _ask_alias_hit(alias, q_nospace, tokens):
+    """별칭이 질문에 실제로 나왔는가.
+
+    두 글자 이상은 지금처럼 붙여 쓴 글자로 찾고(더블엑스·유산균), 한 글자짜리는
+    낱말로만 인정한다('장 건강'은 되고 '옷장'은 안 된다).
+    """
+    a = re.sub(r"\s+", "", str(alias or "").lower())
+    if not a:
+        return False
+    if len(a) >= 2:
+        return a in q_nospace
+    for token in tokens:
+        if token == a:
+            return True
+        for suffix in _ASK_PARTICLES:
+            if token == a + suffix:
+                return True
+    return False
 
 
 def _ask_clean(text, limit=160):
@@ -2766,11 +2941,12 @@ def _ask_live_pv(url):
 
 def _ask_match_product(question):
     q = re.sub(r"\s+", "", question.lower())
+    tokens = _ask_tokens(question)
     best, best_len = None, 0
     for p in _ASK_PRODUCTS:
         for alias in p["alias"]:
             a = re.sub(r"\s+", "", alias.lower())
-            if a and a in q and len(a) > best_len:
+            if a and len(a) > best_len and _ask_alias_hit(alias, q, tokens):
                 best, best_len = p, len(a)
     return best
 
@@ -2791,6 +2967,23 @@ def _ask_topic(question):
 def _ask_product_by_name(name):
     key = _ask_clean(name, 40)
     return next((p for p in _ASK_PRODUCTS if p["name"] == key), None)
+
+
+_ASK_SEARCH_STOP = ("가격", "얼마예요", "얼마인가요", "얼마", "알려주세요", "알려줘",
+                    "알려", "뭐예요", "뭐야", "무엇", "제품", "정보", "궁금해요", "궁금",
+                    "있나요", "있어요", "주세요", "pv", "bv", "할인", "프로모션",
+                    "스마트오더", "가격표", "비싸요", "비싼가요")
+
+
+def _ask_search_term(question):
+    """제품명을 모를 때 amway.co.kr 에 던질 검색어 — 묻는 말(가격·얼마…)을 빼고 남긴다."""
+    text = question.lower()
+    for word in _ASK_SEARCH_STOP:
+        text = text.replace(word, " ")
+    text = _ask_clean(re.sub(r"[?!.,~…·\"'()]+", " ", text), 24)
+    if len(re.sub(r"\s", "", text)) < 2:
+        return ""
+    return text
 
 
 def _ask_history_product(history):
@@ -2822,12 +3015,13 @@ def _ask_match_all(question, limit=3):
     """질문에 나온 제품을 여럿 찾는다 (별칭이 긴 것부터). '유산균이랑 더블엑스'처럼
     두 제품을 함께 물을 때 둘 다 짚어 주기 위해서."""
     q = re.sub(r"\s+", "", question.lower())
+    tokens = _ask_tokens(question)
     hits = []
     for p in _ASK_PRODUCTS:
         best = 0
         for alias in p["alias"]:
             a = re.sub(r"\s+", "", alias.lower())
-            if a and a in q:
+            if a and _ask_alias_hit(alias, q, tokens):
                 best = max(best, len(a))
         if best:
             hits.append((best, p))
@@ -3184,7 +3378,8 @@ def api_ask():
     for turn in (data.get("history") or [])[-_ASK_HISTORY:]:
         if isinstance(turn, dict):
             history.append({"q": _ask_clean(turn.get("q"), 300),
-                            "a": _ask_clean(turn.get("a"), 1200)})
+                            "a": _ask_clean(turn.get("a"), 1200),
+                            "product": _ask_clean(turn.get("product"), 40)})
 
     products = _ask_match_all(question)
     product = products[0] if products else None
@@ -3199,8 +3394,12 @@ def api_ask():
             intents = intents or {"howto"}
 
     live = None
+    # 제품이 잠힜 때만 그 제품명으로 조회한다. 제품을 모를 때는 질문 전체를 검색어로
+    # 던지면 amway.co.kr 이 상관없는 제품을 잔뜩 돌려줘 답이 엉뚱해졌다 —
+    # 그래서 가격을 묻는 짧은 질문에서 '제품명처럼 보이는 말'만골라 조회한다.
     term = product["search"] if product else (
-        _ask_clean(question, 30) if ("price" in intents or "제품" in question) else "")
+        _ask_search_term(question)
+        if ("price" in intents or "가격" in question or "얼마" in question) else "")
     if term and not os.environ.get("WEZEST_LIVE_LOOKUP") == "0":
         try:
             live = _ask_live_search(term)
