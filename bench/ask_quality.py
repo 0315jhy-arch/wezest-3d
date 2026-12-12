@@ -108,6 +108,51 @@ def main():
     d2 = ask("그거 가격은요?", hist2)
     expect("가격 후속 질문도 같은 제품", d2.get("product") == "프로바이오틱스", d2.get("product"))
 
+    # --- 건강 고민·부위·목적별 컨설팅 (제품 이름 없이 물어도) ------------------
+    print("== 고민 컨설팅 (제품명 없이) ==")
+    CONSULT = [
+        ("눈에 좋은 영양제?", "eye", ("비젼 헬스",), ("오메가-3", "아세로라")),
+        ("자궁에 좋은 제품 뭐 있어요?", "woman", ("지엘에이",), ("아이언 폴릭", "칼맥")),
+        ("피곤할 때 영양제 조합 추천해줘", "fatigue", ("더블엑스",), ("비타민 비", "밀크씨슬")),
+        ("면역력 챙기려면?", "immune", ("에키네시아",), ("아세로라", "프로바이오틱스")),
+        ("다이어트 영양제 구성", "diet", ("슬림스마트",), ("바디키", "화이버")),
+        ("장이 안 좋은데 뭐 먹지", "gut", ("프로바이오틱스",), ("화이버", "엔자임")),
+        ("무릎이 시큰한데 영양제", "bone", ("칼맥",), ("조인트 가드",)),
+        ("콜레스테롤 신경 쓰여", "blood", ("오메가",), ("코큐텐", "키토산")),
+        ("피부 탄력 영양제", "skin", ("콜라겐",), ("세라마이드", "아세로라")),
+        ("아이 키 크는데 뭐 먹이지", "kids", ("뉴트리키즈",), ("오메가-3 젤리",)),
+        ("잠을 잘 못 자겠어", "sleep", ("굿 슬립",), ("마그네슘",)),
+        ("숙취에 좋은 영양제", "liver", ("밀크씨슬",), ("비타민 비",)),
+    ]
+    for q, key, must, also in CONSULT:
+        d = ask(q)
+        ans = d.get("answer") or ""
+        expect("%s → %s 컨설팅" % (q, key), d.get("concern") == key, d.get("concern"))
+        expect("  추천 제품이 실제 제품명", all(w in ans for w in must), ans[:90])
+        expect("  조합·주의·가격 틀을 갖춘다",
+               all(w in ans for w in ("조합", "주의")) and ("원" in ans or "가격" in ans),
+               ans[:90])
+        if also:
+            expect("  같이 볼 제품도 짚어 준다", any(w in ans for w in also), ans[:120])
+
+    print("== 컨설팅 뒤 후속 질문 ==")
+    chist = [{"q": "눈에 좋은 영양제?", "a": "💛 눈 건강 — 이렇게 골라 보세요",
+              "product": "", "concern": "eye"}]
+    d = ask("그럼 그거 가격은 얼마예요?", chist)
+    expect("고민 대화 뒤 가격 질문이 이어진다", d.get("concern") == "eye", d.get("concern"))
+    expect("  가격이 실제로 붙는다", "원" in (d.get("answer") or ""), (d.get("answer") or "")[:120])
+    d = ask("같이 먹으면 좋은 거 더 있어요?", chist)
+    expect("고민 대화 뒤 추가 조합 질문", d.get("concern") == "eye" and "추가" in (d.get("answer") or ""),
+           (d.get("answer") or "")[:120])
+
+    print("== 지어내지 않기 ==")
+    d = ask("두통이 자주 나는데 영양제 있을까")
+    ans = d.get("answer") or ""
+    expect("공식 분류에 없는 고민은 없다고 말한다",
+           ("없었" in ans or "없어요" in ans) and not d.get("product"), ans[:100])
+    d = ask("간에 좋은 영양제 뭐야")
+    expect("제품명 대신 고민으로 물어도 조합을 준다", d.get("concern") == "liver", d.get("concern"))
+
     print()
     if FAIL:
         print("실패 %d건: %s" % (len(FAIL), FAIL))

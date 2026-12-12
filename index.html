@@ -4582,11 +4582,15 @@ function openProductSheet(){openSheet("✨ 빅제품 진열",
    내장 상담 지식으로 답한다. 여기서는 대화를 이어 붙이고(history) 기다리는 동안
    '상담 중'을 보여 준다. */
 function openAiSheet(){
- const CHIPS=["더블엑스 어떻게 먹나요?","더블엑스 가격과 PV","처음 시작하려면 뭐부터?",
-  "아침 단백질 뭐가 좋아요?","건조한데 가습기 추천","에키네시아는 누가 먹나요?",
-  "L.O.C. 희석 비율","유산균이랑 같이 먹어도 돼요?"];
+ const CHIPS=["더블엑스 어떻게 먹나요?","눈에 좋은 영양제?","자궁에 좋은 제품 있어요?",
+  "피곤할 때 조합 추천","면역력 챙기려면?","다이어트 영양제 구성",
+  "더블엑스 가격과 PV","처음 시작하려면 뭐부터?",
+  "아침 단백질 뭐가 좋아요?","건조한데 가습기 추천","L.O.C. 희석 비율",
+  "유산균이랑 같이 먹어도 돼요?"];
  openSheet("🤖 AI 제품 상담소",
-  '<p class="sheet-note">제품·성분·섭취법·가격·PV까지 물어보세요. 지금 파는 가격은 amway.co.kr에서 바로 확인해요.</p>'+
+  '<p class="sheet-note">제품 이름을 몰라도 돼요 — “눈에 좋은 영양제?”, “자궁에 좋은 제품?”, '+
+  '“피곤할 때 조합”처럼 고민으로 물어보면 암웨이 제품 중에서 골라 조합까지 짜 드려요. '+
+  '가격·PV는 amway.co.kr에서 바로 확인해요.</p>'+
   '<div class="chip-row">'+CHIPS.map(c=>
    '<button class="chip" data-q="'+c+'" type="button">'+c+"</button>").join("")+"</div>"+
   '<div id="aiLog"></div>'+
@@ -4612,7 +4616,7 @@ function openAiSheet(){
     src.innerHTML="🔎 실시간 확인 · "+r.sources.map(x=>
      '<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.name)+"</a>").join(" · ");
     log.insertBefore(src,ans.nextSibling);}
-   hist.push({q:q,a:r.answer||"",product:r.product||""});
+   hist.push({q:q,a:r.answer||"",product:r.product||"",concern:r.concern||""});
    while(hist.length>6)hist.shift();
   }catch(e){ans.textContent="상담 연결이 안 돼요. 잠시 후 다시 시도해주세요.";}
   btn.disabled=false;btn.textContent="보내기";input.value="";toBottom();};

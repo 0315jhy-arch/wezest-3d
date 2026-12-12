@@ -121,15 +121,25 @@ with sync_playwright() as p:
            "더블엑스" in st2["text"].split("\n")[0] or "물어보신 부분" in st2["text"],
            st2["text"][:300])
 
-    print("== 4) 제품이 아닌 질문")
+    print("== 4) 고민으로 묻기 '눈에 좋은 영양제?'")
+    dismiss_push(page)
+    page.fill("#aiQ", "눈에 좋은 영양제?")
+    page.click("#aiAsk")
+    st4 = wait_answer(page, 3)
+    print("  답변 %d자" % len(st4["text"]))
+    expect("고민 컨설팅 답변 도착", len(st4["text"]) > 200, st4["text"][:200])
+    for word in ("눈 건강", "비젼 헬스", "조합"):
+        expect("답변에 '%s'" % word, word in st4["text"], st4["text"][:200])
+
+    print("== 5) 제품이 아닌 질문")
     dismiss_push(page)
     page.fill("#aiQ", "오늘 점심 뭐 먹지")
     page.click("#aiAsk")
-    st3 = wait_answer(page, 3)
+    st3 = wait_answer(page, 4)
     expect("되묻는 답변", "제품" in st3["text"] and len(st3["text"]) > 40,
            st3["text"][:200])
 
-    print("== 5) 콘솔")
+    print("== 6) 콘솔")
     expect("콘솔 오류 없음", not errs, errs[:3])
     ctx.close()
     b.close()
