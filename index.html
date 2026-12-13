@@ -3490,7 +3490,28 @@ function enterLounge(sp,note,ok){
  me.say("안녕하세요! 💛",3);startSync();loadWishes();prefetchZones();
  setTimeout(()=>{try{maybeShowCeremony();}catch(e){}},1600);
  try{if(window.WezestPush)window.WezestPush.identify(myName);}catch(e){}
+ try{noticeLink();}catch(e){}
 }
+/* 🔔 알림을 눌러 앱이 열렸을 때 그 자리로 — 것모닝 알림이면 카페, 10코어 알림이면 도장판 */
+function openFromNotice(zone,what){
+ try{
+  if(zone&&typeof openZoneSheet==="function"){openZoneSheet(zone);return true;}
+  if(what==="stamp"&&typeof openStampSheet==="function"){openStampSheet();return true;}
+ }catch(e){}
+ return false;}
+function noticeLink(){
+ try{const q=new URLSearchParams(location.search);
+  const zone=q.get("zone"),what=q.get("open");
+  if(!zone&&!what)return;
+  try{history.replaceState(null,"",location.pathname);}catch(e){}   /* 새로고침해도 또 열리지 않게 */
+  const go=()=>{if(!entered)return;openFromNotice(zone,what);};
+  setTimeout(go,900);setTimeout(go,3200);
+ }catch(e){}}
+if("serviceWorker" in navigator){
+ /* 앱이 이미 떠 있을 때 알림을 누르면, 새로 고침 없이 그 자리를 펼친다. */
+ navigator.serviceWorker.addEventListener("message",ev=>{
+  const d=ev.data||{};if(d.type!=="w3d-open"||!entered)return;
+  openFromNotice(d.zone,d.open||"");});}
 /* 저장된 기기 토큰으로 입장 화면 없이 바로 들어오기
    ⚡ /api/session 은 3D 모듈을 내려받는 동안 이미 출발해 있다(index.html 맨 위
    부트 스크립트) — 그 응답을 그대로 쓰면 장면이 다 만들어지는 즉시 들어간다. */
@@ -3527,6 +3548,7 @@ renderStamps();
 /* ===== 서버 연동 기능 (기존 10코어 라운지 접목) ===== */
 let myCoins=0,myOwned=[],myEquipped={},myBubble="",myBubbleTs=0,myEmote="",myEmoteTs=0;
 const remotePlayers=new Map();const seenCheers=new Set();
+let remotesReady=false;const leftAt={};   /* 입장 띠링 — 처음 목록인지·잠깐 끊김인지 가른다 */
 function openGuideSheet(act){
  const n=npcs.find(x=>x.name===act.name);
  const role=n?n.role:"라운지 안내";
@@ -3586,7 +3608,11 @@ function sendCheer(act){
   .catch(()=>toast("응원을 보내지 못했어요. 다시 시도해주세요"));
  return true;}
 async function api(path,body){
- const opt=body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
+ /* GET 은 브라우저 캐시를 건너뛴다 — 새로 쓴 내용이 예전 응답으로 덮여
+    "방금 올린 글이 안 보이는" 일이 없게. (서버도 12초 캐시를 쓰고 있지만,
+    쓰기 뒤에는 그 캐시를 바로 버린다.) */
+ const opt=body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}
+  :{cache:"no-store"};
  const res=await fetch(path,opt);const data=await res.json().catch(()=>null);
  if(!res.ok||!data||data.ok===false)throw new Error((data&&data.error)||("요청 실패 "+res.status));
  return data;}
@@ -3766,12 +3792,14 @@ async function sendPresence(){if(!entered||!me||presenceBusy||document.hidden)re
    if(me)me.say("응원 고마워요! 💛",3);});
   return true;
  }catch(e){return false;}finally{presenceBusy=false;}}
-function syncRemotes(others){const seen=new Set();
+function syncRemotes(others){const seen=new Set(),fresh=[];
  for(const o of others){seen.add(o.name);
   const eq=o.equipped||{};
   const key=o.cloth+"|"+o.hair+"|"+(o.gender||"f")+"|"+(eq.accessory||"")+"|"+(eq.hairstyle||"")+"|"+(eq.outfit||"")+"|"+(eq.bag||"");
   let rp=remotePlayers.get(o.name);
-  if(!rp||rp.key!==key){if(rp){scene.remove(rp.ch.group);unmark(rp.meshes);}
+  if(!rp||rp.key!==key){
+   if(!rp)fresh.push(o.name);                 /* 이번에 처음 보이는 사람 = 새로 들어옴 */
+   if(rp){scene.remove(rp.ch.group);unmark(rp.meshes);}
    const ch=makeCharacter({cloth:o.cloth,hair:o.hair,name:o.name,gender:o.gender||"f",dress:o.gender!=="m",
     accessory:eq.accessory||"",hairstyle:eq.hairstyle||"",outfit:eq.outfit||"",bag:eq.bag||""});
    /* y: 자리에 앉은 사람의 높이. 예전에는 늘 0 이라 자전거에 탄 사람이
@@ -3789,7 +3817,17 @@ function syncRemotes(others){const seen=new Set();
   if(o.bubble&&o.bubble!==rp.lastBubble){rp.ch.say(o.bubble,4);rp.lastBubble=o.bubble;}
   if(!o.bubble)rp.lastBubble="";}
  for(const [name,rp] of remotePlayers)if(!seen.has(name)){
-  scene.remove(rp.ch.group);unmark(rp.meshes);remotePlayers.delete(name);}}
+  leftAt[name]=Date.now();                    /* 잠깐 끊긴 사람과 진짜 퇴장을 가른다 */
+  scene.remove(rp.ch.group);unmark(rp.meshes);remotePlayers.delete(name);}
+ /* 🔔 다른 파트너가 들어오면 라운지 안에서도 띠링 + 토스트 — 시스템 알림을 놓쳐도 알 수 있게.
+    처음 라운지에 들어와 사람들을 한꺼번에 받은 순간은 조용히 지나가고(remotesReady),
+    45초 안에 다시 나타난 사람(잠깐 끊김)도 조용히 넘긴다. */
+ if(remotesReady&&fresh.length){
+  fresh.forEach(name=>{
+   if(Date.now()-(leftAt[name]||0)<45000)return;
+   delete leftAt[name];
+   toast("🟢 "+name+"님이 라운지에 들어왔어요!");playSfx("enter");});}
+ remotesReady=true;}
 /* 다른 사람 위치 보간 — 0.2초 신호에 맞춰 목표 지점으로 민첩하게 따라붙는다
    (예전 0.25 는 3초 신호 기준이라, 신호가 빠라져도 아바타가 느리게 미끄러졌다). */
 setInterval(()=>{for(const rp of remotePlayers.values()){
@@ -4021,7 +4059,8 @@ function openFeedSheet(){
  };
  const cached=zcget("feed");
  if(cached)draw(cached);else openSheetK(key,"📰 피드",zloading("불러오는 중…"));
- if(cached&&zcfresh("feed",10000))return;
+ /* 캐시가 있어도 늘 뒤에서 최신을 다시 받는다 — 다른 기기에서 방금 올린 글도
+    열면 바로 보이게. (화면은 캐시로 0ms 에 뜨고, 내용만 조용히 새로 바뀌다.) */
  zload("feed","/api/feed").then(d=>draw(d,true)).catch(()=>{
   if(sheetAlive(key)&&!zcget("feed"))
    sheetBody.innerHTML="<p class='sheet-note'>피드를 불러오지 못했어요.</p>";});}
@@ -4064,7 +4103,7 @@ function openAlbumSheet(){
  };
  const cached=zcget("album");
  if(cached)draw(cached);else openSheetK(key,"📷 사진첩",zloading("불러오는 중…"));
- if(cached&&zcfresh("album",20000))return;
+ /* 캐시가 있어도 늘 뒤에서 최신을 다시 받는다 — 다른 기기에서 방금 올린 사진도 바로 */
  zload("album","/api/album").then(d=>draw(d,true)).catch(()=>{
   if(sheetAlive(key)&&!zcget("album"))
    sheetBody.innerHTML="<p class='sheet-note'>사진첩을 불러오지 못했어요.</p>";});}
@@ -4163,7 +4202,6 @@ function openPhotoSheet(dataUrl){
 function loadWishes(){
  const cached=zcget("wishes");
  if(cached){wishes=cached.wishes||[];renderWishes();}
- if(cached&&zcfresh("wishes",12000))return Promise.resolve(wishes);
  return zload("wishes","/api/wishes").then(r=>{wishes=r.wishes||[];renderWishes();return wishes;})
   .catch(()=>wishes);}
 async function openWishSheet(){openZoneSheet("wish_tree");}
@@ -4239,7 +4277,6 @@ function openRankSheet(){
  const key="rank";
  const cached=zcget("rankings");
  if(cached)paintRank(cached);else openSheetK(key,"🏆 순위",zloading("불러오는 중…"));
- if(cached&&zcfresh("rankings",12000))return;
  zload("rankings","/api/rankings").then(r=>{if(sheetAlive(key))paintRank(r);}).catch(()=>{
   if(sheetAlive(key)&&!zcget("rankings"))
    sheetBody.innerHTML="<p class='sheet-note'>순위를 불러오지 못했어요.</p>";});}
@@ -4715,7 +4752,6 @@ function openSoopSheet(){
  };
  const cached=zcget("soopzone");
  if(cached)draw(cached);else openSheetK(key,"💻 SOOP 미팅존",zloading("불러오는 중…"));
- if(cached&&zcfresh("soopzone",15000))return;
  soopLoad().then(d=>draw(d,true)).catch(()=>{
   if(!zcget("soopzone"))sheetBody.innerHTML="<p class='sheet-note'>SOOP 미팅존을 불러오지 못했어요.</p>";
  });}
@@ -4843,7 +4879,8 @@ async function openPromiseSheet(prefZone){
   const cached=zcget("zones:all");
   if(cached)paint(cached.sessions||[]);
   else{const b0=document.getElementById("pmList");if(b0)b0.innerHTML=zloading();}
-  if(cached&&zcfresh("zones:all",12000))return;
+  /* 캐시가 있어도 늘 뒤에서 최신을 다시 받는다 — 다른 기기에서 방금 올린 약속도
+     열면 바로 보이게. (화면은 캐시로 0ms 에 뜨고, 내용만 조용히 새로 바뀌다.) */
   zload("zones:all","/api/zones?zone=all").then(r=>paint(r.sessions||[]))
    .catch(()=>{const b0=document.getElementById("pmList");
     if(b0&&!zcget("zones:all"))b0.innerHTML='<p class="sheet-note">약속을 불러오지 못했어요.</p>';});
@@ -4918,7 +4955,6 @@ function loadGmList(){
     :'<p class="sheet-note">이번 달 것모닝 인증이 아직 없어요.</p>');};
  const cached=zcget("zones:cafe");
  if(cached)paint(cached);else box0.innerHTML=zloading();
- if(cached&&zcfresh("zones:cafe",15000))return;
  zload("zones:cafe","/api/zones?zone=cafe").then(paint).catch(()=>{});}
 /* 📺 오늘의 음원 플레이어 */
 let ytPlayer=null,ytIdx=todayVideoIdx(),ytHeardSeated=false,ytErrCount=0,ytApiReady=null,ytSkipCount=0;
@@ -5132,7 +5168,6 @@ function loadPromoBox(){
   if(rb)rb.addEventListener("click",()=>{zcdrop("promo");loadPromoBox();});};
  const cached=zcget("promo");
  if(cached)paint(cached);else initial.innerHTML=zloading();
- if(cached&&zcfresh("promo",60000))return;
  zload("promo","/api/promotions").then(paint).catch(()=>{
   const box=document.getElementById("promoBox");
   if(box&&!zcget("promo"))box.innerHTML='<p class="sheet-note">프로모션을 불러오지 못했어요.</p>';});}
@@ -5157,7 +5192,6 @@ function loadEventBox(){
   if(cwBtn)cwBtn.addEventListener("click",()=>openCeremony(pw,false));};
  const cached=zcget("rankings");
  if(cached)paint(cached);else initial.innerHTML=zloading();
- if(cached&&zcfresh("rankings",12000))return;
  zload("rankings","/api/rankings").then(paint).catch(()=>{
   const box=document.getElementById("eventBox");
   if(box&&!zcget("rankings"))box.innerHTML='<p class="sheet-note">이벤트 정보를 불러오지 못했어요.</p>';});}
@@ -5166,7 +5200,6 @@ function renderWishBox(){
  const cached=zcget("wishes");
  if(cached){wishes=cached.wishes||[];renderWishes();paint(wishes);}
  else{const box=document.getElementById("wishBox");if(box)box.innerHTML=zloading();}
- if(cached&&zcfresh("wishes",12000))return;
  zload("wishes","/api/wishes").then(r=>{wishes=r.wishes||[];renderWishes();paint(wishes);})
   .catch(()=>{const box=document.getElementById("wishBox");
    if(box&&!zcget("wishes"))box.innerHTML='<p class="sheet-note">소원을 불러오지 못했어요.</p>';});}

@@ -29,24 +29,48 @@ function readData(event) {
 self.addEventListener("push", function (event) {
   var data = readData(event);
   var title = data.title || "WEZEST 3D 라운지";
+  var kind = data.kind || "notice";
   var options = {
     body: data.body || "새 소식이 있어요",
     icon: "/icon-192.png",
     badge: "/icon-192.png",
     lang: "ko",
-    data: { url: data.url || "./", kind: data.kind || "" }
+    /* tag: 같은 종류의 알림은 미리 쌓지 않고 하나로 교체한다.
+       renotify: 교체할 때도 소리·진동으로 다시 알린다(조용히 바뀌는 일이 없다). */
+    tag: data.tag || ("w3d-" + kind),
+    renotify: true,
+    silent: false,
+    vibrate: [110, 60, 110],
+    requireInteraction: false,
+    timestamp: Date.now(),
+    data: { url: data.url || "./", kind: kind }
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+/* 알림을 누르면 앱을 열고, 그 알림에 맞는 자리(것모닝 카페 / 10코어 도장판)를 연다.
+   이미 앱이 떠 있으면 그 화면에 알려서 새로 고침 없이 그 자리를 펼치게 한다. */
+function placeOf(data) {
+  if (!data) return {};
+  if (data.kind === "morning_08") return { zone: "cafe" };
+  if (data.kind === "night_22") return { open: "stamp" };
+  return {};
+}
+
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
-  var target = (event.notification.data && event.notification.data.url) || "./";
+  var data = event.notification.data || {};
+  var target = data.url || "./";
+  var place = placeOf(data);
+  var message = { type: "w3d-open", kind: data.kind || "" };
+  if (place.zone) message.zone = place.zone;
+  if (place.open) message.open = place.open;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
       for (var i = 0; i < list.length; i++) {
         var client = list[i];
         if (client.url.indexOf(self.registration.scope) === 0 && "focus" in client) {
+          try { if (client.postMessage) client.postMessage(message); } catch (e) {}
           return client.focus();
         }
       }

@@ -9,9 +9,14 @@ wezest-10core 쪽에 이미 돌아가는 구조(push_service.py)를 이 앱(WEZE
     10코어의 동명 표와 부딪히지 않아 CREATE TABLE 이 기존 표를 지나칠 일이 없다.
   · 신원은 이 앱처럼 '이름'(profiles.name)이다.  비밀번호가 없는 앱이라
     구독도 이름으로 묶는다.
-  · 다른 참가자가 라운지에 '새로 들어온' 순간에만 알린다.  하트비트는 2.5초마다
-    오므로, 직전 신호와의 간격이 ENTRY_GAP 보다 벌어졌을 때(끊겼다가 다시 접속)
+  · 다른 참가자가 라운지에 '새로 들어온' 순간에만 알린다.  하트비트는 0.2~0.5초마다
+    오므로, 직전 신호와의 간격이 ENTRY_ABSENT 보다 벌어졌을 때(끊겼다가 다시 접속)
     만 입장으로 보고, 같은 사람은 NOTIFY_COOLDOWN 안에 한 번만 알린다.
+    퇴장 신호(sendBeacon)가 오면 그 시각을 기억해 두어, 짧은 새로고침은 조용히 넘기고
+    실제로 자리를 비웠다 돌아온 입장은 놓치지 않는다.
+  · 매일 아침 8시(것모닝 인증)·밤 10시(10코어·코인) 정기 알림.  w3d_push_daily_log
+    에 (날짜, 시간대)를 한 번만 적어 두어, 서버 안의 스레드와 바깥에서 부르는
+    /api/push/daily_tick 이 겹쳐도 두 번 보내지 않는다.
 
 하는 일
   · VAPID 키(ECDSA P-256)를 처음 쓸 때 만들어 w3d_push_settings 에 저장하고,
@@ -22,6 +27,7 @@ wezest-10core 쪽에 이미 돌아가는 구조(push_service.py)를 이 앱(WEZE
 """
 
 import base64
+import hmac
 import json
 import os
 import threading
@@ -75,7 +81,13 @@ def _iso():
 
 
 def configured():
-    """알림을 보낼 준비가 됐는지 (라이브러리 + 키를 만들 수 있는지)."""
+    """알림을 보낼 준비가 됐는지 (라이브러리 + 키를 만들 수 있는지).
+
+    WEZEST3D_NO_PUSH=1 이면 알림을 아예 보내지 않는다 — 화면·응답 속도만
+    재는 점검(bench)에서 발송 스레드가 끼어들지 않게 하는 스위치다.
+    """
+    if os.environ.get("WEZEST3D_NO_PUSH") == "1":
+        return False
     return HAVE_WEBPUSH and HAVE_CRYPTO
 
 
@@ -95,6 +107,14 @@ _DDL = [
     ("push_settings",
      "CREATE TABLE IF NOT EXISTS {t}("
      " key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')", None),
+    # 📅 정기 알림 발송 이력 — (날짜, 시간대) 하나에 한 번만.  서버 스레드와
+    #    바깥에서 부르는 /api/push/daily_tick 이 겹쳐도 두 번 보내지 않는다.
+    ("push_daily_log",
+     "CREATE TABLE IF NOT EXISTS {t}("
+     " day TEXT NOT NULL, slot TEXT NOT NULL,"
+     " sent_at TEXT NOT NULL DEFAULT '',"
+     " sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,"
+     " PRIMARY KEY(day, slot))", None),
 ]
 
 _READY = set()          # 이미 확인한 DB 종류
@@ -298,10 +318,17 @@ def device_count(conn, name):
 TEXTS = {
     "enter": ("🟢 {name}님이 라운지에 들어왔어요!", "지금 3D 라운지에서 만나요"),
 }
-ENTRY_GAP = 180               # 신호가 이만큼(초) 끊겼다가 다시 오면 '새로 들어온 것'
-NOTIFY_COOLDOWN = 600         # 같은 사람 입장 알림은 10분에 한 번만
+# 몇 초 동안 신호가 끊겼다가 다시 오면 '새로 들어온 것'으로 볼까.
+#   · 하트비트는 0.2~0.5초마다 오므로 이 시간이면 충분히 벌어진 것이다.
+#   · presence 를 DB 에 저장하는 간격(30초)보다 넉넉히 커야, 서버가 다시 떠서
+#     기억을 잃은 뒤에도 아직 방에 있던 사람에게 "들어왔다"고 잘못 알리지 않는다.
+ENTRY_ABSENT = 60
+# 같은 사람 입장 알림은 이 시간(초)에 한 번만 — 새로고침·끊김 도배를 막는다.
+#   (퇴장→재입장 간격 ENTRY_ABSENT 보다 짧게 두어, 진짜 재입장은 막지 않는다.)
+NOTIFY_COOLDOWN = 120
 NO_NAME = ("", "게스트", "guest", "Guest")   # 이름 없는 손님에게는 알리지 않는다
 _SENT_AT = {}                 # name → 마지막으로 알린 시각 (같은 프로세스 안에서만)
+_LAST_LEFT = {}               # name → 마지막 퇴장 신호 시각
 _SEEN_LOCK = threading.Lock()
 
 
@@ -312,6 +339,8 @@ def _payload(kind, name):
         "body": body,
         "url": "/",
         "kind": kind,
+        # 같은 tag 로 다시 알릴 때도 소리·진동이 나도록(renotify) 한 종류로 묶는다.
+        "tag": "w3d-" + (kind or "notice"),
     }, ensure_ascii=False)
 
 
@@ -341,22 +370,41 @@ def _mark_once(name, seconds):
         return True
 
 
-def notify_entry(name, prev_updated=0.0, now_epoch=None):
+def mark_leave(name, now_epoch=None):
+    """퇴장 신호 — 이 사람이 '지금 나갔다'는 시각을 기억해 둔다.
+
+    나간 시각을 알면, 곧바로 다시 들어온 새로고침은 조용히 넘기고
+    한참 뒤에 돌아온 진짜 재입장만 알릴 수 있다.
+    """
+    if not name or name in NO_NAME:
+        return
+    stamp = time.time() if now_epoch is None else float(now_epoch)
+    with _SEEN_LOCK:
+        _LAST_LEFT[name] = stamp
+
+
+def notify_entry(name, prev_updated=0.0, now_epoch=None, absent_after=None):
     """라운지에 '새로 들어온' 순간인지 보고, 맞으면 알림을 예약한다.
 
-    prev_updated 는 이번 하트비트를 남기기 직전의 presence.updated(epoch)이고,
-    now_epoch 는 이번 하트비트 시각이다.  계속 접속 중이던 사람(2.5초마다 오는
-    하트비트)은 여기서 걸러지므로 알림이 쏟아지지 않는다.
+    prev_updated 는 이번 신호 직전에 이 사람의 presence 가 남아 있던 시각(epoch)이다.
+    프로세스 메모리에 있으면 그 값, 없으면 DB(w3d_presence.updated)에서 읽어 넘긴다.
+    퇴장 신호를 받아 두었으면 그 시각을 함께 본다(둘 중 더 최근 것).
+
+    계속 접속 중이던 사람(0.2~0.5초마다 오는 하트비트)은 간격이 짧아 여기서 걸러지므로
+    알림이 쏟아지지 않는다.
     """
     if not configured() or not name or name in NO_NAME:
         return False
-    now_epoch = time.time() if now_epoch is None else now_epoch
+    now_epoch = time.time() if now_epoch is None else float(now_epoch)
+    limit = ENTRY_ABSENT if absent_after is None else float(absent_after)
+    with _SEEN_LOCK:
+        last_left = _LAST_LEFT.get(name, 0.0)
     try:
-        gap = float(now_epoch) - float(prev_updated or 0)
+        prev = max(float(prev_updated or 0), last_left)
     except (TypeError, ValueError):
-        gap = ENTRY_GAP + 1
+        prev = last_left
     # 계속 있던 사람: 직전 신호와의 간격이 짧다 → 하트비트일 뿐, 알리지 않는다
-    if prev_updated and gap <= ENTRY_GAP:
+    if prev and (now_epoch - prev) <= limit:
         return False
     if not _mark_once(name, NOTIFY_COOLDOWN):
         return False
@@ -375,7 +423,7 @@ def _subs(conn, exclude_name=""):
 
 
 def _send_one(sub, vapid_keys, payload, timeout=10):
-    """한 구독으로 알림 한 번.  만료(404·410)면 True 를 돌려준다."""
+    """한 구독으로 알림 한 번.  'ok' · 'gone'(404·410) · 'fail' 을 돌려준다."""
     info = {
         "endpoint": sub["endpoint"],
         "keys": {"p256dh": sub["p256dh"], "auth": sub["auth"]},
@@ -388,16 +436,21 @@ def _send_one(sub, vapid_keys, payload, timeout=10):
             vapid_claims={"sub": vapid_keys["sub"]},
             timeout=timeout,
         )
-        return False
+        return "ok"
     except WebPushException as exc:
         status = getattr(getattr(exc, "response", None), "status_code", 0) or 0
         if status in (404, 410):
-            return True
+            return "gone"
+        if status == 403:
+            # 브라우저가 예전 공개키로 구독해 둔 경우(서버 VAPID 키가 바뀐 뒤)다.
+            # 구독은 살려 두고, 앱을 열면 그 기기가 새 키로 다시 구독한다.
+            print("[push] 발송 거절 403 — 구독을 새 키로 다시 만들어야 해요", flush=True)
+            return "fail"
         print("[push] 발송 실패 %s %s" % (status, exc), flush=True)
-        return False
+        return "fail"
     except Exception as exc:                        # 네트워크 등 — 구독은 살려 둔다
         print("[push] 발송 오류 %s" % exc, flush=True)
-        return False
+        return "fail"
 
 
 def _send_worker(kind, actor_name):
@@ -424,7 +477,7 @@ def _send_worker(kind, actor_name):
     payload = _payload(kind, actor_name)
     dead = []
     for sub in subs:
-        if _send_one(sub, keys, payload):
+        if _send_one(sub, keys, payload) == "gone":
             dead.append(sub["endpoint"])
     if dead:
         _drop_dead(dead)
@@ -472,14 +525,201 @@ def send_test(name):
     sent = failed = 0
     dead = []
     for sub in subs:
-        if _send_one(sub, keys, payload, timeout=8):
-            dead.append(sub["endpoint"])
-            failed += 1
-        else:
+        result = _send_one(sub, keys, payload, timeout=8)
+        if result == "ok":
             sent += 1
+        else:
+            failed += 1
+            if result == "gone":
+                dead.append(sub["endpoint"])
     if dead:
         _drop_dead(dead)
     return sent, failed
+
+
+# ------------------------------------------------------------------ 정기 알림
+# 매일 KST 08:00 — 것모닝 카페 인증 / 22:00 — 10코어·코인.
+#   · 서버가 깨어 있으면 app.py 가 띄운 스레드가 스스로 보낸다.
+#   · Render 무료 플랜은 15분 놀면 잠들어 스레드도 멈추므로, 바같에서
+#     /api/push/daily_tick 을 불러 주는 정기 실행을 함께 쓴다(정기 실행이 주 경로).
+#   · 어느 쪽이 먼저 오든·두 번 불려도 w3d_push_daily_log 가 하루 한 번으로 막는다.
+DAILY_SLOTS = {
+    "morning_08": {
+        "hour": 8,
+        "title": "☕ 것모닝 인증 시간이에요!",
+        "body": "것모닝 카페에 들러 오늘의 것모닝 인증을 남겨 보세요!",
+        "url": "/?zone=cafe",
+        "tag": "w3d-goodmorning",
+    },
+    "night_22": {
+        "hour": 22,
+        "title": "✅ 10코어 체크할 시간이에요!",
+        "body": "오늘 10코어 완료하고 코인 꼭 챙겨 받으세요!",
+        "url": "/?open=stamp",
+        "tag": "w3d-10core",
+    },
+}
+
+# 바같(정기 실행)에서 부를 때 쓰는 열쇠.  Render 환경변수 PUSH_TICK_KEY 가 있으면
+# 그 값, 없으면 아래 기본값.  하루 두 번·시간대별 한 번만 나가므로 이 정도로 충분하다.
+DEFAULT_TICK_KEY = "wezest-3d-alarm"
+
+
+def tick_key():
+    return (os.environ.get("PUSH_TICK_KEY") or "").strip() or DEFAULT_TICK_KEY
+
+
+def tick_allowed(given):
+    return hmac.compare_digest(str(given or ""), tick_key())
+
+
+def slot_for_hour(hour):
+    """지금 시각(KST)이 어느 시간대 알림에 해당하나 (정기 실행이 놓친 때의 보충용)."""
+    try:
+        hour = int(hour)
+    except (TypeError, ValueError):
+        return ""
+    if 5 <= hour < 14:
+        return "morning_08"
+    if 19 <= hour < 24:
+        return "night_22"
+    return ""
+
+
+def _daily_payload(slot):
+    spec = DAILY_SLOTS[slot]
+    return json.dumps({
+        "title": spec["title"],
+        "body": spec["body"],
+        "url": spec["url"],
+        "kind": slot,
+        "tag": spec["tag"],
+    }, ensure_ascii=False)
+
+
+def daily_sent(conn, day, slot):
+    row = conn.one("SELECT day FROM " + _tbl(conn, "push_daily_log")
+                   + " WHERE day=? AND slot=?", (day, slot))
+    return bool(row)
+
+
+def _daily_update(day, slot, sent, failed):
+    """발송 결과를 이력에 적는다 (새 연결 — 방금 쓴 연결은 닫혔다)."""
+    try:
+        conn = _DEPS["db"]()
+    except Exception:
+        return
+    try:
+        conn.execute("UPDATE " + _tbl(conn, "push_daily_log")
+                     + " SET sent=?, failed=?, sent_at=? WHERE day=? AND slot=?",
+                     (sent, failed, _iso(), day, slot))
+        conn.commit()
+    except Exception:
+        traceback.print_exc()
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+def send_daily(slot, dry=False, day=None):
+    """오늘(KST) 그 시간대 알림을 구독한 '모든' 기기로 보낸다.
+
+    w3d_push_daily_log 에 (날짜, 시간대)를 먼저 적어 잡고(claim) 보낸다.
+    이미 적혀 있으면 아무것도 보내지 않는다 — 서버 스레드와 바같 호출이 겹쳐도,
+    같은 날 두 번 불러도 딱 한 번만 나간다.
+
+    dry=True 면 아무것도 보내지도, 적지도 않고 '몇 대에 갈지'만 센다
+    (운영 DB 에 흔적을 남기지 않고 확인할 때 쓴다).
+    """
+    spec = DAILY_SLOTS.get(slot)
+    if not spec:
+        return {"ok": False, "error": "알 수 없는 시간대예요 (morning_08 · night_22)"}
+    day = day or _now().strftime("%Y-%m-%d")
+    conn = _DEPS["db"]()
+    try:
+        ensure_tables(conn)
+        subs = conn.all("SELECT name, endpoint, p256dh, auth FROM "
+                        + _tbl(conn, "push_subscriptions"))
+        if dry:
+            return {"ok": True, "day": day, "slot": slot, "dry": True,
+                    "devices": len(subs), "sent": 0, "failed": 0,
+                    "already": daily_sent(conn, day, slot),
+                    "title": spec["title"], "body": spec["body"]}
+        try:
+            keys = vapid(conn)
+        except Exception as exc:
+            traceback.print_exc()
+            return {"ok": False, "error": "알림 열쇠를 만들지 못했어요: %s" % exc}
+        claimed = conn.try_execute(
+            "INSERT INTO " + _tbl(conn, "push_daily_log")
+            + "(day, slot, sent_at, sent, failed) VALUES(?,?,?,?,?)",
+            (day, slot, _iso(), 0, 0))
+        if claimed:
+            conn.commit()          # 이 연결은 곧 닫힌다 — 적어 둔 것을 반드시 남긴다
+        if not claimed:
+            return {"ok": True, "day": day, "slot": slot, "devices": len(subs),
+                    "sent": 0, "failed": 0, "already": True,
+                    "title": spec["title"], "body": spec["body"]}
+    finally:
+        conn.close()
+
+    payload = _daily_payload(slot)
+    sent = failed = 0
+    dead = []
+    for sub in subs:
+        result = _send_one(sub, keys, payload, timeout=10)
+        if result == "ok":
+            sent += 1
+        else:
+            failed += 1
+            if result == "gone":
+                dead.append(sub["endpoint"])
+    if dead:
+        _drop_dead(dead)
+    _daily_update(day, slot, sent, failed)
+    return {"ok": True, "day": day, "slot": slot, "devices": len(subs),
+            "sent": sent, "failed": failed, "already": False,
+            "title": spec["title"], "body": spec["body"]}
+
+
+_DAILY_STARTED = [False]
+
+
+def start_daily_thread(delay=45.0):
+    """서버가 깨어 있는 동안 KST 08시·22시에 스스로 정기 알림을 보내는 스레드."""
+    if _DAILY_STARTED[0] or os.environ.get("WEZEST3D_NO_DAILY") == "1":
+        return False
+    _DAILY_STARTED[0] = True
+
+    def loop():
+        time.sleep(delay)
+        done = ""
+        while True:
+            try:
+                now = _now()
+                slot = slot_for_hour(now.hour)
+                if not slot:
+                    done = ""
+                else:
+                    day = now.strftime("%Y-%m-%d")
+                    mark = day + " " + slot
+                    if mark != done:
+                        try:
+                            result = send_daily(slot, day=day)
+                            if result.get("ok"):
+                                done = mark
+                                print("[push] 정기 알림 %s → %s"
+                                      % (slot, result), flush=True)
+                        except Exception:
+                            traceback.print_exc()
+            except Exception:
+                traceback.print_exc()
+            time.sleep(20)
+
+    threading.Thread(target=loop, daemon=True).start()
+    return True
 
 
 # ------------------------------------------------------------------ 라우트
@@ -519,9 +759,48 @@ def register(app):
         try:
             ensure_tables(conn)
             count = device_count(conn, name) if name else 0
+            day = _now().strftime("%Y-%m-%d")
+            daily = [{"slot": slot, "at": "%02d:00" % spec["hour"],
+                      "sent_today": daily_sent(conn, day, slot)}
+                     for slot, spec in DAILY_SLOTS.items()]
         finally:
             conn.close()
-        return jsonify(ok=True, enabled=configured(), devices=count)
+        return jsonify(ok=True, enabled=configured(), devices=count, today=day,
+                       daily=daily)
+
+    @bp.route("/api/push/daily_tick", methods=["GET", "POST"])
+    def api_push_daily_tick():
+        """매일 08:00 · 22:00 정기 알림을 보내는 트리거 (바같 정기 실행이 부른다).
+
+        GET  /api/push/daily_tick?slot=morning_08&key=...
+        POST /api/push/daily_tick  {"slot":"night_22","key":"..."}
+        열쇠는 헤더 X-Push-Key 로도 받는다(PUSH_TICK_KEY 환경변수, 없으면 기본값).
+        slot 을 비우면 지금 KST 시각으로 고르고, dry=1 이면 보내지 않고 몇 대에
+        갈지·오늘 이미 보냈는지만 돌려준다.
+        """
+        data = request.get_json(silent=True) or {}
+        args = request.args
+        given = (request.headers.get("X-Push-Key") or data.get("key")
+                 or args.get("key") or "")
+        if not tick_allowed(given):
+            return jsonify(ok=False, error="열쇠가 맞지 않아요"), 401
+        slot = str(data.get("slot") or args.get("slot") or "").strip()
+        raw_dry = data.get("dry") if data.get("dry") is not None else args.get("dry")
+        dry = str(raw_dry or "").strip().lower() in ("1", "true", "yes", "dry")
+        if not slot:
+            slot = slot_for_hour(_now().hour)
+            if not slot:
+                return jsonify(ok=True, slot="", sent=0, failed=0, already=False,
+                               reason="지금은 정기 알림 시간대가 아니에요")
+        if slot not in DAILY_SLOTS:
+            return jsonify(ok=False,
+                           error="slot 은 morning_08 또는 night_22 예요"), 400
+        try:
+            result = send_daily(slot, dry=dry)
+        except Exception as exc:
+            traceback.print_exc()
+            return jsonify(ok=False, error="발송 중 오류: %s" % exc), 500
+        return jsonify(result)
 
     @bp.post("/api/push/subscribe")
     def api_push_subscribe():

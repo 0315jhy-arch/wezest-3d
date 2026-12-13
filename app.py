@@ -31,7 +31,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-12.9"
+APP_REV = "2026-12-13.1"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -386,6 +386,14 @@ _APP_TABLES = [
     ("push_settings",
      "CREATE TABLE IF NOT EXISTS {t}("
      " key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')",
+     None),
+    # 📅 정기 알림(아침 8시·밤 10시) 발송 이력 — (날짜, 시간대) 하나에 한 번만.
+    ("push_daily_log",
+     "CREATE TABLE IF NOT EXISTS {t}("
+     " day TEXT NOT NULL, slot TEXT NOT NULL,"
+     " sent_at TEXT NOT NULL DEFAULT '',"
+     " sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,"
+     " PRIMARY KEY(day, slot))",
      None),
     # 🔑 기기 토큰 — 아이디 없이 "한 번 입장하면 계속 그 캐릭터"로 들어오게 하는 열쇠.
     ("device_tokens",
@@ -1487,6 +1495,11 @@ def set_token_cookie(resp, token):
 def last_position(conn, name):
     """이 캐릭터가 마지막으로 있던 자리 (다시 들어오면 그 자리에 서게)."""
     row = conn.one("SELECT x, z, ry FROM w3d_presence WHERE name=?", (name,))
+    return _pos_of(row)
+
+
+def _pos_of(row):
+    """w3d_presence 행 → 마지막 자리 (없으면 None)."""
     if not row:
         return None
     return {"x": float(row["x"]), "z": float(row["z"]), "ry": float(row["ry"])}
@@ -1541,7 +1554,8 @@ SELECT p.name, p.cloth, p.hair, p.gender, p.coins, p.owned, p.equipped,
        (SELECT string_agg(c.item, ',')
           FROM w3d_checks c
          WHERE c.name = p.name AND c.day = %(day)s) AS items,
-       pr.x AS last_x, pr.z AS last_z, pr.ry AS last_ry
+       pr.x AS last_x, pr.z AS last_z, pr.ry AS last_ry,
+       pr.updated AS pres_updated
   FROM {t} t
   LEFT JOIN w3d_profiles p ON p.name = t.name
   LEFT JOIN w3d_presence pr ON pr.name = p.name
@@ -1577,6 +1591,12 @@ def api_enter():
         row, created = ensure_profile(conn, name, cloth, hair, gender)
         token = issue_token(conn, name, token_in)
         items = today_items(conn, name)
+        # 🔔 이 사람이 라운지에 마지막으로 있던 시각과 자리 — 한 번에 읽는다.
+        #    시각은 '한참 비웠다 돌아왔는지'를 보는 데 쓰고(입장 알림),
+        #    자리는 메모리에 없을 때 다시 설 자리로 쓴다.
+        seen = conn.one("SELECT x, z, ry, updated FROM w3d_presence WHERE name=?",
+                        (name,))
+        prev_updated = float(seen["updated"]) if seen else 0.0
         result = {
             "ok": True,
             "created": bool(created),
@@ -1585,8 +1605,13 @@ def api_enter():
             "profile": profile_dict(row),
             "today": {"day": today_str(), "items": items, "n": len(items)},
             "board": build_board(conn),
-            "last_pos": pres_position(name) or last_position(conn, name),
+            "last_pos": pres_position(name) or _pos_of(seen),
         }
+    # 🔔 다른 파트너 기기로 "들어왔어요" 알림 — 짧은 새로고침은 push_service 가 거른다
+    try:
+        push_service.notify_entry(name, prev_updated)
+    except Exception:
+        traceback.print_exc()
     return set_token_cookie(jsonify(result), token)
 
 
@@ -1643,12 +1668,20 @@ def api_session():
         _touch_token_seen(tbl, token)
     result = {"ok": True, "found": True, "token": token, "name": name}
     result.update(payload)
+    # 🔔 앱을 다시 열어 자동 로그인으로 들어온 것도 다른 파트너에게 알린다.
+    #    (한참 비웠다 돌아온 경우만 — 새로고침·짧은 재접속은 push_service 가 거른다)
+    try:
+        push_service.notify_entry(name, row.get("pres_updated") or 0.0)
+    except Exception:
+        traceback.print_exc()
     return set_token_cookie(jsonify(result), token)
 
 
 def _session_row_slow(conn, tbl, token, day):
     """예전 방식(SQLite · 빠른 길이 실패했을 때) — 토큰과 프로필을 한 번에 읽는다."""
-    return conn.one("SELECT t.seen_at AS seen_at, p.* FROM " + tbl + " t"
+    return conn.one("SELECT t.seen_at AS seen_at, p.*,"
+                    " (SELECT updated FROM w3d_presence WHERE name=t.name)"
+                    " AS pres_updated FROM " + tbl + " t"
                     " LEFT JOIN w3d_profiles p ON p.name=t.name"
                     " WHERE t.token=?", (token,))
 
@@ -1891,6 +1924,10 @@ def api_presence():
             _PRES.pop(name, None)
             _PRES_SAVED.pop(name, None)
             alive = _pres_online(now_epoch)
+        # 🔔 나간 시각을 기억해 둔다 — 곧바로 돌아온 새로고침은 조용히, 한참 비웠다
+        #    돌아온 입장은 놓치지 않고 알리기 위해서다.  메모리에만 둔다: 퇴장 신호는
+        #    앱이 닫힐 때마다 오므로 DB 쓰기까지 더하면 문이 잠겨 늦어질 수 있다.
+        push_service.mark_leave(name, now_epoch)
         return jsonify({"ok": True, "online": len(alive), "names": alive,
                         "others": [], "cheers": []})
 
@@ -5167,6 +5204,11 @@ def api_cheer():
 # 서울 시간 함수를 넘겨 준다. (테이블은 위 _SCHEMA 에서 wezest3d 스키마에 만든다)
 push_service.install(db, clean_name, now_seoul)
 push_service.register(app)
+# 📅 서버가 깨어 있는 동안은 스스로 아침 8시·밤 10시 정기 알림을 보낸다.
+#    (Render 무료 플랜이 잠들면 못 깨므로, 바같 정기 실행이 /api/push/daily_tick 을
+#     불러 주는 것이 주 경로다. 둘이 겹쳐도 w3d_push_daily_log 가 하루 한 번으로 막는다.)
+if os.environ.get("WEZEST3D_NO_DAILY") != "1":
+    push_service.start_daily_thread()
 
 
 # ---------------------------------------------------------------- 오류 처리

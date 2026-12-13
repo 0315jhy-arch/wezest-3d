@@ -260,8 +260,10 @@
   function panel() {
     var rows =
       "<p>다른 파트너가 라운지에 들어오면 이 기기로 알림이 와요. " +
-      (S.devices ? "<b>지금 " + S.devices + "대 기기</b>에 켜져 있어요." : "") +
+      (S.devices ? "<b>지금 " + S.devices + "대 기기</b>에 켜져 있어요."
+                : "<b>아직 이 이름으로 등록된 기기가 없어요.</b> 아래 테스트 알림으로 확인해 보세요.") +
       "</p>" +
+      "<p>매일 <b>아침 8시</b>에는 것모닝 인증, <b>밤 10시</b>에는 10코어·코인 알림도 와요.</p>" +
       '<p style="font-size:12px">라운지에 누가 들어오면 알려 드려요 · 내가 들어온 것은 나에게 오지 않아요</p>';
     sheet("🔔 알림이 켜져 있어요", rows, [
       {
@@ -314,6 +316,40 @@
     });
   }
 
+  /* 브라우저에 저장된 구독이 '지금 서버 공개키'로 만들어진 것인지 본다.
+     서버 VAPID 키가 바뀌면(표를 새로 만들었거나 환경이 바뀌었을 때) 예전 구독은
+     푸시 서비스에서 403 으로 **조용히** 거절된다 — 알림이 안 오는 가장 흔한 이유였다.
+     그때는 예전 구독을 버리고 새 키로 다시 구독한다. */
+  function sameKey(sub, keyB64) {
+    if (!sub || !sub.options || !sub.options.applicationServerKey) return true;
+    try {
+      var have = new Uint8Array(sub.options.applicationServerKey);
+      var want = b64ToU8(keyB64);
+      if (have.length !== want.length) return false;
+      for (var i = 0; i < have.length; i += 1) if (have[i] !== want[i]) return false;
+      return true;
+    } catch (e) { return true; }
+  }
+
+  function subscribeWith(reg, key) {
+    return reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: b64ToU8(key)
+    });
+  }
+
+  /* 지금 서버 공개키에 맞는 구독을 돌려준다 (필요하면 예전 것을 버리고 새로 만든다). */
+  function ensureSub(reg, key) {
+    if (!key) return Promise.reject(new Error("알림 열쇠를 받지 못했어요"));
+    return reg.pushManager.getSubscription().then(function (sub) {
+      if (!sub) return subscribeWith(reg, key);
+      if (sameKey(sub, key)) return sub;
+      return sub.unsubscribe().then(function () {
+        return subscribeWith(reg, key);
+      }).catch(function () { return subscribeWith(reg, key); });
+    });
+  }
+
   function on(silent) {
     if (S.busy) return;
     if (!S.name) {
@@ -351,18 +387,8 @@
       }
       return ensureReg()
         .then(function (reg) {
-          return reg.pushManager.getSubscription().then(function (sub) {
-            if (sub) return sub;
-            return keyReady.then(function (key) {
-              if (!key) return getKey();
-              return key;
-            }).then(function (key) {
-              return reg.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: b64ToU8(key)
-              });
-            });
-          });
+          return keyReady.then(function (key) { return key || getKey(); })
+            .then(function (key) { return ensureSub(reg, key); });
         })
         .then(postSubscription)
         .then(function () {
@@ -426,18 +452,18 @@
     S.syncedAt = now;
     ensureReg()
       .then(function (reg) {
-        return reg.pushManager.getSubscription().then(function (sub) {
-          if (sub) return postSubscription(sub).catch(function () {
-            S.on = true; paint();          /* 잠깐 서버가 안 되면 버튼만 켜 둔다 */
-          });
-          /* 권한은 있는데 구독이 없으면(브라우저가 구독을 잃은 경우) 새로 만든다 */
-          return getKey().then(function (key) {
-            return reg.pushManager.subscribe({
-              userVisibleOnly: true,
-              applicationServerKey: b64ToU8(key)
+        return getKey()
+          .then(function (key) { return ensureSub(reg, key); })
+          .then(postSubscription)
+          .catch(function () {
+            /* 열쇠를 못 받아도, 이미 있는 구독은 서버에 다시 알려 둔다 */
+            return reg.pushManager.getSubscription().then(function (sub) {
+              if (sub) return postSubscription(sub).catch(function () {
+                S.on = true; paint();          /* 잠깐 서버가 안 되면 버튼만 켜 둔다 */
+              });
+              paint();
             });
-          }).then(postSubscription).catch(function () { paint(); });
-        });
+          });
       })
       .then(function () {
         return api("GET", "api/push/status?name=" + encodeURIComponent(S.name));
