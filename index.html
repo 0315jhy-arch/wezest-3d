@@ -305,6 +305,17 @@ html,body{margin:0;height:100%;min-height:100%;min-height:-webkit-fill-available
 .yt-wrap{position:relative;width:100%;max-width:min(100%,calc((86vh - 300px)*16/9));aspect-ratio:16/9;margin:0 auto;background:#191512;border-radius:16px;overflow:hidden}
 .yt-wrap iframe,.yt-wrap>div{position:absolute;inset:0;width:100%!important;height:100%!important;border:0}
 #ytTitle{word-break:keep-all;overflow-wrap:anywhere;line-height:1.5}
+/* 🎧 음원 목록 — 오늘의 음원 아래로 골라 들을 수 있게 */
+.yt-today{background:#fff6ea;border:1px solid #f0d3b0;border-radius:14px;padding:10px 13px;font-size:12.5px;line-height:1.6;color:#8a6340;margin:0 0 4px}
+.yt-today b{display:block;font-size:13.5px;color:#4a3423;margin-top:3px;line-height:1.5}
+.yt-list{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.yt-row{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:1px solid #e8dcc2;background:#fff;border-radius:14px;padding:9px 11px;font-family:inherit;cursor:pointer}
+.yt-row.sel{border-color:#e08a4c;background:#fff6ea;box-shadow:0 4px 12px rgba(232,127,46,.16)}
+.yt-row .yt-badge{flex:none;font-size:10.5px;font-weight:900;color:#6b563e;background:#f4e8cf;border-radius:8px;padding:4px 5px;min-width:46px;text-align:center;line-height:1.2}
+.yt-row.sel .yt-badge{background:#e08a4c;color:#fff}
+.yt-row .yt-tt{flex:1;min-width:0;font-size:12.8px;font-weight:700;color:#4a3423;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.yt-row .yt-sub{display:block;font-size:11px;font-weight:600;color:#9a8467;margin-top:2px}
+.yt-row .yt-play{flex:none;font-size:13px;color:#e07b2a;font-weight:900}
 @media(max-width:430px){#emoteBar{right:10px;gap:4px}#emoteBar button{width:34px;height:34px;font-size:15px}}
 /* 🏆 매월 1일 시상식 모달 */
 #ceremonyScrim{position:fixed;inset:0;z-index:75;display:none;align-items:center;justify-content:center;
@@ -393,32 +404,60 @@ const ITEMS=[
 {id:"trust",label:"신뢰 쌓기",title:"신뢰쌓기",tag:"본인 체크",desc:"현실에서 하고 와서 본인이 체크해요"},
 {id:"online",label:"온라인 소통",title:"온라인 소통 (e-communication)",tag:"본인 체크",desc:"한마디를 남기거나 온라인으로 소통했다면 체크"}];
 const TIMERS={ride:{goal:1800,label:"자전거 타기",item:"ride",doneMsg:"30분 운동 완료!"},book:{goal:600,label:"책 읽기",item:"book",doneMsg:"책 읽기 완료!"},audio:{goal:1200,label:"음원 듣기",item:"audio",doneMsg:"음원 듣기 완료!"},massage:{goal:600,label:"발마사지",item:"product",doneMsg:"제품애용 완료!"},derma:{goal:600,label:"더마 케어",item:"product",doneMsg:"더마 케어 완료! 제품애용 체크"}};
-/* 오늘의 음원 영상 (매일 로테이션) */
-/* 전부 20분 이상만 추천 (mins=확인된 최소 길이). 재생 시 getDuration<1200초면 자동 다음 영상 */
+/* 오늘의 음원 영상 — KST 날짜로 매일 한 곡씩 대표가 바뀐다.
+   · cat = 목록에 보이는 분류, ch = 채널, mins = 확인된 길이(분)
+   · noEmbed: 유튜브 임베드가 막힌 영상 — 목록에는 두고 '유튜브에서 열기'로 안내하며,
+     오늘의 대표(로테이션)로는 뽑지 않는다.
+   · 20분이 안 되는 짧은 음원은 자동으로 넘기지 않는다. 들은 시간을 이어서 세어
+     음원듣기 도장 기준(20분)을 채우면 체크된다. */
 const AUDIO_VIDEOS=[
- {id:"yx2VpK68mHg",title:"[New Triple Dia] 수학 입시강사에서 내 인생의 주인이 되는 법",mins:71},
- {id:"yr9n823chD4",title:"헛수고 같은 수고 - 박철웅 F.Diamond"},
- {id:"JOuVBR9qubc",title:"암웨이 사업으로 안전한 미래를 준비하길 바랍니다"},
- {id:"X14-giwThbo",title:"암웨이 이주연 FTDIA 성공의 3원칙"},
- {id:"rnw7HnA9Brs",title:"챗GPT가 알려주는 암웨이 (송희정 DIA)"},
- {id:"uA-QSMRb7C0",title:"위너스 라방 · 비전과 가치 · 손혜진 FCA"},
- {id:"JzURTguBeNo",title:"2026 AMWAY SPRING CONVENTION 손재모 EDC"},
- {id:"NpjWQF-nMAY",title:"암웨이 8STEP - 이동영"},
- {id:"vVUv_L5H_8E",title:"플랜시트 설명 (손재모 EDC)",mins:30},
- {id:"mgWBM6fqFSQ",title:"암웨이 비즈니스의 99%는 온기 (박용 리더)",mins:59},
- {id:"2svqKf1l0K0",title:"[암웨이 오디오] 윤영미 FCA - 다이아몬드를 준비하는 9개월",mins:73},
- {id:"jguf0je5WHM",title:"[암웨이 오디오] 이주연 리더 - 암웨이 사업의 원칙 3가지",mins:69},
- {id:"4hLX3B4i5qk",title:"[암웨이 오디오] 김종화 D.DIA - 극복할 수 없는 고난은 없다",mins:66},
- {id:"3VP94sK5Nrg",title:"[암웨이 오디오] 박수미 EDC - 진짜 목표를 가지는 순간",mins:65},
- {id:"X51k1Z4s7Mw",title:"녹슬지 않는 삶, 진정한 노후 준비 - 박건희 F.Dia 기초사업설명",mins:68},
- {id:"2TgUEN0nFpw",title:"2025년 7월 Just A 세미나 (최한욱 뉴 다이아몬드)",mins:100},
- {id:"QtrzkA-nhsM",title:"김동영 리더 - AI 대전환기, 암웨이 비즈니스의 진짜 가치",mins:63},
- {id:"juIMfSAQjBk",title:"왜 시작하지 못할까? 현실 점검이 필요한 시대",mins:20},
- {id:"1uDW-npYeNo",title:"리치 디보스 - 긍정적인 사람이 되기 위한 10가지 말",mins:20},
- {id:"VhftLjIEIVU",title:"A60 Cruise! 암웨이 사업설명 음원"}];
-function todayVideoIdx(){const d=new Date();
- const days=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
- return ((days%AUDIO_VIDEOS.length)+AUDIO_VIDEOS.length)%AUDIO_VIDEOS.length;}
+ {id:"yx2VpK68mHg",title:"[New Triple Dia] 수학 입시강사에서 내 인생의 주인이 되는 법",mins:71,cat:"성공스토리"},
+ {id:"yr9n823chD4",title:"헛수고 같은 수고 - 박철웅 F.Diamond",mins:78,cat:"사업설명"},
+ {id:"JOuVBR9qubc",title:"암웨이 사업으로 안전한 미래를 준비하길 바랍니다",mins:60,cat:"비전·동기"},
+ {id:"X14-giwThbo",title:"암웨이 이주연 FTDIA 성공의 3원칙",cat:"성공스토리"},
+ {id:"rnw7HnA9Brs",title:"챗GPT가 알려주는 암웨이 (송희정 DIA)",cat:"사업설명"},
+ {id:"uA-QSMRb7C0",title:"위너스 라방 · 비전과 가치 · 손혜진 FCA",cat:"비전·동기"},
+ {id:"JzURTguBeNo",title:"2026 AMWAY SPRING CONVENTION 손재모 EDC",cat:"세미나"},
+ {id:"NpjWQF-nMAY",title:"암웨이 8STEP - 이동영",mins:47,cat:"8STEP",ch:"너의 꿈을_Freedraw"},
+ {id:"vVUv_L5H_8E",title:"플랜시트 설명 (손재모 EDC)",mins:30,cat:"사업설명"},
+ {id:"mgWBM6fqFSQ",title:"암웨이 비즈니스의 99%는 온기 (박용 리더)",mins:59,cat:"사업설명"},
+ {id:"2svqKf1l0K0",title:"[암웨이 오디오] 윤영미 FCA - 다이아몬드를 준비하는 9개월",mins:73,cat:"성공스토리"},
+ {id:"jguf0je5WHM",title:"[암웨이 오디오] 이주연 리더 - 암웨이 사업의 원칙 3가지",mins:69,cat:"사업설명"},
+ {id:"4hLX3B4i5qk",title:"[암웨이 오디오] 김종화 D.DIA - 극복할 수 없는 고난은 없다",mins:66,cat:"성공스토리"},
+ {id:"3VP94sK5Nrg",title:"[암웨이 오디오] 박수미 EDC - 진짜 목표를 가지는 순간",mins:65,cat:"비전·동기"},
+ {id:"X51k1Z4s7Mw",title:"녹슬지 않는 삶, 진정한 노후 준비 - 박건희 F.Dia 기초사업설명",mins:68,cat:"사업설명"},
+ {id:"2TgUEN0nFpw",title:"2025년 7월 Just A 세미나 (최한욱 뉴 다이아몬드)",mins:100,cat:"세미나"},
+ {id:"QtrzkA-nhsM",title:"김동영 리더 - AI 대전환기, 암웨이 비즈니스의 진짜 가치",mins:63,cat:"MZ·자산"},
+ {id:"juIMfSAQjBk",title:"왜 시작하지 못할까? 현실 점검이 필요한 시대",mins:20,cat:"비전·동기"},
+ {id:"1uDW-npYeNo",title:"리치 디보스 - 긍정적인 사람이 되기 위한 10가지 말",mins:20,cat:"비전·동기"},
+ {id:"VhftLjIEIVU",title:"A60 Cruise! 암웨이 사업설명 음원",cat:"사업설명"},
+ /* ↓ 하연 님이 보내 준 음원 (2026-12-14) */
+ {id:"cTAV4J5Whrg",title:"260102 [OM] 황난혜 리더",mins:60,cat:"OM·STP",ch:"UP915",user:true},
+ {id:"Ho6LOYSdinw",title:"김태조 New F. Double과 김창영 Q. Emerald의 \"세대를 잇는 열정 아들과 함께쓰는 성공스토리\"",mins:87,cat:"성공스토리",ch:"I DO FCA",user:true},
+ {id:"CeyjVtLaWW4",title:"김민기의 Amway Insight - 열심히 일할수록 가난해지는 이유",mins:18,cat:"사업설명",ch:"Gemstone TV",user:true},
+ {id:"8Sp3RX3aHi0",title:"Amway가 자산이 되는 이유_ MZ를 위한 초간단 암웨이 사업설명",mins:24,cat:"MZ·자산",ch:"맨디의 키노트",user:true},
+ {id:"SEQgCysa19U",title:"윤선옥 EDC의 \"STP for 스무 살의 내가 보내온 최고의 선물, 암웨이\"",mins:91,cat:"OM·STP",ch:"I DO FCA",user:true,noEmbed:true},
+ /* ↓ 알고리즘으로 더 찾은 암웨이 사업 음원 — 제목·채널·길이·임베드 여부 확인함 */
+ {id:"GNZiR02wFrs",title:"암웨이사업, 어떻게 해야 되냐구요? / 8STEP(성공의 8단계) 2026 / 손재모 EDC",mins:61,cat:"8STEP",ch:"JMTV 손재모TV"},
+ {id:"nsHTndqMdSk",title:"#8step(성공의 8단계) / 김병주 EDC",mins:50,cat:"8STEP",ch:"암웨이하는 김병주"},
+ {id:"-99fdQwF7vw",title:"알기 쉽게 설명하는 암웨이 사업 소득의 원리 / 손재모 EDC",mins:27,cat:"사업설명",ch:"JMTV 손재모TV"},
+ {id:"4BA8xDnKzE4",title:"암웨이 신혜현 리더님 사업설명 OM",mins:60,cat:"OM·STP",ch:"김다다다"},
+ {id:"EMpp038t4Qs",title:"[STP] Show The Plan | D.이정화 리더님 | 열정도전팀",mins:23,cat:"OM·STP",ch:"열정도전 조창현TV"},
+ {id:"6S7AMrN3Fa4",title:"22.12.27 오후 OM l F.EDC 이라감 리더 \"탁월한 암웨이의 성공스토리\"",mins:42,cat:"OM·STP",ch:"OFFICIAL_ EAGLEDREAM"},
+ {id:"efUdhBly_wM",title:"행복한 성공을 위한 도전 / 손재모 EDC / 암웨이 비전과 해내는 방법",mins:43,cat:"사업설명",ch:"JMTV 손재모TV"},
+ {id:"CjhWJnIRsWQ",title:"암웨이 사업설명",mins:35,cat:"사업설명",ch:"공개된 비밀, 암웨이 히스토리"},
+ {id:"OvNVqF7cdF0",title:"[26.10.23] 머무를 것인가, 변화할 것인가! _암웨이 사업설명",mins:20,cat:"사업설명",ch:"봉's Amway"},
+ {id:"ZlMOwrQEbIc",title:"윤현식 암웨이_MZ세대 투자 트렌드와 AW",mins:43,cat:"MZ·자산",ch:"드림시티TV"},
+ {id:"e9q3RZhTuyE",title:"20대가 말하는 '요즘 암웨이'는 솔직히 다릅니다. 부모님 세대 암웨이 vs 20대 암웨이, 무엇이 달라졌을까?",mins:42,cat:"MZ·자산",ch:"Suny Sky (써니 스카이)"}];
+const AUDIO_CATS=["전체","OM·STP","8STEP","사업설명","성공스토리","비전·동기","MZ·자산","세미나"];
+/* 오늘의 대표 음원 — KST 날짜로 한 칸씩 넘어간다(라운지 스크린·시트가 같은 곡).
+   임베드가 막힌 영상(noEmbed)이나 이 세션에서 재생 실패한 영상은 건너뛴다. */
+let ytBad={};                      /* 이번 화면에서 재생이 막힌 영상 id */
+function ytEmbedOk(v){return !!v&&!v.noEmbed&&!ytBad[v.id];}
+function ytGoodIdx(from){const n=AUDIO_VIDEOS.length;
+ for(let k=0;k<n;k++){const i=(((from%n)+n)%n+k)%n;if(ytEmbedOk(AUDIO_VIDEOS[i]))return i;}return from;}
+function todayVideoIdx(){return kstDayIndex(AUDIO_VIDEOS.length);}
+function todayPickIdx(){return ytGoodIdx(todayVideoIdx());}
 function todayKey(){return "wezest3d.10core."+kstDayKey();}
 let core={checked:{},timers:{}};
 let coreDay=kstDayKey();
@@ -1262,9 +1301,10 @@ zoneRug("audio",18.75,-17.6,3.4,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",
    ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);ctx.fillStyle="#fff";ctx.textAlign="center";
    ctx.font="900 46px sans-serif";ctx.fillText("📺 오늘의 음원",w/2,72);
    ctx.font="700 30px sans-serif";
-   const tv=AUDIO_VIDEOS[todayVideoIdx()].title;
+   const tv=AUDIO_VIDEOS[todayPickIdx()].title;
    ctx.fillText(tv.length>24?tv.slice(0,24)+"…":tv,w/2,132);
-   ctx.font="900 44px sans-serif";ctx.fillText("▶",w/2,196);})}));
+   ctx.font="700 22px sans-serif";ctx.fillText("🎧 "+AUDIO_VIDEOS[todayPickIdx()].cat+" · 매일 바뀜",w/2,168);
+   ctx.font="900 44px sans-serif";ctx.fillText("▶",w/2,214);})}));
  scr.position.set(0,2.1,.15);g.add(scr);
  [-3.4,3.4].forEach(dx=>{RB(.75,1.7,.7,PAL.brown,dx,1.05,0,g,.1);
   CY(.24,.24,.08,PAL.dark,dx,1.35,.38,g,18).rotation.x=Math.PI/2;
@@ -3463,6 +3503,7 @@ async function tryEnter(){
  const onTap=(e)=>{
   if(e.type==="pointerup"||e.type==="touchend")lastTap=Date.now();
   else if(Date.now()-lastTap<900)return;      /* 같은 탭이 만든 click 은 건너뛴다 */
+  bgmUnlock();                                /* 🎵 입장하는 손짓 안에서 BGM을 바로 튼다 */
   tryEnter();};
  btn.addEventListener("pointerup",onTap);
  btn.addEventListener("touchend",onTap);
@@ -3488,6 +3529,7 @@ function enterLounge(sp,note,ok){
  entered=true;renderStamps();updateCoinBadge();
  toast("환영해요, "+myName+"님! 💛"+(note||"")+(ok?"":" (서버 연결 실패, 로컬 모드)"));
  me.say("안녕하세요! 💛",3);startSync();loadWishes();prefetchZones();
+ bgmTurnOn(false);                       /* 🎵 입장하면 BGM이 흘러나온다 (막히면 첫 터치에서) */
  setTimeout(()=>{try{maybeShowCeremony();}catch(e){}},1600);
  try{if(window.WezestPush)window.WezestPush.identify(myName);}catch(e){}
  try{noticeLink();}catch(e){}
@@ -4760,7 +4802,7 @@ function openCafeSheet(){openZoneSheet("cafe");}
 const ZONE_META={
  cafe:{title:"🌅 것모닝 카페",desc:"것모닝 인증 · 커피 한 잔",g:true,presets:[["내일 아침 7시","것모닝 같이 🌅"],["내일 아침 8시","유산균 루틴 인증"],["주말 오전 9시","것모닝 수다 ☕"]],x:-18,z:-15.15},
  book:{title:"📖 책읽기존",desc:"타이머 10분 이상 읽고 멈추면 책 읽기 도장 자동 체크",g:true,timer:"book",presets:[["지금 10분","같이 책 읽기 📖"],["오늘 밤 10시","한 챕터 읽기"],["내일 아침 7시","모닝 독서"]],x:-23.5,z:18},
- audio:{title:"🎧 음원듣기존",desc:"타이머 20분 이상 들으면 음원듣기 도장 자동 체크",g:true,timer:"audio",presets:[["지금 20분","음원 같이 듣기 🎧"],["오늘 밤 9시","성공 음원 듣기"],["내일 아침 8시","출근길 음원"]],x:18.75,z:-15.6},
+ audio:{title:"🎧 음원듣기존",desc:"오늘의 음원·목록에서 골라 듣기 · 자리에 앉아 20분을 채우면 음원듣기 도장",g:true,timer:"audio",presets:[["지금 20분","음원 같이 듣기 🎧"],["오늘 밤 9시","성공 음원 듣기"],["내일 아침 8시","출근길 음원"]],x:18.75,z:-15.6},
  reflexer:{title:"🦶 리플렉서 발마사지존",desc:"타이머 10분 이상이면 제품 애용 도장 자동 체크",g:true,timer:"massage",presets:[["지금 10분","발마사지 같이 🦶"],["오늘 밤 10시","리플렉서 케어"],["주말 오후 3시","발 피로 풀기"] ],x:25.6,z:0},
  ride:{title:"🚴‍♀️ 25센트 라이드",desc:"30분 타면 체력단련 도장 자동 체크",g:true,timer:"ride",presets:[["오늘 밤 9시","같이 타요 🚴‍♀️"],["내일 아침 8시","10분 라이드"],["지금 10분","오프닝 라이드"]],x:-26.5,z:0},
  derma:{title:"✨ 더마 아키텍트",desc:"타이머 10분 이상 케어하면 제품 애용 도장 자동 체크",g:true,timer:"derma",presets:[["오늘 밤 10시","더마 10분 케어 ✨"],["내일 저녁 8시","같이 케어해요"],["주말 오후 3시","피부 기록 같이"]],x:27.5,z:-13},
@@ -4957,25 +4999,83 @@ function loadGmList(){
  if(cached)paint(cached);else box0.innerHTML=zloading();
  zload("zones:cafe","/api/zones?zone=cafe").then(paint).catch(()=>{});}
 /* 📺 오늘의 음원 플레이어 */
-let ytPlayer=null,ytIdx=todayVideoIdx(),ytHeardSeated=false,ytErrCount=0,ytApiReady=null,ytSkipCount=0;
+let ytPlayer=null,ytIdx=todayPickIdx(),ytHeardSeated=false,ytErrCount=0,ytApiReady=null,ytSkipCount=0;
+let ytCat="전체";                       /* 목록 분류 필터 */
+/* 🎧 오늘 들은 시간(초) — KST 하루 단위로 기기에 쌓인다. 20분을 채우면 도장. */
+function ytWatchedKey(){return "wezest3d.ytWatched."+kstDayKey();}
+let ytWatched=(()=>{try{return Math.max(0,Number(localStorage.getItem(ytWatchedKey()))||0);}catch(e){return 0;}})(),ytWatchTimer=null;
+function ytSaveWatched(){try{localStorage.setItem(ytWatchedKey(),String(ytWatched));}catch(e){}}
+function ytPaintWatched(){
+ const el=document.getElementById("ytWatched");if(!el)return;
+ el.textContent=core.checked.audio?"✅ 오늘 음원듣기 완료 · "+Math.floor(ytWatched/60)+"분 들었어요"
+  :(ytWatched>=1200?"🎧 20분 채웠어요! 자리에 앉아 있으면 도장이 찍혀요"
+  :"🎧 오늘 들은 시간 "+Math.floor(ytWatched/60)+"분 / 20분");}
+function ytWatchTick(add){
+ let playing=false;
+ try{playing=!!ytPlayer&&typeof ytPlayer.getPlayerState==="function"&&ytPlayer.getPlayerState()===1;}catch(e){}
+ if(!playing)return;
+ if(add){ytWatched++;ytSaveWatched();ytPaintWatched();
+  if(ytWatched>=1200&&!core.checked.audio&&currentSeat&&currentSeat.timer==="audio"){
+   if(checkItem("audio","🎧 20분 들었어요! 음원듣기 도장이 찍혔어요")&&me)me.playEmote("🎉");
+   ytPaintWatched();}}
+}
+function ytWatchStart(){ytWatchTick(false);if(ytWatchTimer)return;
+ ytWatchTimer=setInterval(()=>ytWatchTick(true),1000);}
+function ytWatchStop(){if(ytWatchTimer){clearInterval(ytWatchTimer);ytWatchTimer=null;}}
 function ytLoadApi(){if(ytApiReady)return ytApiReady;
  ytApiReady=new Promise(res=>{if(window.YT&&YT.Player){res();return;}
   const prev=window.onYouTubeIframeAPIReady;
   window.onYouTubeIframeAPIReady=()=>{if(prev)prev();res();};
   const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";
   document.head.appendChild(sc);});return ytApiReady;}
-function ytDestroy(){if(ytPlayer){try{ytPlayer.destroy();}catch(e){}ytPlayer=null;}}
+function ytDestroy(){if(ytPlayer){try{ytPlayer.destroy();}catch(e){}ytPlayer=null;}ytWatchStop();bgmResumeIfDucked();}
 function audioVideoHtml(){const v=AUDIO_VIDEOS[ytIdx];
+ const tv=AUDIO_VIDEOS[todayPickIdx()];
  return '<div class="sec-title">📺 오늘의 음원 <small style="color:#a08a6c">매일 다른 영상</small></div>'+
  '<div class="yt-wrap"><div id="ytPlayer"></div></div>'+
  '<p class="sheet-note" id="ytTitle" style="font-weight:700;color:#5a4230;margin:8px 0 2px">'+esc(v.title)+(v.mins?' · 약 '+v.mins+'분':'')+'</p>'+
- '<p class="sheet-note">자리에 앉아서 끝까지 들으면 음원듣기 도장이 자동으로 찍혀요 🎧</p>'+
+ '<p class="sheet-note" id="ytWatched" style="margin:0 0 2px">🎧 오늘 들은 시간 '+Math.floor(ytWatched/60)+'분 / 20분</p>'+
+ '<p class="sheet-note">자리에 앉아서 들으면 20분에 음원듣기 도장이 자동으로 찍혀요. 짧은 음원은 다음 영상으로 이어 들을 수 있어요 🎧</p>'+
  '<div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="ytNext" type="button">⏭ 다른 영상</button>'+
- '<a class="btn" id="ytOpen" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+v.id+'">유튜브에서 열기</a></div>';}
+ '<a class="btn" id="ytOpen" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v='+v.id+'">유튜브에서 열기</a></div>'+
+ '<div class="yt-today">📅 오늘의 음원 · '+esc(tv.cat)+(tv.ch?' · '+esc(tv.ch):'')+'<br><b>'+esc(tv.title)+'</b>'+
+ (ytIdx!==todayPickIdx()?'<button class="btn" id="ytBackToday" type="button" style="margin-top:8px">▶ 오늘의 음원으로</button>':'<span style="display:block;margin-top:5px;font-size:11.5px;color:#a08a6c">매일 KST 자정에 다음 음원으로 바뀌어요</span>')+'</div>'+
+ '<div class="sec-title" style="display:flex;justify-content:space-between;align-items:baseline">🎧 음원 목록 <small style="color:#a08a6c;font-weight:700">'+AUDIO_VIDEOS.length+'곡</small></div>'+
+ '<div class="chip-row" id="ytCats">'+AUDIO_CATS.map(c=>'<button class="chip'+(c===ytCat?" sel":"")+'" data-yt-cat="'+esc(c)+'" type="button">'+esc(c)+'</button>').join("")+"</div>"+
+ '<div id="ytList"></div>';}
+/* 목록 한 줄 — 분류·제목·채널·길이. 지금 듣는 곡은 주황 테두리. */
+function ytRowHtml(i){
+ const v=AUDIO_VIDEOS[i];
+ return '<button class="yt-row'+(i===ytIdx?" sel":"")+'" data-yt-row="'+i+'" type="button">'+
+  '<span class="yt-badge">'+esc(v.cat||"음원")+'</span>'+
+  '<span class="yt-tt">'+esc(v.title)+'<span class="yt-sub">'+[v.ch?esc(v.ch):"",v.mins?"약 "+v.mins+"분":"",v.noEmbed?"유튜브에서 열기":""].filter(Boolean).join(" · ")+'</span></span>'+
+  '<span class="yt-play">'+(i===ytIdx?"🔊":"▶")+'</span></button>';}
+function ytListHtml(){
+ const today=todayPickIdx();
+ const order=[today].concat(AUDIO_VIDEOS.map((v,i)=>i).filter(i=>i!==today));
+ const rows=order.filter(i=>ytCat==="전체"||AUDIO_VIDEOS[i].cat===ytCat);
+ if(!rows.length)return '<p class="sheet-note">이 분류의 음원이 아직 없어요.</p>';
+ return '<div class="yt-list">'+rows.map(ytRowHtml).join("")+"</div>";}
+function bindYtList(){
+ const box=document.getElementById("ytList");
+ if(box)box.innerHTML=ytListHtml();
+ document.querySelectorAll("[data-yt-cat]").forEach(b=>b.addEventListener("click",()=>{
+  ytCat=b.dataset.ytCat;
+  document.querySelectorAll("[data-yt-cat]").forEach(x=>x.classList.toggle("sel",x===b));
+  bindYtList();}));
+ document.querySelectorAll("[data-yt-row]").forEach(b=>b.addEventListener("click",()=>{
+  const i=Number(b.dataset.ytRow);
+  const w=document.querySelector(".yt-wrap");if(w)w.scrollIntoView({behavior:"smooth",block:"center"});
+  if(i===ytIdx){if(ytPlayer&&ytPlayer.playVideo)try{ytPlayer.playVideo();}catch(e){}return;}
+  if(AUDIO_VIDEOS[i].noEmbed)toast("이 음원은 여기서 바로 재생이 안 될 수 있어요. 안 되면 '유튜브에서 열기'를 눌러 주세요");
+  ytPlay(i);}));}
 async function bindAudioVideo(){const box=document.getElementById("ytPlayer");if(!box)return;
  ytHeardSeated=false;ytErrCount=0;
  const nextBtn=document.getElementById("ytNext");
- if(nextBtn)nextBtn.addEventListener("click",()=>ytPlay((ytIdx+1)%AUDIO_VIDEOS.length));
+ if(nextBtn)nextBtn.addEventListener("click",()=>{const i=ytGoodIdx(ytIdx+1);if(i!==ytIdx)ytPlay(i);});
+ const backBtn=document.getElementById("ytBackToday");
+ if(backBtn)backBtn.addEventListener("click",()=>ytPlay(todayPickIdx()));
+ bindYtList();ytPaintWatched();
  await ytLoadApi();
  if(!document.getElementById("ytPlayer"))return;
  ytDestroy();
@@ -4985,31 +5085,47 @@ async function bindAudioVideo(){const box=document.getElementById("ytPlayer");if
     if(t)document.getElementById("ytTitle").textContent=t;}catch(err){}},
    onStateChange:e=>{
     if(e.data===YT.PlayerState.PLAYING){
+     if(currentSeat&&currentSeat.timer==="audio")ytHeardSeated=true;
+     ytWatchStart();bgmDuck();
      try{const dur=e.target.getDuration();
-      if(dur>0&&dur<1200){ytSkipCount++;
-       if(ytSkipCount<=AUDIO_VIDEOS.length){
-        toast("20분 미만 영상이라 다음 영상으로 넘어가요");
-        setTimeout(()=>ytPlay((ytIdx+1)%AUDIO_VIDEOS.length),600);return;}}
       const tEl=document.getElementById("ytTitle");
       if(tEl&&dur>0&&!tEl.dataset.dur){tEl.dataset.dur="1";
-       tEl.textContent+=" · "+Math.round(dur/60)+"분";}}catch(err){}
-     if(currentSeat&&currentSeat.timer==="audio")ytHeardSeated=true;
+       tEl.textContent+= " · "+Math.round(dur/60)+"분"+(dur<1200?" (짧은 음원)":"");}}catch(err){}
      try{const t=e.target.getVideoData().title;
       if(t)document.getElementById("ytTitle").textContent=t;}catch(err){}}
-    if(e.data===YT.PlayerState.ENDED){
-     if(ytHeardSeated||(currentSeat&&currentSeat.timer==="audio")){
-      if(checkItem("audio","🎧 음원듣기 완료! 도장이 찍혔어요")&&me)me.playEmote("🎉");
-      else toast("🎧 다 들었어요! 오늘 음원듣기는 이미 완료예요");}
-     else toast("자리에 앉아서 끝까지 들으면 도장이 찍혀요 🎧");}},
-   onError:()=>{ytErrCount++;
-    if(ytErrCount<=3){toast("이 영상은 재생이 막혀 있어 다음 영상으로 넘어가요");
-     setTimeout(()=>ytPlay((ytIdx+1)%AUDIO_VIDEOS.length),900);}
-    else toast("재생이 어려워요. 유튜브에서 열기를 눌러보세요");}}});}
+    if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED){
+     ytWatchTick(true);bgmResumeIfDucked();}
+    if(e.data===YT.PlayerState.ENDED)ytEnded();},
+   onError:()=>ytFailed()}});}
+/* 자동으로 넘기다 생긴 게 아니라 이 영상 자체가 안 열리는 경우 — 목록에는 두고 안내만 한다 */
+function ytFailed(){
+ const v=AUDIO_VIDEOS[ytIdx];
+ ytErrCount++;ytBad[v.id]=true;
+ toast("이 영상은 라운지에서 바로 재생이 막혀 있어요. '유튜브에서 열기'로 들을 수 있어요");
+ const open=document.getElementById("ytOpen");
+ if(open){open.style.background="#fdece0";open.style.borderColor="#e08a4c";open.style.fontWeight="900";}
+ /* 오늘의 대표로 자동으로 떠 있던 거라면 임베드되는 다음 영상으로 부드럽게 넘어간다 */
+ if(ytErrCount<=2&&ytHeardSeated)setTimeout(()=>{const i=ytGoodIdx(ytIdx+1);if(i!==ytIdx)ytPlay(i);},2600);}
+/* 끝까지 들었을 때 — 들은 시간이 20분을 넘으면 도장, 아니면 다음 음원을 이어 들을 수 있게 */
+function ytEnded(){
+ const seated=ytHeardSeated||(currentSeat&&currentSeat.timer==="audio");
+ if(core.checked.audio){toast("🎧 다 들었어요! 오늘 음원듣기는 이미 완료예요");ytPaintWatched();return;}
+ if(ytWatched>=1200){if(checkItem("audio","🎧 음원듣기 완료! 도장이 찍혔어요")&&me)me.playEmote("🎉");ytPaintWatched();return;}
+ if(seated){const left=Math.max(1,20-Math.floor(ytWatched/60));
+  toast("짧은 음원이에요 · "+left+"분 더 들으면 도장! 다음 음원으로 이어 틀어드릴게요 ⏭");
+  setTimeout(()=>{const i=ytGoodIdx(ytIdx+1);if(i!==ytIdx)ytPlay(i);},1800);}
+ else toast("자리에 앉아서 들으면 20분에 도장이 찍혀요 🎧");}
 function ytPlay(idx){ytIdx=idx;ytHeardSeated=false;
  const v=AUDIO_VIDEOS[ytIdx];
  const t=document.getElementById("ytTitle");
  if(t){t.textContent=v.title+(v.mins?" · 약 "+v.mins+"분":"");delete t.dataset.dur;}
- const o=document.getElementById("ytOpen");if(o)o.href="https://www.youtube.com/watch?v="+v.id;
+ const o=document.getElementById("ytOpen");if(o){o.href="https://www.youtube.com/watch?v="+v.id;o.style.background="";o.style.borderColor="";o.style.fontWeight="";}
+ const prev=document.querySelector("[data-yt-row].sel");if(prev)prev.classList.remove("sel");
+ const now=document.querySelector('[data-yt-row="'+idx+'"]');if(now){now.classList.add("sel");
+  const pl=now.querySelector(".yt-play");if(pl)pl.textContent="🔊";}
+ document.querySelectorAll("[data-yt-row]").forEach(b=>{const pl=b.querySelector(".yt-play");
+  if(pl&&Number(b.dataset.ytRow)!==idx)pl.textContent="▶";});
+ ytPaintWatched();
  if(ytPlayer&&ytPlayer.loadVideoById)ytPlayer.loadVideoById(v.id);
  else bindAudioVideo();}
 /* ===== 💬 상담존: 스폰서님께 카톡 발송 → 상담 도장 자동 체크 ===== */
@@ -5704,22 +5820,71 @@ async function buildBgmUrl(){
  bgmUrl=URL.createObjectURL(bufferToWavBlob(rendered));
  return bgmUrl;}
 async function toggleBgm(){
- bgmOn=!bgmOn;
- const btn=document.getElementById("bgmBtn");
- btn.textContent=bgmOn?"🎵 BGM 끄기":"🎵 BGM";
- if(!bgmOn){if(bgmAudio)bgmAudio.pause();toast("BGM을 껐어요");return;}
- try{
-  if(!bgmAudio){bgmAudio=new Audio();bgmAudio.loop=true;bgmAudio.volume=.85;
+ if(bgmOn){bgmOff(true);return;}                       /* 사용자가 직접 껐다 — 기억하고 다시 자동으로 틀지 않는다 */
+ await bgmTurnOn(true);}
+/* BGM 상태 글씨·저장 */
+function bgmPaint(){const btn=document.getElementById("bgmBtn");
+ if(btn)btn.textContent=bgmOn?"🎵 BGM 끄기":"🎵 BGM";}
+function bgmSaveOff(off){bgmUserOff=!!off;
+ try{localStorage.setItem("wezest3d.bgmOff",off?"1":"0");}catch(e){}}
+function bgmOff(byUser){
+ bgmOn=false;if(byUser)bgmSaveOff(true);bgmPaint();
+ if(bgmAudio)try{bgmAudio.pause();}catch(e){}
+ if(byUser)toast("BGM을 껐어요");}
+/* 라운지에 들어오면 기본으로 흘러나오게 — 화면이 뜰 때 미리 소리를 만들어 둔다 */
+function bgmPrepare(){if(bgmBuildPromise)return bgmBuildPromise;
+ bgmBuildPromise=(async()=>{
+  if(!bgmAudio){bgmAudio=new Audio();bgmAudio.loop=true;bgmAudio.volume=.6;
    bgmAudio.setAttribute("playsinline","");bgmAudio.preload="auto";}
-  if(!bgmAudio.src){if(bgmBuilding)return;bgmBuilding=true;
-   toast("🎵 캐롤 준비 중…");
-   bgmAudio.src=await buildBgmUrl();bgmBuilding=false;}
+  if(!bgmAudio.src)bgmAudio.src=await buildBgmUrl();
+  return bgmAudio;})();
+ bgmBuildPromise.catch(()=>{bgmBuildPromise=null;});
+ return bgmBuildPromise;}
+/* 제스처 안에서 바로 재생 시도 (iOS Safari 자동재생 정책 통과) */
+function bgmUnlock(){if(bgmUserOff)return;
+ bgmOn=true;bgmPaint();
+ if(bgmAudio&&bgmAudio.src){                       /* 이미 준비된 소리 — 같은 턴에서 바로 재생 */
+  try{const p=bgmAudio.play();if(p&&p.catch)p.catch(()=>bgmArmGesture());}catch(e){bgmArmGesture();}
+  return;}
+ bgmTurnOn(false);}
+async function bgmTurnOn(withToast){
+ if(bgmUserOff&&!withToast)return;
+ bgmOn=true;if(withToast)bgmSaveOff(false);bgmPaint();
+ try{
+  if(!bgmAudio||!bgmAudio.src)await bgmPrepare();
   if(!bgmOn)return;
   await bgmAudio.play();
-  toast("🎵 캐롤 BGM 재생 중 (무음모드에서도 들려요)");
- }catch(e){bgmBuilding=false;bgmOn=false;btn.textContent="🎵 BGM";
-  toast("BGM 재생이 막혔어요. 한 번 더 눌러 주세요");}}
+  if(withToast)toast("🎵 BGM 재생 중 (무음모드에서도 들려요)");
+ }catch(e){
+  /* 브라우저가 막았다 — 첫 터치·클릭에서 다시 시도한다 */
+  bgmArmGesture();
+  if(withToast)toast("화면을 한 번 누르면 BGM이 흘러요 🎵");}}
+/* 클릭 없이(자동 로그인) 들어와 재생이 막힌 경우, 첫 터치에서 한 번만 다시 튼다 */
+let bgmRetryArmed=false;
+function bgmArmGesture(){
+ if(bgmRetryArmed||bgmUserOff||!bgmOn)return;
+ bgmRetryArmed=true;
+ const retry=()=>{
+  bgmRetryArmed=false;
+  document.removeEventListener("pointerdown",retry,true);
+  document.removeEventListener("touchstart",retry,true);
+  if(bgmUserOff||!bgmOn)return;
+  try{if(!bgmAudio||!bgmAudio.src){bgmPrepare();}else{bgmAudio.play().catch(()=>{});}}catch(e){}};
+ document.addEventListener("pointerdown",retry,true);
+ document.addEventListener("touchstart",retry,true);}
+/* 🎧 유튜브 음원을 틀면 BGM은 잠시 멈춘다 (섞이지 않게) */
+let bgmDucked=false;
+function bgmDuck(){if(!bgmAudio||!bgmOn||bgmAudio.paused)return;
+ try{bgmAudio.pause();bgmDucked=true;}catch(e){}}
+function bgmResumeIfDucked(){if(!bgmDucked)return;bgmDucked=false;
+ if(!bgmOn||bgmUserOff)return;
+ try{if(bgmAudio&&bgmAudio.src)bgmAudio.play().catch(()=>{});}catch(e){}}
 document.getElementById("bgmBtn").addEventListener("click",toggleBgm);
+/* 화면이 뜨면 바로 소리를 만들어 두고(재생은 입장할 때), 끈 적이 있으면 기억을 따른다 */
+let bgmUserOff=false,bgmBuildPromise=null;
+try{bgmUserOff=localStorage.getItem("wezest3d.bgmOff")==="1";}catch(e){}
+if(!bgmUserOff)bgmPrepare();
+bgmPaint();
 
 /* ===== 타이머/HUD ===== */
 let hudTick=0,saveTick=0;
@@ -5951,7 +6116,29 @@ window.__w3d={renderer,scene,camera,ready:true,
    if(r.equipped)myEquipped=r.equipped;
    zcdrop("shop:"+myName);
    rebuildMe();sendPresence();
-   return {bag:myEquipped.bag||"",accessory:myEquipped.accessory||""};})}};
+   return {bag:myEquipped.bag||"",accessory:myEquipped.accessory||""};})},
+ /* 점검용 — bench/audio_zone.py: 오늘의 음원·목록·BGM 상태 */
+ music:{today:()=>({pick:todayPickIdx(),kst:todayVideoIdx(),len:AUDIO_VIDEOS.length,
+   id:AUDIO_VIDEOS[todayPickIdx()].id,title:AUDIO_VIDEOS[todayPickIdx()].title,
+   cat:AUDIO_VIDEOS[todayPickIdx()].cat}),
+  cur:()=>{const v=AUDIO_VIDEOS[ytIdx];
+   return {idx:ytIdx,id:v.id,title:v.title,cat:v.cat,mins:v.mins,noEmbed:!!v.noEmbed};},
+  cats:()=>AUDIO_CATS.slice(),
+  list:()=>[...document.querySelectorAll("[data-yt-row]")].map(b=>({i:+b.dataset.ytRow,
+   sel:b.classList.contains("sel"),
+   txt:(b.querySelector(".yt-tt")||{}).textContent||""})),
+  rows:(cat)=>{ytCat=cat;bindYtList();return document.querySelectorAll("[data-yt-row]").length;},
+  play:(i)=>ytPlay(i),
+  playVideo:()=>{if(ytPlayer&&ytPlayer.playVideo)try{ytPlayer.playVideo();}catch(e){}return true;},
+  pauseVideo:()=>{if(ytPlayer&&ytPlayer.pauseVideo)try{ytPlayer.pauseVideo();}catch(e){}return true;},
+  watched:()=>ytWatched,
+  player:()=>({state:(()=>{try{return ytPlayer.getPlayerState();}catch(e){return null;}})(),
+   data:(()=>{try{return ytPlayer.getVideoData();}catch(e){return null;}})(),
+   iframes:document.querySelectorAll(".yt-wrap iframe").length}),
+  addWatched:(s)=>{ytWatched+=s;ytPaintWatched();return ytWatched;},
+  bgm:()=>({on:bgmOn,ready:!!(bgmAudio&&bgmAudio.src),
+   playing:!!(bgmAudio&&!bgmAudio.paused),userOff:bgmUserOff}),
+  bgmToggle:()=>toggleBgm()}};
 zload("promo","/api/promotions").then(r=>{if(promoRedraw&&(r.items||[]).length)promoRedraw(r.items.map(i=>i.title));}).catch(()=>{});
 addEventListener("resize",applyViewport);
 addEventListener("orientationchange",()=>setTimeout(applyViewport,120));
