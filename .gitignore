@@ -7,3 +7,4 @@ data/
 # 성능 측정 산출물 — 수치는 JSON 만 남기고 그림은 커밋하지 않는다
 bench/results/*.jpg
 bench/results/*.png
+bench/results/*.log
