@@ -7,7 +7,10 @@
   4. 목록에서 다른 곡을 누르면 그 곡으로 바뀌고 목록 표시도 따라감
   5. 분류 칩으로 목록을 거를 수 있음
   6. 입장하면 BGM이 켜지고, 끄기 버튼을 누르면 꺼지며 기억됨
-  7. 스크린샷 1장
+  7. 클릭 없이(자동 로그인) 들어와 막힌 뒤 터치로 풀림
+  7b. 첫 터치가 막혀도 리스너를 유지해 다음 터치에서 풀림 (iOS 자동재생 정책)
+  7c. 자동 로그인으로 막힌 뒤 touchend·click 으로 풀림
+  8. 스크린샷
 
 실행: sh bench/audio_zone.sh
 """
@@ -29,9 +32,10 @@ def expect(label, cond, extra=""):
 
 
 def load_ready(page, url):
-    """3D 준비까지 기다린다. 바깥 CDN(three.js)이 한 번 비끄면 다시 한 번 받는다."""
+    """3D 준비까지 기다린다. 바깥 CDN(three.js)이 한 번 나가떨어지면 다시 한 번 받는다.
+    (load 이벤트는 CDN 이 느릴 때 늦게 오므로 domcontentloaded 를 기다리고, 진짜 기준은 __w3d.ready)"""
     for attempt in (1, 2):
-        page.goto(url, wait_until="load", timeout=60000)
+        page.goto(url, wait_until="domcontentloaded", timeout=60000)
         try:
             page.wait_for_function("() => (window.__w3d && window.__w3d.ready) === true", timeout=45000)
             return
@@ -40,6 +44,24 @@ def load_ready(page, url):
                 raise
             print("     (다시 받기) 3D 모듈 재시도")
 
+
+# iPhone Safari 처럼 play() 가 막히는 상황을 만든다 (init script 로 미리 심는다).
+# window.__failNext 를 0 으로 내리면 그때부터는 진짜 재생된다.
+PATCH_PLAY = """
+(() => {
+  const orig = HTMLMediaElement.prototype.play;
+  window.__playCalls = 0;
+  window.__failNext = 99;      /* 입장 BGM 부터 막힌 상태로 시작 */
+  HTMLMediaElement.prototype.play = function () {
+    window.__playCalls++;
+    if (window.__failNext > 0) {
+      window.__failNext--;
+      return Promise.reject(new DOMException('blocked by test', 'NotAllowedError'));
+    }
+    try { return orig.apply(this, arguments); } catch (e) { return Promise.reject(e); }
+  };
+})();
+"""
 
 IPHONE = {
     "viewport": {"width": 390, "height": 844},
@@ -188,6 +210,61 @@ with sync_playwright() as p:
     for e in real[:8]:
         print("     !", e)
     expect("페이지 오류 0건", len(real) == 0, real[:3])
+
+    ctx.close()          # 3D 화면은 한 번에 하나만 띄운다(소프트웨어 GPU 메모리)
+
+    print("[7b] 첫 터치가 막혀도 다음 터치에서 풀린다 (iOS 자동재생 정책)")
+    ctx2 = browser.new_context(**IPHONE)
+    px = ctx2.new_page()
+    perr = []
+    px.on("pageerror", lambda e: perr.append(str(e)))
+    px.add_init_script(PATCH_PLAY)                    # 이 화면에서는 play() 가 계속 막힌다
+    load_ready(px, BASE + "/")
+    px.fill("#nameInput", NAME)
+    px.click("#enterBtn")                             # 입장 손짓조차 막힌 상태
+    px.wait_for_function("() => window.__w3d.players.me() !== null", timeout=60000)
+    px.wait_for_timeout(1500)
+    b0 = px.evaluate("() => window.__w3d.music.bgm()")
+    print("     막힌 직후 bgm:", b0)
+    expect("막혀도 BGM은 켜진 상태(on)", b0["on"] is True, b0)
+    expect("자동 재생은 막혀 있다", b0["playing"] is False, b0)
+    expect("다음 손짓을 기다리고 있다 (armed)", b0["armed"] is True, b0)
+    expect("소리는 준비돼 있다 (ready)", b0["ready"] is True, b0)
+    px.evaluate("() => { window.__failNext = 99; }")
+    px.touchscreen.tap(195, 500)                      # 이 탭도 막힌다고 해 보자
+    px.wait_for_timeout(900)
+    b1 = px.evaluate("() => window.__w3d.music.bgm()")
+    print("     첫 탭이 막힌 뒤 bgm:", b1)
+    expect("첫 탭이 실패해도 계속 기다린다 (armed 유지)", b1["armed"] is True, b1)
+    expect("첫 탭이 실패하면 아직 소리는 안 난다", b1["playing"] is False, b1)
+    px.evaluate("() => { window.__failNext = 0; }")
+    px.touchscreen.tap(195, 500)                      # 이제 풀리는 탭
+    px.wait_for_timeout(1200)
+    b2 = px.evaluate("() => window.__w3d.music.bgm()")
+    print("     다음 탭 뒤 bgm:", b2)
+    expect("다음 탭에서 BGM이 실제로 나온다", b2["playing"] is True, b2)
+    expect("소리가 난 뒤에는 손짓 감시를 멈춘다", b2["armed"] is False, b2)
+    expect("요소 잠금이 풀린 것으로 기록된다 (unlocked)", b2["unlocked"] is True, b2)
+
+    print("[7c] 자동 로그인으로 들어와 막힌 뒤 touchend·click 으로 풀린다")
+    load_ready(px, BASE + "/")                        # 이번에도 init script 가 다시 막는다
+    px.wait_for_function("() => window.__w3d.players.me() !== null", timeout=60000)
+    px.wait_for_timeout(1500)
+    c0 = px.evaluate("() => window.__w3d.music.bgm()")
+    print("     자동 로그인 직후 bgm:", c0)
+    expect("클릭 없이 들어와 막히면 손짓을 기다린다",
+           c0["on"] is True and c0["playing"] is False and c0["armed"] is True, c0)
+    px.evaluate("() => { window.__failNext = 0; }")
+    px.touchscreen.tap(195, 500)
+    px.wait_for_timeout(1200)
+    c1 = px.evaluate("() => window.__w3d.music.bgm()")
+    print("     터치 뒤 bgm:", c1)
+    expect("한 번 터치하면 BGM이 나온다", c1["playing"] is True, c1)
+    expect("그 뒤로는 다시 기다리지 않는다", c1["armed"] is False, c1)
+    preal = [e for e in perr if not any(k in e.lower() for k in
+             ("youtube", "ytimg", "compute-pressure", "permissions policy"))]
+    expect("7b 화면 오류 0건", len(preal) == 0, preal[:3])
+    ctx2.close()
 
     browser.close()
 

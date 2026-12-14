@@ -5080,7 +5080,8 @@ async function bindAudioVideo(){const box=document.getElementById("ytPlayer");if
  if(!document.getElementById("ytPlayer"))return;
  ytDestroy();
  ytPlayer=new YT.Player("ytPlayer",{videoId:AUDIO_VIDEOS[ytIdx].id,
-  playerVars:{rel:0,playsinline:1},
+  playerVars:{rel:0,playsinline:1,                     /* 임베드 호환 — origin 을 알려 준다 */
+   origin:(/^https?:$/.test(location.protocol)?location.origin:undefined)},
   events:{onReady:e=>{try{const t=e.target.getVideoData().title;
     if(t)document.getElementById("ytTitle").textContent=t;}catch(err){}},
    onStateChange:e=>{
@@ -5787,6 +5788,10 @@ document.getElementById("shopBtn").addEventListener("click",()=>{if(entered)open
    HTML5 audio 요소로 루프 재생한다. WebAudio 실시간 재생은 iOS 무음 모드에서 막히지만
    미디어 요소 재생은 통과하는 경우가 많다. */
 let bgmOn=false,bgmAudio=null,bgmUrl=null,bgmBuilding=false;
+let bgmRetryArmed=false,bgmUnlocked=false;
+/* 무음 1프레임 WAV — 손짓 안에서 요소를 한 번 깨워 두면(iOS 자동재생 잠금 해제),
+   소리를 다 만든 뒤에 src 를 바꿔 play() 해도 iOS Safari 가 막지 않는 경우가 많다. */
+const BGM_SILENT="data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
 function bgmNote(ctx,freq,at,dur,type,vol){
  const o=ctx.createOscillator(),g=ctx.createGain();
  o.type=type||"triangle";o.frequency.value=freq;
@@ -5828,57 +5833,86 @@ function bgmPaint(){const btn=document.getElementById("bgmBtn");
 function bgmSaveOff(off){bgmUserOff=!!off;
  try{localStorage.setItem("wezest3d.bgmOff",off?"1":"0");}catch(e){}}
 function bgmOff(byUser){
- bgmOn=false;if(byUser)bgmSaveOff(true);bgmPaint();
+ bgmOn=false;if(byUser)bgmSaveOff(true);bgmPaint();bgmDisarm();
  if(bgmAudio)try{bgmAudio.pause();}catch(e){}
  if(byUser)toast("BGM을 껐어요");}
 /* 라운지에 들어오면 기본으로 흘러나오게 — 화면이 뜰 때 미리 소리를 만들어 둔다 */
+function bgmElement(){                      /* 소리 그릇은 손짓 안에서도 바로 만들 수 있다 */
+ if(!bgmAudio){bgmAudio=new Audio();bgmAudio.loop=true;bgmAudio.volume=.6;
+  bgmAudio.setAttribute("playsinline","");bgmAudio.preload="auto";}
+ return bgmAudio;}
 function bgmPrepare(){if(bgmBuildPromise)return bgmBuildPromise;
- bgmBuildPromise=(async()=>{
-  if(!bgmAudio){bgmAudio=new Audio();bgmAudio.loop=true;bgmAudio.volume=.6;
-   bgmAudio.setAttribute("playsinline","");bgmAudio.preload="auto";}
-  if(!bgmAudio.src)bgmAudio.src=await buildBgmUrl();
-  return bgmAudio;})();
+ bgmElement();
+ bgmBuildPromise=buildBgmUrl();
  bgmBuildPromise.catch(()=>{bgmBuildPromise=null;});
  return bgmBuildPromise;}
+/* 손짓 안에서 무음이라도 한 번 재생해 두면 iOS 의 요소 잠금이 풀린다 */
+function bgmPrime(){
+ const a=bgmElement();
+ try{const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}return a;}
+function bgmSilentSrc(){const a=bgmElement();
+ if(a.src)return a;                       /* 이미 (무음이든 진짜든) 걸려 있으면 그대로 */
+ try{a.src=BGM_SILENT;}catch(e){}return a;}
+/* 손짓 안에서 지금 바로 재생 시도. 성공하면 잠금이 풀린 것으로 기록하고 손짓 감시를 푼다.
+   소리를 아직 만드는 중이면 무음으로 요소만 깨워 두고, 만들어지면 같은 요소로 이어 튼다. */
+function bgmTryPlay(){
+ const a=bgmElement();
+ if(!bgmUrl){bgmSilentSrc();bgmPrime();bgmPrepare().then(()=>bgmPlayNow()).catch(()=>{});return;}
+ if(a.src!==bgmUrl)a.src=bgmUrl;
+ try{const p=a.play();
+  if(p&&p.then)p.then(()=>{if(!a.paused){bgmUnlocked=true;bgmDisarm();}}).catch(()=>{});
+  else if(!a.paused){bgmUnlocked=true;bgmDisarm();}
+ }catch(e){}}
+/* 만들어 둔 소리로 재생 — 요소가 이미 깨어 있으면 손짓 밖에서도 통과한다 */
+function bgmPlayNow(){
+ if(bgmUserOff||!bgmOn||bgmDucked)return Promise.resolve(false);
+ return bgmPrepare().then(()=>{const a=bgmElement();
+  if(bgmUserOff||!bgmOn||bgmDucked)return false;
+  if(a.src!==bgmUrl)a.src=bgmUrl;
+  return Promise.resolve(a.play()).then(()=>{bgmUnlocked=true;bgmDisarm();return !a.paused;})
+   .catch(()=>{bgmArmGesture();return false;});
+ }).catch(()=>{bgmArmGesture();return false;});}
 /* 제스처 안에서 바로 재생 시도 (iOS Safari 자동재생 정책 통과) */
 function bgmUnlock(){if(bgmUserOff)return;
  bgmOn=true;bgmPaint();
- if(bgmAudio&&bgmAudio.src){                       /* 이미 준비된 소리 — 같은 턴에서 바로 재생 */
-  try{const p=bgmAudio.play();if(p&&p.catch)p.catch(()=>bgmArmGesture());}catch(e){bgmArmGesture();}
-  return;}
- bgmTurnOn(false);}
-async function bgmTurnOn(withToast){
+ bgmTryPlay();                              /* 입장하는 손짓 안에서, 같은 턴에 */
+ bgmPrepare().then(()=>bgmPlayNow()).catch(()=>{});}  /* 소리가 늦게 만들어져도 이어서 */
+function bgmTurnOn(withToast){
  if(bgmUserOff&&!withToast)return;
  bgmOn=true;if(withToast)bgmSaveOff(false);bgmPaint();
- try{
-  if(!bgmAudio||!bgmAudio.src)await bgmPrepare();
-  if(!bgmOn)return;
-  await bgmAudio.play();
-  if(withToast)toast("🎵 BGM 재생 중 (무음모드에서도 들려요)");
- }catch(e){
-  /* 브라우저가 막았다 — 첫 터치·클릭에서 다시 시도한다 */
-  bgmArmGesture();
-  if(withToast)toast("화면을 한 번 누르면 BGM이 흘러요 🎵");}}
-/* 클릭 없이(자동 로그인) 들어와 재생이 막힌 경우, 첫 터치에서 한 번만 다시 튼다 */
-let bgmRetryArmed=false;
+ const a=bgmElement();
+ if(bgmUrl&&a.src!==bgmUrl)a.src=bgmUrl;
+ let p;
+ try{if(!bgmUrl){bgmSilentSrc();bgmPrime();p=bgmPrepare().then(()=>bgmPlayNow());}
+  else p=Promise.resolve(a.play());}
+ catch(e){p=Promise.reject(e);}
+ p.then(()=>{if(!a.paused){bgmUnlocked=true;bgmDisarm();
+   if(withToast)toast("🎵 BGM 재생 중 (무음모드에서도 들려요)");}
+  else if(withToast)toast("화면을 한 번 더 누르면 BGM이 흘러요 🎵");})
+ .catch(()=>{bgmArmGesture();
+  if(withToast)toast("화면을 한 번 더 누르면 BGM이 흘러요 🎵");});}
+/* 재생이 막혔을 때 — 터치 시작/끝·클릭마다 다시 시도하고, 실제로 소리가 날 때까지 기다린다.
+   iOS Safari 는 pointerdown/touchstart 를 재생 허가로 보지 않는 경우가 많아 touchend·click 까지 듣는다. */
+const BGM_GESTURE_EVENTS=["pointerdown","touchstart","touchend","click"];
+function bgmDisarm(){
+ if(!bgmRetryArmed)return;
+ bgmRetryArmed=false;
+ BGM_GESTURE_EVENTS.forEach(t=>document.removeEventListener(t,bgmGestureRetry,true));}
+function bgmGestureRetry(){
+ if(bgmUserOff||!bgmOn||bgmDucked){bgmDisarm();return;}
+ bgmTryPlay();                              /* 실패하면 리스너를 그대로 두고 다음 손짓을 기다린다 */
+ bgmPlayNow();}
 function bgmArmGesture(){
  if(bgmRetryArmed||bgmUserOff||!bgmOn)return;
  bgmRetryArmed=true;
- const retry=()=>{
-  bgmRetryArmed=false;
-  document.removeEventListener("pointerdown",retry,true);
-  document.removeEventListener("touchstart",retry,true);
-  if(bgmUserOff||!bgmOn)return;
-  try{if(!bgmAudio||!bgmAudio.src){bgmPrepare();}else{bgmAudio.play().catch(()=>{});}}catch(e){}};
- document.addEventListener("pointerdown",retry,true);
- document.addEventListener("touchstart",retry,true);}
+ BGM_GESTURE_EVENTS.forEach(t=>document.addEventListener(t,bgmGestureRetry,true));}
 /* 🎧 유튜브 음원을 틀면 BGM은 잠시 멈춘다 (섞이지 않게) */
 let bgmDucked=false;
 function bgmDuck(){if(!bgmAudio||!bgmOn||bgmAudio.paused)return;
  try{bgmAudio.pause();bgmDucked=true;}catch(e){}}
 function bgmResumeIfDucked(){if(!bgmDucked)return;bgmDucked=false;
  if(!bgmOn||bgmUserOff)return;
- try{if(bgmAudio&&bgmAudio.src)bgmAudio.play().catch(()=>{});}catch(e){}}
+ bgmPlayNow();}            /* 막히면 다시 손짓을 기다린다 */
 document.getElementById("bgmBtn").addEventListener("click",toggleBgm);
 /* 화면이 뜨면 바로 소리를 만들어 두고(재생은 입장할 때), 끈 적이 있으면 기억을 따른다 */
 let bgmUserOff=false,bgmBuildPromise=null;
@@ -6136,8 +6170,9 @@ window.__w3d={renderer,scene,camera,ready:true,
    data:(()=>{try{return ytPlayer.getVideoData();}catch(e){return null;}})(),
    iframes:document.querySelectorAll(".yt-wrap iframe").length}),
   addWatched:(s)=>{ytWatched+=s;ytPaintWatched();return ytWatched;},
-  bgm:()=>({on:bgmOn,ready:!!(bgmAudio&&bgmAudio.src),
-   playing:!!(bgmAudio&&!bgmAudio.paused),userOff:bgmUserOff}),
+  bgm:()=>({on:bgmOn,ready:!!(bgmAudio&&bgmUrl&&bgmAudio.src===bgmUrl),
+   playing:!!(bgmAudio&&!bgmAudio.paused),userOff:bgmUserOff,
+   armed:bgmRetryArmed,unlocked:bgmUnlocked}),
   bgmToggle:()=>toggleBgm()}};
 zload("promo","/api/promotions").then(r=>{if(promoRedraw&&(r.items||[]).length)promoRedraw(r.items.map(i=>i.title));}).catch(()=>{});
 addEventListener("resize",applyViewport);

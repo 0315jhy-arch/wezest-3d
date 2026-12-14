@@ -570,3 +570,30 @@ Neon 왕복 한 번이 0.3~0.7초라, 문장 수가 곧 체감 속도였다.
 - `bench/ui_fixes.sh` — 위 7가지 화면 점검 24항목 통과(콘솔 오류 0).
 - `bench/ask_quality.sh` — 36항목 통과. `bench/award_ceremony.sh` — 12항목 통과.
 - 기존 회귀: `bench/smoke.sh` · `bench/zones.sh`(26곳) · `bench/ai.sh` 통과.
+
+## 🎵 2026-12-14 — 아이폰에서 입장 BGM 자동 재생이 막히던 문제
+
+아이폰 사파리에서 라운지에 들어가도 BGM 이 나오지 않던 원인 세 가지를 고쳤다.
+
+**1) 첫 터치에서 한 번 실패하면 영원히 재시도하지 않던 버그 (`bgmArmGesture`)**
+- 기존에는 `pointerdown`/`touchstart` 만 듣고 **첫 터치에 리스너를 무조건 지웠다**. iOS 사파리는
+  `pointerdown`/`touchstart` 를 재생 허가로 보지 않는 경우가 많고(`touchend`·`click` 이 필요),
+  그 순간 소리가 아직 준비 중이면 `bgmPrepare()` 만 부르고 `play()` 를 못 한 채 포기했다.
+- → `pointerdown` · `touchstart` · `touchend` · `click` 을 모두 듣고, **실제로 소리가 날 때
+  (`!audio.paused`)까지 리스너를 유지**한다. `bgmUserOff`·`!bgmOn`·`bgmDucked` 일 때만 중단.
+
+**2) 입장 버튼 탭에서 재생이 비동기로 밀리던 문제 (`bgmUnlock` → `bgmTryPlay`)**
+- 소리를 만드는 중이면 `await` 뒤로 재생이 밀려 iOS 제스처 맥락을 잃었다.
+- → 손짓 안에서 **`new Audio()` 를 그 자리에서 만들고** 무음 WAV 로 한 번 `play()` 해 요소 잠금을
+  풀어 두고(`bgmPrime`/`bgmSilentSrc`), 소리가 완성되면 같은 요소의 `src` 만 바꿔 이어 튼다.
+  그래도 막히면 위 리스너가 다음 손짓에서 다시 시도한다.
+
+**3) 유튜브 임베드 `playerVars` 에 `origin` 추가**
+- `playerVars:{rel:0, playsinline:1, origin:location.origin}` (http/https 일 때만) — 다른 도메인에
+  박혀 있을 때 임베드가 거절되는 경우를 줄인다.
+
+**검증 (2026-12-14, 로컬 · 헤드리스 크로미움 아이폰 390×844)**
+- `bench/audio_zone.sh` — 39항목 통과. `[7]` 자동 로그인으로 막힌 뒤 첫 터치로 풀림,
+  `[7b]` **첫 탭이 막혀도(play() 를 일부러 거절) 리스너가 살아 있어 다음 탭에서 풀림**,
+  `[7c]` 자동 로그인 → 터치 한 번으로 풀림. `bgm()` 점검값에 `armed`(손짓 대기)·`unlocked` 추가.
+- `bench/check_all.sh` — 연결 풀·시상식·쿼리 수 점검 통과. `APP_REV 2026-12-14.2`.
