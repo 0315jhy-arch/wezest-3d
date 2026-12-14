@@ -5844,6 +5844,10 @@ function bgmElement(){                      /* 소리 그릇은 손짓 안에서
 function bgmPrepare(){if(bgmBuildPromise)return bgmBuildPromise;
  bgmElement();
  bgmBuildPromise=buildBgmUrl();
+ bgmBuildPromise.then(url=>{                 /* 만들자마자 요소에 걸어 둔다 — 첫 손짓에 바로 소리 */
+  const a=bgmElement();
+  if(a.paused&&(!a.src||a.src===BGM_SILENT)){try{a.src=url;}catch(e){}}
+ }).catch(()=>{});
  bgmBuildPromise.catch(()=>{bgmBuildPromise=null;});
  return bgmBuildPromise;}
 /* 손짓 안에서 무음이라도 한 번 재생해 두면 iOS 의 요소 잠금이 풀린다 */

@@ -1,0 +1,17 @@
+[wezest-3d] 연결 풀 사용 중지: getconn RuntimeError: pool exhausted
+[wezest-3d] 연결 풀 사용 중지: getconn RuntimeError: pool exhausted
+연결 풀 통합 검사 통과
+{'name': '가', 'core': 2, 'reactions': 0, 'cheers': 1, 'score': 4}
+{'name': '나', 'core': 1, 'reactions': 1, 'cheers': 0, 'score': 3}
+기대값 일치: True
+endpoint                   DB 문장 수
+GET  /api/session           2  SELECT t.seen_at AS seen_at, p.*, (SELECT updated FROM w3d_presence WH | SELECT item FROM w3d_checks WHERE name=? AND day=?
+POST /api/presence          0  
+GET  /api/board (캐시)        0  
+POST /api/check (도장)        3  SELECT * FROM w3d_profiles WHERE name=? | SELECT item FROM w3d_checks WHERE name=? AND day=? | SELECT coins FROM w3d_profiles WHERE name=?
+GET  /api/feed              0  
+GET  /api/wishes            0  
+GET  /api/rankings          4  SELECT name FROM w3d_profiles | SELECT name, item, day FROM w3d_checks WHERE day LIKE ? | SELECT month, name FROM w3d_awards ORDER BY month DESC LIMIT 1 | SELECT kind, name, score, detail FROM w3d_month_awards WHERE month=?
+GET  /api/awards            3  SELECT name FROM w3d_profiles | SELECT 'core' AS kind, name FROM w3d_checks WHERE day LIKE ? UNION ALL | SELECT to_name, COUNT(*) AS c FROM w3d_cheers WHERE month=? GROUP BY t
+GET  /api/zones             5  SELECT name FROM w3d_profiles | SELECT name, item FROM w3d_checks WHERE day=? | SELECT text FROM w3d_board_events ORDER BY id DESC LIMIT 8 | SELECT name, day, item, created_at FROM w3d_checks WHERE day LIKE ? | SELECT kind, name, score, detail FROM w3d_month_awards WHERE month=?
+POST /api/cheer_msg         2  SELECT * FROM w3d_profiles WHERE name=? | INSERT INTO w3d_cheer_msgs(from_name, to_name, ts) VALUES(?,?,?)
