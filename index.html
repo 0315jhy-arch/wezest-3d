@@ -5189,20 +5189,62 @@ function bookSavePos(){try{localStorage.setItem("wezest3d.bookPos",
 function bookNorm(w){return String(w||"").replace(/[^0-9A-Za-z가-힣]/g,"");}
 function bookTokenize(s){return String(s||"").split(/\s+/).map(bookNorm).filter(Boolean);}
 function bookParaWords(){const b=BOOKS[bookSel];return String((b&&b.lines[bookPara])||"").split(" ");}
+/* 예전에는 j+8 어절 안에서만 찾아서, 앞쪽에 잡음·오인식 어절이 8개 넘게 쌓이면 j 가
+   진행되지 못해 2페이지부터는 아무리 읽어도 초록이 하나도 안 켜졌다.
+   이제는 ① 앞으로 BOOK_LOOK 어절까지 넓게 보며 가장 가까운 것을 찾고(못 찾은 어절은 버리지 않음),
+           ② 띄어쓰기가 다르게 인식돼도 붙여 쓴 문자열로 한 번 더 견준다. */
+const BOOK_LOOK=80;                    /* 한 어절을 찾을 때 앞으로 살펴보는 인식어절 수 */
 function bookMatch(transcript){
  const words=bookParaWords();
  const tokOfWord=[],pt=[];
  words.forEach(w=>{const t=bookNorm(w);if(t){tokOfWord.push(pt.length);pt.push(t);}else tokOfWord.push(-1);});
  const tt=bookTokenize(transcript);
  const hit=new Array(pt.length).fill(false);
- let j=0,found=0;
- for(let i=0;i<pt.length;i++){
-  const t=pt[i];let k=-1;
-  for(let m=j;m<tt.length&&m<j+8;m++){
+ const n=pt.length;
+ if(!n)return{ratio:0,hit:hit,tokOfWord:tokOfWord,found:0,total:0};
+ if(!tt.length)return{ratio:0,hit:hit,tokOfWord:tokOfWord,found:0,total:n};
+ const at=[];let acc=0;
+ tt.forEach(u=>{at.push(acc);acc+=u.length;});
+ const flat=tt.join("");                 /* 띄어쓰기를 지운 인식 문자열 */
+ const tokAt=(pos)=>{let lo=0,hi=tt.length-1,r=0;
+  while(lo<=hi){const mid=(lo+hi)>>1;if(at[mid]<=pos){r=mid;lo=mid+1;}else hi=mid-1;}return r;};
+ let j=0,cur=0,found=0;
+ for(let i=0;i<n;i++){
+  const t=pt[i];if(!t)continue;
+  /* ① 같은 어절 — 앞쪽에 쌓인 잡음·오인식은 건너뛰되, 못 찾은 어절 때문에 j 를 버리지 않는다 */
+  let ok=false;
+  for(let m=j;m<tt.length&&m<j+BOOK_LOOK;m++){
    const u=tt[m];if(!u)continue;
-   if(u===t||(t.length>=2&&u.length>=2&&(u.indexOf(t)>=0||t.indexOf(u)>=0))){k=m;break;}}
-  if(k>=0){hit[i]=true;found++;j=k+1;}}
- return{ratio:pt.length?found/pt.length:0,hit:hit,tokOfWord:tokOfWord,found:found,total:pt.length};}
+   if(u===t){hit[i]=true;found++;cur=at[m]+u.length;j=m+1;ok=true;break;}
+   if(t.length>=2&&u.length>=2){
+    const x=u.indexOf(t);
+    if(x>=0){                          /* 띄어쓰기만 달라 한 어절에 붙어 인식된 경우 */
+     hit[i]=true;found++;cur=at[m]+x+t.length;
+     j=(cur>=at[m]+u.length)?m+1:m;ok=true;break;}
+    if(t.indexOf(u)>=0){               /* 아직 앞부분만 인식된 어절 — 어절을 넘긴다 */
+     hit[i]=true;found++;cur=at[m]+u.length;j=m+1;ok=true;break;}}
+  }
+  if(ok)continue;
+  /* ② 띄어쓰기가 다르게 인식된 경우 — 붙여 쓴 문자열에서 이어서 찾는다 */
+  const from=Math.max(cur,at[j]||0);
+  const q=flat.indexOf(t,from);
+  if(q<0||q-from>BOOK_LOOK*6)continue;
+  const m=tokAt(q);
+  if(q>at[m]&&q!==cur)continue;          /* 다른 어절 한가운데서 걸린 것은 오인식으로 본다 */
+  hit[i]=true;found++;
+  cur=q+t.length;j=(cur>=at[m]+tt[m].length)?m+1:m;}
+ return{ratio:found/n,hit:hit,tokOfWord:tokOfWord,found:found,total:n};}
+/* 문단 안에서 한 번 초록이 된 어절은 계속 초록 — 인식이 잠깐 흔들리거나
+   앞부분이 잘려 나가도 초록이 풀리지 않게 문단별로 쌓아 둔다. */
+function bookMatchAcc(transcript){
+ const m=bookMatch(transcript);
+ const acc=Array.isArray(bookMic.paraHit)?bookMic.paraHit:null;
+ if(acc&&acc.length===m.hit.length){
+  let found=0;
+  for(let i=0;i<m.hit.length;i++){if(!m.hit[i]&&acc[i])m.hit[i]=true;if(m.hit[i])found++;}
+  m.found=found;m.ratio=m.total?found/m.total:0;}
+ bookMic.paraHit=m.hit.slice();
+ return m;}
 
 /* ── 시트 그리기 ── */
 function bookZoneHtml(){
@@ -5242,7 +5284,7 @@ function bookPaintPara(){
  const no=document.getElementById("bkNo");if(no)no.textContent=(bookPara+1)+" / "+b.lines.length;
  const el=document.getElementById("bkPara");
  if(el)el.innerHTML=bookParaWords().map((w,i)=>'<span class="bk-w">'+esc(w)+"</span>").join(" ");
- bookPaintMatch(bookMatch(""));
+ bookPaintMatch(bookMatchAcc(""));
 }
 function bookPaintMatch(m){
  const el=document.getElementById("bkPara");if(!el)return;
@@ -5285,15 +5327,22 @@ function bookGo(dir,auto){
 }
 
 /* ── 마이크 따라 읽기 ── */
-let bookMic={on:false,mode:"",rec:null,stream:null,ac:null,analyser:null,buf:null,level:0,
+let bookMic={on:false,mode:"",rec:null,srGen:0,everGotResult:false,paraHit:null,
+ stream:null,ac:null,analyser:null,buf:null,level:0,
  fin:"",inter:"",lastVoice:0,voiceSec:0,paraSec:0,advAt:0,restart:null,advPending:false,advTimer:null};
 let bookInt=null,bookRaf=0;
-function bookMicSkillReset(){bookCancelAdvance();bookMic.fin="";bookMic.inter="";bookMic.paraSec=0;
+function bookMicSkillReset(){bookCancelAdvance();
+ bookMic.fin="";bookMic.inter="";bookMic.paraSec=0;
+ bookMic.paraHit=null;                       /* 새 문단 — 초록 표시도 처음부터 */
  const rg=document.getElementById("bkPrg");if(rg)rg.style.width="0%";
  bookPaintMatch(bookMatch(""));
  const rec=document.getElementById("bkRec");
  if(rec)rec.textContent=bookMic.on?"🎙️ 듣고 있어요 · 방금 문단부터 다시 세요"
   :"🎙️ 아래 버튼을 누르고 소리 내어 읽어 보세요";
+ /* 문단이 바뀌면 이전 문단의 인식 세션을 끊고 새 세션으로 다시 시작한다.
+    같은 인스턴스를 계속 쓰면 이전 문단의 말이 새 문단에 섞이고,
+    iOS Safari 는 같은 인스턴스를 다시 start() 하면 onresult 가 멈춘다. */
+ if(bookMic.on&&bookMic.mode==="sr")bookStartSR(null,true);
 }
 function bookTail(s,n){s=String(s||"").trim();return s.length>n?s.slice(-n):s;}
 /* ── 다 읽었는지 — 예전에는 70%만 되면 저절로 넘어가서 다 읽기 전에 페이지가 바뀌었다.
@@ -5331,27 +5380,45 @@ function bookCancelAdvance(){
 function bookApplyMatch(){
  if(bookMic.advPending)return;                 /* 이미 다 읽음 — 완료 표시를 보여 주는 중 */
  const heard=(bookMic.fin+" "+(bookMic.inter||"")).trim();
- const m=bookMatch(heard);
+ const m=bookMatchAcc(heard);
  bookPaintMatch(m);
  const rec=document.getElementById("bkRec");
  if(rec)rec.textContent=heard?("🎙️ 인식 중: "+bookTail(heard,90)):"🎙️ 듣는 중 … 소리 내어 읽어 주세요";
  if(bookReadDone(m))bookArmAdvance();
 }
-function bookStartSR(SR){
+/* 이전 인식 세션을 깔끔히 끊는다 — 남은 results 가 새 문단에 섞이지 않도록 */
+function bookStopSR(){
+ const r=bookMic.rec;bookMic.rec=null;
+ if(!r)return;
+ try{r.onresult=null;r.onend=null;r.onerror=null;}catch(e){}
+ try{r.stop();}catch(e){}
+ try{r.abort();}catch(e){}
+}
+function bookStartSR(SR,re){
+ /* re=true — 문단이 바뀌었거나 onend 로 끊긴 같은 마이크 세션을 새 인스턴스로 잇는 경우.
+    이때는 이미 받은 인식 결과(bookMic.fin)와 초록 표시(paraHit)를 지우지 않는다. */
+ const Gen=SR||window.SpeechRecognition||window.webkitSpeechRecognition;
+ bookStopSR();
+ bookMic.srGen=(bookMic.srGen||0)+1;
+ const gen=bookMic.srGen;
+ if(!Gen){bookStartFallback();return;}
  let rec=null;
- try{rec=new SR();}catch(e){bookStartFallback();return;}
+ try{rec=new Gen();}catch(e){bookStartFallback();return;}
  try{rec.lang="ko-KR";rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;}catch(e){}
- bookMic.mode="sr";bookMic.rec=rec;bookMic.startedAt=Date.now();bookMic.gotResult=false;
- rec.onresult=(ev)=>{try{
+ bookMic.mode="sr";bookMic.rec=rec;
+ if(re){bookMic.gotResult=!!bookMic.everGotResult;}      /* 재시작은 앞서 결과를 받았으면 그대로 */
+ else{bookMic.startedAt=Date.now();bookMic.gotResult=false;}
+ rec.onresult=(ev)=>{if(gen!==bookMic.srGen)return;try{
    let interim="";
    for(let i=ev.resultIndex||0;i<ev.results.length;i++){
     const r=ev.results[i];if(!r||!r[0])continue;
     const txt=r[0].transcript||"";
     if(r.isFinal)bookMic.fin=bookTail(bookMic.fin+" "+txt,700);else interim+=" "+txt;}
-   bookMic.inter=interim.trim();bookMic.lastVoice=Date.now();bookMic.gotResult=true;
+   bookMic.inter=interim.trim();bookMic.lastVoice=Date.now();
+   bookMic.gotResult=true;bookMic.everGotResult=true;
    bookApplyMatch();
   }catch(e){}};
- rec.onerror=(ev)=>{const code=(ev&&ev.error)||"";
+ rec.onerror=(ev)=>{if(gen!==bookMic.srGen)return;const code=(ev&&ev.error)||"";
   if(code==="not-allowed"){
    toast("마이크 권한이 막혀 있어요 · 자리에 앉아 10분 타이머는 그대로 써요");
    bookMicStop(true);return;}
@@ -5361,11 +5428,14 @@ function bookStartSR(SR){
    bookMic.mode="dead";bookStartFallback();}
  };
  rec.onend=()=>{
+  if(gen!==bookMic.srGen)return;
   if(!bookMic.on||bookMic.mode!=="sr")return;
   clearTimeout(bookMic.restart);
   bookMic.restart=setTimeout(()=>{
+   if(gen!==bookMic.srGen)return;
    if(!bookMic.on||bookMic.mode!=="sr")return;
-   try{rec.start();}catch(e){}},320);};
+   bookStartSR(Gen,true);                 /* 같은 인스턴스 재사용은 iOS 에서 멈춘다 */
+  },320);};
  try{rec.start();}catch(e){bookStartFallback();return;}
  const recEl=document.getElementById("bkRec");
  if(recEl)recEl.textContent="🎙️ 듣고 있어요 · 문단을 소리 내어 읽어 보세요";
@@ -5414,6 +5484,7 @@ function bookMicStart(){
  bgmDuck();
  bookMic.on=true;bookMic.mode="";bookMic.fin="";bookMic.inter="";
  bookMic.lastVoice=Date.now();bookMic.voiceSec=0;bookMic.paraSec=0;bookMic.advAt=0;
+ bookMic.everGotResult=false;bookMic.gotResult=false;
  bookMicSkillReset();
  const rec=document.getElementById("bkRec");
  if(rec)rec.textContent="🎙️ 마이크를 켜는 중 …";
@@ -5424,10 +5495,11 @@ function bookMicStart(){
 function bookMicStop(quiet){
  const was=bookMic.on;
  bookMic.on=false;bookMic.mode="";
+ bookMic.srGen=(bookMic.srGen||0)+1;      /* 예약된 재시작이 되살아나지 않게 */
+ bookMic.everGotResult=false;
  bookCancelAdvance();
  clearTimeout(bookMic.restart);bookMic.restart=null;
- if(bookMic.rec){const r=bookMic.rec;bookMic.rec=null;
-  try{r.onend=null;r.onresult=null;r.onerror=null;r.stop();}catch(e){}}
+ bookStopSR();
  if(bookMic.stream){try{bookMic.stream.getTracks().forEach(t=>t.stop());}catch(e){}bookMic.stream=null;}
  if(bookMic.ac){try{bookMic.ac.close();}catch(e){}bookMic.ac=null;}
  if(bookRaf){try{cancelAnimationFrame(bookRaf);}catch(e){}bookRaf=0;}
@@ -5699,6 +5771,85 @@ function bindConsultKakao(){
   toast(copied?"복사했어요 📋 카톡을 열게요":"카톡을 열게요 💬");
   setTimeout(()=>{try{location.href="kakaotalk://";}catch(e){}},350);});
  document.getElementById("ckConfirm").addEventListener("click",autoCheck);}
+/* ===== 💌 소비자 관리존: 소비자에게 카톡 발송 → 소비자 관리 도장 자동 체크 ===== */
+const CONSUMER_TEMPLATES=[
+ {id:"hello",label:"😊 안부 인사",text:n=>n+", 안녕하세요! 😊\n요즘 날씨가 많이 추워졌는데 건강은 괜찮으신가요?\n잘 챙겨 드시고, 궁금한 일 있으면 언제든 편하게 연락 주세요."},
+ {id:"tea",label:"☕ 약속 잡기",text:n=>n+", 안녕하세요! 😊\n다름이 아니라 근처에 들를 일이 있어서 연락드렸어요.\n괜찮으시면 잠깐 차 한잔하면서 이야기 나눌 수 있을까요?\n편하신 날짜와 시간 알려주시면 맞춰서 갈게요 ☕"},
+ {id:"use",label:"✨ 제품 사용 체크",text:n=>n+", 안녕하세요! 😊\n지난번에 전해드린 제품, 잘 쓰고 계신가요?\n불편한 점이나 궁금한 건 없으신지 궁금해서 연락드렸어요.\n쓰시다가 궁금한 게 있으면 편하게 물어봐 주세요."},
+ {id:"refill",label:"🔄 리필·교체 시기",text:n=>n+", 안녕하세요! 😊\n쓰시는 제품이 슬슬 다 떨어져 갈 때가 된 것 같아 미리 연락드려요.\n리필이나 필터 교체 시기를 놓치지 않게 챙겨드릴게요.\n필요하신 게 있으면 말씀만 주세요!"},
+ {id:"promo",label:"🎁 프로모션·신제품",text:n=>n+", 안녕하세요! 😊\n이번 달에 좋은 혜택이 있어서 연락드렸어요.\n잘 맞으실 것 같은 제품과 프로모션을 정리해 두었는데, 관심 있으시면 자세히 안내드릴게요!"},
+ {id:"try",label:"🧖‍♀️ 체험 초대",text:n=>n+", 안녕하세요! 😊\n요즘 더마 케어·홈케어에 관심 많으시죠?\n부담 없이 한 번 체험해 보시면 좋을 것 같아 연락드렸어요.\n편하신 시간에 잠깐 오셔서 가볍게 경험해 보세요!"}];
+function consumerPendingKey(){return "wezest3d.consumerKakaoPending."+todayKey();}
+function consumerName(v){v=String(v||"").trim().replace(/님$/,"").trim();return v?v+" 님":"고객님";}
+function consumerKakaoHtml(){
+ const done=!!core.checked.consumer;
+ let pending=false;try{pending=localStorage.getItem(consumerPendingKey())==="1";}catch(e){}
+ let who="";try{who=localStorage.getItem("wezest3d.consumerName")||"";}catch(e){}
+ return '<div class="sec-title">💌 소비자에게 카톡 보내기</div>'+
+  (done?'<div class="consult-done">✅ 오늘 소비자 관리 도장이 이미 찍혀 있어요. 카톡은 또 보내도 돼요!</div>':"")+
+  '<p class="sheet-note">보낼 상황을 골라 다듬은 뒤 카톡으로 보내세요. 발송이 끝나면 소비자 관리 도장이 자동으로 체크돼요.</p>'+
+  '<input type="text" id="cnName" maxlength="20" placeholder="소비자 이름 (선택, 예: ○○ / 비우면 고객님)" value="'+esc(who)+'">'+
+  '<div class="chip-row" id="cnTemplates">'+CONSUMER_TEMPLATES.map((t,i)=>
+   '<button class="chip'+(i===0?" sel":"")+'" data-cn-tpl="'+t.id+'" type="button">'+t.label+"</button>").join("")+"</div>"+
+  '<textarea id="cnText" rows="6" maxlength="1000"></textarea>'+
+  '<div class="row" style="margin:0 0 8px"><button class="btn kakao" id="cnSend" type="button">💬 카카오톡으로 보내기</button>'+
+  '<button class="btn" id="cnCopy" type="button">📋 복사하기</button></div>'+
+  '<p class="sheet-note" id="cnStatus"></p>'+
+  '<div class="row" id="cnConfirmRow" style="margin:0 0 8px'+(pending&&!done?"":";display:none")+'">'+
+  '<button class="btn primary" id="cnConfirm" type="button">✅ 카톡 발송했어요 · 소비자 관리 체크</button></div>';}
+function bindConsumerKakao(){
+ const textEl=document.getElementById("cnText");if(!textEl)return;
+ const nameEl=document.getElementById("cnName"),statusEl=document.getElementById("cnStatus");
+ const confirmRow=document.getElementById("cnConfirmRow");
+ let curId=CONSUMER_TEMPLATES[0].id,prevName=nameEl.value;
+ const fill=id=>{const t=CONSUMER_TEMPLATES.find(x=>x.id===id)||CONSUMER_TEMPLATES[0];
+  curId=t.id;textEl.value=t.text(consumerName(nameEl.value));};
+ fill(curId);
+ document.querySelectorAll("[data-cn-tpl]").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("[data-cn-tpl]").forEach(x=>x.classList.toggle("sel",x===b));
+  fill(b.dataset.cnTpl);textEl.focus();}));
+ /* 이름을 바꾸면 저장하고, 본문을 직접 고치지 않았을 때만 새 이름으로 다시 채운다 */
+ nameEl.addEventListener("change",()=>{
+  try{localStorage.setItem("wezest3d.consumerName",nameEl.value.trim());}catch(e){}
+  const t=CONSUMER_TEMPLATES.find(x=>x.id===curId);
+  if(t&&textEl.value===t.text(consumerName(prevName)))fill(curId);
+  prevName=nameEl.value;});
+ const markPending=()=>{try{localStorage.setItem(consumerPendingKey(),"1");}catch(e){}
+  if(!core.checked.consumer)confirmRow.style.display="";};
+ const autoCheck=()=>{
+  try{localStorage.removeItem(consumerPendingKey());}catch(e){}
+  confirmRow.style.display="none";
+  if(core.checked.consumer){toast("카톡 발송 완료! 오늘 소비자 관리는 이미 체크돼 있어요 ✓");return;}
+  const ok=checkItem("consumer","💌 카톡 발송 완료! 소비자 관리 도장 자동 체크 "+(checkedCount()+1)+"/10");
+  if(ok&&me&&me.playEmote){try{me.playEmote("🎉");}catch(e){}}
+  if(me)me.say("소비자에게 카톡 보냈어요 💌");};
+ const getText=()=>{const t=textEl.value.trim();
+  if(!t){toast("보낼 내용을 적어주세요");textEl.focus();return "";}return t;};
+ const copyText=async t=>{
+  try{await navigator.clipboard.writeText(t);return true;}
+  catch(e){textEl.select();try{document.execCommand("copy");return true;}catch(e2){return false;}}};
+ document.getElementById("cnCopy").addEventListener("click",async()=>{
+  const t=getText();if(!t)return;
+  if(await copyText(t)){markPending();
+   statusEl.textContent="📋 복사했어요. 카톡에서 소비자에게 붙여넣어 보내고, 돌아와서 아래 버튼을 눌러주세요.";
+   toast("복사했어요 📋 카톡에 붙여넣어 보내세요");}
+  else toast("복사가 안 돼요. 내용을 길게 눌러 복사해주세요");});
+ document.getElementById("cnSend").addEventListener("click",async()=>{
+  const t=getText();if(!t)return;
+  try{localStorage.setItem("wezest3d.consumerName",nameEl.value.trim());}catch(e){}
+  if(navigator.share){
+   markPending();
+   statusEl.textContent="공유 창에서 카카오톡을 골라 소비자에게 보내주세요.";
+   try{await navigator.share({text:t});autoCheck();}
+   catch(e){statusEl.textContent="발송을 마쳤다면 아래 버튼을 눌러주세요. 소비자 관리 도장이 체크돼요.";}
+   return;}
+  const copied=await copyText(t);markPending();
+  statusEl.textContent=copied
+   ?"📋 내용을 복사했어요. 카톡에서 소비자에게 붙여넣어 보내고, 돌아와서 아래 버튼을 눌러주세요."
+   :"카톡에서 내용을 붙여넣어 보내고, 돌아와서 아래 버튼을 눌러주세요.";
+  toast(copied?"복사했어요 📋 카톡을 열게요":"카톡을 열게요 💬");
+  setTimeout(()=>{try{location.href="kakaotalk://";}catch(e){}},350);});
+ document.getElementById("cnConfirm").addEventListener("click",autoCheck);}
 async function openZoneSheet(zone){
  const meta=ZONE_META[zone];if(!meta)return;
  if(zone==="album"){openAlbumSheet();return;}
@@ -5719,7 +5870,8 @@ async function openZoneSheet(zone){
   '<div class="row" style="margin:0 0 8px"><button class="btn primary" id="gmSubmit" type="button">것모닝 인증 올리기</button></div>'+
   '<div id="gmList"></div>';
  if(zone==="consult")specific+=consultKakaoHtml();
- if(meta.item&&zone!=="consult")specific+='<div class="row" style="margin:0 0 8px"><button class="btn primary" id="zoneCheckBtn" type="button">'+
+ if(zone==="consumer")specific+=consumerKakaoHtml();
+ if(meta.item&&zone!=="consult"&&zone!=="consumer")specific+='<div class="row" style="margin:0 0 8px"><button class="btn primary" id="zoneCheckBtn" type="button">'+
   (core.checked[meta.item]?"✅ 오늘 완료했어요":meta.btn)+"</button></div>";
  if(zone==="queen")specific+='<div id="queenBox"></div>';
  if(zone==="promo")specific+='<div class="promo-banner">📣 암웨이 프로모션 소식을 확인해보세요</div><div id="promoBox"><p class="sheet-note">불러오는 중…</p></div>';
@@ -5733,6 +5885,7 @@ async function openZoneSheet(zone){
  document.getElementById("zoneGo2").addEventListener("click",()=>{
   closeSheet();standUp(true);pendingSeat=null;walkTarget={x:meta.x,z:meta.z};});
  if(zone==="consult")bindConsultKakao();
+ if(zone==="consumer")bindConsumerKakao();
  if(zone==="audio")bindAudioVideo();
  if(meta.timer)bindTimerBlock(zone);
  if(zone==="book")bindBookZone();
@@ -6460,12 +6613,16 @@ function hudActionsFor(zone){
   queen:{icon:"🍳",label:"레시피 보기",fn:()=>{if(entered)openZoneSheet("queen");}},
   wish:{icon:"🎄",label:"소원 트리",fn:()=>{walkTarget={x:6.4,z:6.4};toast("🎄 소원트리로 가요");}},
   talk:{icon:"💬",label:"한마디",fn:()=>document.getElementById("talkBtn").click()},
-  promise:{icon:"🤝",label:"약속",fn:()=>{if(entered)openPromiseSheet();}}};
+  promise:{icon:"🤝",label:"약속",fn:()=>{if(entered)openPromiseSheet();}},
+  consult:{icon:"💬",label:"스폰서님과 상담하기",fn:()=>{if(entered)openZoneSheet("consult");}},
+  consumer:{icon:"💌",label:"소비자에게 연락하기",fn:()=>{if(entered)openZoneSheet("consumer");}}};
  if(currentSeat&&currentSeat.timer==="ride")return [A.music,A.audio,A.promise];
  if(currentSeat&&currentSeat.timer==="book")return [A.stamp,A.book,A.board];
  if(currentSeat&&currentSeat.timer==="audio")return [A.audio,A.stamp];
  if(currentSeat&&currentSeat.timer==="massage")return [A.stamp,A.board];
  if(currentSeat&&currentSeat.timer==="derma")return [A.stamp,A.board];
+ if(zone==="상담존")return [A.stamp,A.consult];   /* 상담존은 10코어 판·상담하기만 (제품 상담소와 섞이지 않게 정확히) */
+ if(zone==="소비자 관리존")return [A.stamp,A.consumer];   /* 소비자 관리존은 10코어 판·연락하기만 */
  if(zone.includes("카페"))return [A.cafe,A.stamp];
  if(zone.includes("SOOP"))return [A.soop,A.stamp];
  if(zone.includes("퀸"))return [A.queen,A.stamp];
