@@ -1845,14 +1845,16 @@ function buildDermaStick(scale){
    const pp=new THREE.Mesh(new THREE.PlaneGeometry(.125,.31),
     new THREE.MeshBasicMaterial({map:pt,transparent:true}));
    pp.rotation.x=-Math.PI/2;pp.position.set(0,1.256,.015);item.add(pp);
-  }else{ /* ✨ 더마 아키텍트 — 일체형 슬림 스틱 (buildDermaStick 헬퍼와 같은 모델) */
-   item.add(buildDermaStick(1));
+  }else{ /* ✨ 더마 아키텍트 — 일체형 슬림 스틱 (buildDermaStick 헬퍼와 같은 모델)
+        헬퍼는 바닥이 y=0 이라 그대로 두면 진열대 선반(상단 y=0.795)에 몸통이
+        파묻힌다. 선반 위에 세운다. */
+   const st=buildDermaStick(1);st.position.y=.795;item.add(st);
   }
   const tag=signPlane("₩ · 프로모션",.52,.2,"#ffffff","#a8765e",40);
   tag.position.set(.18,.62,.42);tag.rotation.x=-.35;item.add(tag);
   const s=signPlane(p[0],.95,.5,"#fffaf0","#5a4230",44);s.position.set(-.12,.38,.3);item.add(s);
   /* 점검용 — 이 제품 몸통 높이(누를 때/화면 좌표를 잡을 때 쓴다) */
-  item.userData.hitY=p[2]==="reflexer"?.98:(p[2]==="derma"?1.05:1.4);
+  item.userData.hitY=p[2]==="reflexer"?.98:(p[2]==="derma"?1.35:1.4);
   bigProdItems[p[2]]=item;
   mark(item,{type:"bigProduct",id:p[2]});});
  obstacle(-27.4,-8,2);})();
