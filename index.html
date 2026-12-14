@@ -1666,6 +1666,69 @@ roundTable(28.8,8,.6,PAL.woodL);
 /* ✨ 빅제품 진열 W-N + 가전 3총사 */
 zoneRug("product",-24.5,-8,3.1,0xf2e8f6,1.0);zoneSignTap("✨ 빅제품 진열",-27.15,-8,Math.PI/2,"product",4.0);
 const bigProdItems={};   /* 점검용 — bench/big_products.py 가 진열대 제품을 찾는다 */
+/* ✨ 더마 아키텍트 — 일체형 슬림 스틱 뷰티 디바이스 (사진 기준).
+   진열대와 더마 아키텍트존이 같은 모델을 쓴다. 바닥이 y=0, 정면이 +z. */
+function buildDermaStick(scale){
+ const wrap=new THREE.Group();
+ const dg=new THREE.Group();dg.position.y=-.807;wrap.add(dg);
+ const dw=new THREE.MeshStandardMaterial({color:0xf8f6f2,roughness:.16,metalness:.05});
+ /* 몸통: 살짝 눌린 둥근 기둥 하나로 이어진 슬림 바디 (아래만 둥글게) */
+ const footD=SP(.137,0xf8f6f2,0,.865,0,dg);footD.scale.set(1,.42,.78);setMat(footD,dw);
+ const bodyD=CY(.131,.137,.58,0xf8f6f2,0,1.13,0,dg,32);bodyD.scale.z=.78;setMat(bodyD,dw);
+ /* 하단 중앙 세로 점 3개 */
+ [.93,.95,.97].forEach(y=>{const dt=SP(.008,0x6f747c,0,y,.105,dg);
+  setMat(dt,M(0x6f747c,.5));dt.castShadow=false;});
+ /* 중간 정면 검은 화면 — 빨간 SKIN FITNESS 버튼 */
+ const bez=RB(.175,.20,.014,0x0a0c10,0,1.18,.106,dg,.045);setMat(bez,MATDARKGLASS);
+ const scrTex=canvasTex(180,208,(ctx,w,h)=>{
+  ctx.clearRect(0,0,w,h);
+  rr(ctx,2,2,w-4,h-4,30);ctx.fillStyle="#0a0c10";ctx.fill();
+  const gr=ctx.createLinearGradient(0,0,w,h);
+  gr.addColorStop(0,"rgba(255,255,255,.18)");gr.addColorStop(.45,"rgba(255,255,255,0)");
+  rr(ctx,2,2,w-4,h-4,30);ctx.fillStyle=gr;ctx.fill();
+  ctx.fillStyle="#7d838c";ctx.font="700 15px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText("☀",w*.26,30);ctx.fillText("≡",w*.74,30);
+  rr(ctx,w/2-32,h/2-33,64,66,17);ctx.fillStyle="#c8322a";ctx.fill();
+  ctx.fillStyle="#fff";ctx.font="800 15px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  ctx.fillText("SKIN",w/2,h/2-10);ctx.fillText("FITNESS",w/2,h/2+9);});
+ const scr=new THREE.Mesh(new THREE.PlaneGeometry(.166,.19),
+  new THREE.MeshBasicMaterial({map:scrTex,transparent:true}));
+ scr.position.set(0,1.18,.1145);dg.add(scr);
+ /* 화면 바로 위 얇은 실버 링 + 어두운 이음선 */
+ const seamD=CY(.136,.136,.008,0x2a2e34,0,1.433,0,dg,32);seamD.scale.z=.78;
+ const silver=new THREE.MeshStandardMaterial({color:0xd7dde3,roughness:.22,metalness:.45});
+ const ringD=CY(.14,.14,.05,0xd7dde3,0,1.462,0,dg,32);ringD.scale.z=.78;setMat(ringD,silver);
+ /* 목·헤드: 앞쪽으로 살짝 기울어진 머리 */
+ const hd=new THREE.Group();hd.position.set(0,1.482,0);hd.rotation.x=.5;dg.add(hd);
+ const neckD=CY(.112,.128,.17,0xf8f6f2,0,.085,0,hd,28);neckD.scale.z=.78;setMat(neckD,dw);
+ const stD1=CY(.126,.126,.011,0xe8e4dd,0,.05,0,hd,28);stD1.scale.z=.78;stD1.castShadow=false;
+ const stD2=CY(.119,.119,.011,0xe8e4dd,0,.108,0,hd,28);stD2.scale.z=.78;stD2.castShadow=false;
+ const headD=CY(.101,.114,.23,0xf8f6f2,0,.285,0,hd,32);headD.scale.z=.78;setMat(headD,dw);
+ /* 헤드 끝면 — 핑크빛 LED 링 + 검은 반원 전극 2개 + 가운데 실버 원형 전극 */
+ const faceTex=canvasTex(256,256,(ctx,w,h)=>{
+  const c=w/2;ctx.clearRect(0,0,w,h);
+  ctx.beginPath();ctx.arc(c,c,c-2,0,7);ctx.fillStyle="#f3f0ea";ctx.fill();
+  const rgd=ctx.createRadialGradient(c,c,c*.52,c,c,c*.96);
+  rgd.addColorStop(0,"#ffa8ca");rgd.addColorStop(.58,"#ff7db1");rgd.addColorStop(1,"#ef4d89");
+  ctx.beginPath();ctx.arc(c,c,c*.94,0,7);ctx.fillStyle=rgd;ctx.fill();
+  ctx.beginPath();ctx.arc(c,c,c*.66,0,7);ctx.fillStyle="#1b1e24";ctx.fill();
+  ctx.lineWidth=c*.15;ctx.strokeStyle="#05070a";
+  ctx.beginPath();ctx.arc(c,c,c*.42,-1.15,1.15);ctx.stroke();
+  ctx.beginPath();ctx.arc(c,c,c*.42,Math.PI-1.15,Math.PI+1.15);ctx.stroke();
+  ctx.beginPath();ctx.arc(c,c,c*.2,0,7);ctx.fillStyle="#d9dde2";ctx.fill();
+  ctx.beginPath();ctx.arc(c,c,c*.12,0,7);ctx.fillStyle="#eef1f4";ctx.fill();});
+ const face=new THREE.Mesh(new THREE.CircleGeometry(.104,40),
+  new THREE.MeshBasicMaterial({map:faceTex,transparent:true}));
+ face.rotation.x=-Math.PI/2;face.position.set(0,.408,0);face.scale.y=.78;hd.add(face);
+ const ledD=mesh(new THREE.TorusGeometry(.086,.011,8,40),
+  new THREE.MeshBasicMaterial({color:0xff77ae,transparent:true,opacity:.9,
+   blending:THREE.AdditiveBlending,depthWrite:false}),0,.412,0,hd);
+ ledD.rotation.x=Math.PI/2;ledD.scale.y=.78;ledD.castShadow=false;
+ /* 불빛은 발광 링(Additive) 만으로 낸다 — 점광원을 더하면 쉐이더 유니폼이
+    한계에 걸리는 기기(소프트웨어 렌더)가 있어 오류가 난다. */
+ if(scale&&scale!==1)wrap.scale.setScalar(scale);
+ wrap.userData.stick=true;
+ return wrap;}
 (function(){const g=new THREE.Group();g.position.set(-27.4,0,-8);g.rotation.y=Math.PI/2;scene.add(g);
  RB(5.6,3.4,.5,PAL.white,0,1.7,-.2,g,.06);
  RB(5.3,3.1,.06,0xf3ead8,0,1.7,.07,g,.03).castShadow=false;
@@ -1675,17 +1738,30 @@ const bigProdItems={};   /* 점검용 — bench/big_products.py 가 진열대 �
   RB(.98,.09,.78,PAL.woodL,x,.75,.18,g,.03);
   RB(.98,.05,.05,PAL.woodD,x,.7,.55,g,.01).castShadow=false;
   const item=new THREE.Group();item.position.set(x,0,.18);g.add(item);
-  if(p[2]==="air"){ /* 엣모스피어 스카이: 둥근 타워 + 깊은 세로 슬릿 + 상단 타원 디스플레이 */
-   const bodyA=RB(.68,1.32,.54,0xf8f6f1,0,1.46,0,item,.2);setMat(bodyA,MATGLOSS);
-   RB(.7,.1,.56,0xe9e6de,0,.84,0,item,.05);
-   const slit=RB(.1,.92,.06,0x0d0e10,0,1.38,.26,item,.045);setMat(slit,MATDARKGLASS);
-   RB(.035,.8,.02,0x3a4a52,0,1.38,.3,item,.01).castShadow=false;
-   const disp=CY(.24,.24,.06,0x14181d,0,2.13,0,item,24);disp.scale.z=.68;setMat(disp,MATDARKGLASS);
-   [-.1,0,.1].forEach((dx,k)=>{const dot=SP(.025,[0x7ed957,0xff6a5a,0x8fd0ff][k],dx,2.17,0,item);
-    dot.material=new THREE.MeshBasicMaterial({color:[0x7ed957,0xff6a5a,0x8fd0ff][k]});dot.castShadow=false;});
-   const logo=signPlane("SKY",.3,.14,"#f8f6f1","#8a929a",52);
-   logo.position.set(.18,1.9,.28);item.add(logo);
-   [-.35,.35].forEach(dx=>RB(.03,.9,.4,0xe3e0d8,dx,1.4,0,item,.01).castShadow=false);
+  if(p[2]==="air"){ /* 엣모스피어 스카이 (사진 기준): 매끈한 흰 타워 + 양옆 연회색 트림
+        + 정면 위아래 둥근 검은 세로 슬릿 + 위쪽 안으로 경사진 검은 터치 패널 */
+   const airW=new THREE.MeshStandardMaterial({color:0xf8f6f1,roughness:.2,metalness:.04});
+   const airTrim=new THREE.MeshStandardMaterial({color:0xd9dde1,roughness:.34,metalness:.26});
+   const airDark=new THREE.MeshStandardMaterial({color:0x101216,roughness:.28,metalness:.28});
+   /* 바닥 받침 + 부드럽게 둥근 모서리의 매끈한 몸통 */
+   const plinth=RB(.66,.05,.50,0xe7e9eb,0,.825,0,item,.025);setMat(plinth,airTrim);
+   plinth.castShadow=false;
+   const bodyA=RB(.70,1.22,.54,0xf8f6f1,0,1.41,0,item,.085);setMat(bodyA,airW);
+   /* 양옆 은은한 연회색·실버 사이드 트림 */
+   [-1,1].forEach(sd=>{const tr=RB(.018,1.10,.46,0xd9dde1,.348*sd,1.40,0,item,.03);
+    setMat(tr,airTrim);tr.castShadow=false;});
+   /* 정면 중앙 — 위아래가 둥근 길쭉한 검은 세로 슬릿 */
+   const slit=RB(.082,.94,.045,0x0b0c0e,0,1.38,.258,item,.041);setMat(slit,airDark);
+   /* 위쪽 — 검은 터치 패널이 본체 어깨 안쪽으로 경사져 들어가 있다 (튀어나온 원반 없음) */
+   const panel=RB(.56,.02,.40,0x14161d,0,2.02,0,item,.02);setMat(panel,airDark);
+   panel.rotation.x=.12;
+   /* 작은 빨강·파랑 상태 불빛 */
+   [[0xff5a4a,-.06],[0x8fd0ff,-.005]].forEach(b=>{
+    const dot=SP(.009,b[0],b[1],2.030,.02,item);
+    dot.material=new THREE.MeshBasicMaterial({color:b[0]});dot.castShadow=false;});
+   /* 정면 오른쪽 위 — 본체 색과 자연스러운 작은 회색 글자 */
+   const logo=txtPlane("ATMOSPHERE SKY",.26,.036,"#8d9298",50);
+   logo.position.set(.155,1.89,.272);item.add(logo);
   }else if(p[2]==="water"){ /* 이스프링 퍼싯: 사선 패널 + UV + e로고 + 크롬 거위목 수전 */
    const bodyW=RB(.62,1.08,.5,0xf8f6f1,-.14,1.34,0,item,.17);setMat(bodyW,MATGLOSS);
    const baseW=RB(.64,.15,.52,0xb9bec4,-.14,.87,0,item,.05);
@@ -1769,62 +1845,8 @@ const bigProdItems={};   /* 점검용 — bench/big_products.py 가 진열대 �
    const pp=new THREE.Mesh(new THREE.PlaneGeometry(.125,.31),
     new THREE.MeshBasicMaterial({map:pt,transparent:true}));
    pp.rotation.x=-Math.PI/2;pp.position.set(0,1.256,.015);item.add(pp);
-  }else{ /* ✨ 더마 아키텍트 — 일체형 슬림 스틱 뷰티 디바이스 (사진 기준) */
-   const dw=new THREE.MeshStandardMaterial({color:0xf8f6f2,roughness:.16,metalness:.05});
-   /* 몸통: 살짝 눌린 둥근 기둥 하나로 이어진 슬림 바디 (아래만 둥글게) */
-   const footD=SP(.137,0xf8f6f2,0,.865,0,item);footD.scale.set(1,.42,.78);setMat(footD,dw);
-   const bodyD=CY(.131,.137,.58,0xf8f6f2,0,1.13,0,item,32);bodyD.scale.z=.78;setMat(bodyD,dw);
-   /* 하단 중앙 세로 점 3개 */
-   [.93,.95,.97].forEach(y=>{const dt=SP(.008,0x6f747c,0,y,.105,item);
-    setMat(dt,M(0x6f747c,.5));dt.castShadow=false;});
-   /* 중간 정면 검은 화면 — 빨간 SKIN FITNESS 버튼 */
-   const bez=RB(.175,.20,.014,0x0a0c10,0,1.18,.106,item,.045);setMat(bez,MATDARKGLASS);
-   const scrTex=canvasTex(180,208,(ctx,w,h)=>{
-    ctx.clearRect(0,0,w,h);
-    rr(ctx,2,2,w-4,h-4,30);ctx.fillStyle="#0a0c10";ctx.fill();
-    const gr=ctx.createLinearGradient(0,0,w,h);
-    gr.addColorStop(0,"rgba(255,255,255,.18)");gr.addColorStop(.45,"rgba(255,255,255,0)");
-    rr(ctx,2,2,w-4,h-4,30);ctx.fillStyle=gr;ctx.fill();
-    ctx.fillStyle="#7d838c";ctx.font="700 15px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("☀",w*.26,30);ctx.fillText("≡",w*.74,30);
-    rr(ctx,w/2-32,h/2-33,64,66,17);ctx.fillStyle="#c8322a";ctx.fill();
-    ctx.fillStyle="#fff";ctx.font="800 15px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
-    ctx.fillText("SKIN",w/2,h/2-10);ctx.fillText("FITNESS",w/2,h/2+9);});
-   const scr=new THREE.Mesh(new THREE.PlaneGeometry(.166,.19),
-    new THREE.MeshBasicMaterial({map:scrTex,transparent:true}));
-   scr.position.set(0,1.18,.1145);item.add(scr);
-   /* 화면 바로 위 얇은 실버 링 + 어두운 이음선 */
-   const seamD=CY(.136,.136,.008,0x2a2e34,0,1.433,0,item,32);seamD.scale.z=.78;
-   const silver=new THREE.MeshStandardMaterial({color:0xd7dde3,roughness:.22,metalness:.45});
-   const ringD=CY(.14,.14,.05,0xd7dde3,0,1.462,0,item,32);ringD.scale.z=.78;setMat(ringD,silver);
-   /* 목·헤드: 앞쪽으로 살짝 기울어진 머리 */
-   const hd=new THREE.Group();hd.position.set(0,1.482,0);hd.rotation.x=.5;item.add(hd);
-   const neckD=CY(.112,.128,.17,0xf8f6f2,0,.085,0,hd,28);neckD.scale.z=.78;setMat(neckD,dw);
-   const stD1=CY(.126,.126,.011,0xe8e4dd,0,.05,0,hd,28);stD1.scale.z=.78;stD1.castShadow=false;
-   const stD2=CY(.119,.119,.011,0xe8e4dd,0,.108,0,hd,28);stD2.scale.z=.78;stD2.castShadow=false;
-   const headD=CY(.101,.114,.23,0xf8f6f2,0,.285,0,hd,32);headD.scale.z=.78;setMat(headD,dw);
-   /* 헤드 끝면 — 핑크빛 LED 링 + 검은 반원 전극 2개 + 가운데 실버 원형 전극 */
-   const faceTex=canvasTex(256,256,(ctx,w,h)=>{
-    const c=w/2;ctx.clearRect(0,0,w,h);
-    ctx.beginPath();ctx.arc(c,c,c-2,0,7);ctx.fillStyle="#f3f0ea";ctx.fill();
-    const rgd=ctx.createRadialGradient(c,c,c*.52,c,c,c*.96);
-    rgd.addColorStop(0,"#ffa8ca");rgd.addColorStop(.58,"#ff7db1");rgd.addColorStop(1,"#ef4d89");
-    ctx.beginPath();ctx.arc(c,c,c*.94,0,7);ctx.fillStyle=rgd;ctx.fill();
-    ctx.beginPath();ctx.arc(c,c,c*.66,0,7);ctx.fillStyle="#1b1e24";ctx.fill();
-    ctx.lineWidth=c*.15;ctx.strokeStyle="#05070a";
-    ctx.beginPath();ctx.arc(c,c,c*.42,-1.15,1.15);ctx.stroke();
-    ctx.beginPath();ctx.arc(c,c,c*.42,Math.PI-1.15,Math.PI+1.15);ctx.stroke();
-    ctx.beginPath();ctx.arc(c,c,c*.2,0,7);ctx.fillStyle="#d9dde2";ctx.fill();
-    ctx.beginPath();ctx.arc(c,c,c*.12,0,7);ctx.fillStyle="#eef1f4";ctx.fill();});
-   const face=new THREE.Mesh(new THREE.CircleGeometry(.104,40),
-    new THREE.MeshBasicMaterial({map:faceTex,transparent:true}));
-   face.rotation.x=-Math.PI/2;face.position.set(0,.408,0);face.scale.y=.78;hd.add(face);
-   const ledD=mesh(new THREE.TorusGeometry(.086,.011,8,40),
-    new THREE.MeshBasicMaterial({color:0xff77ae,transparent:true,opacity:.9,
-     blending:THREE.AdditiveBlending,depthWrite:false}),0,.412,0,hd);
-   ledD.rotation.x=Math.PI/2;ledD.scale.y=.78;ledD.castShadow=false;
-   /* 불빛은 발광 링(Additive) 만으로 낸다 — 점광원을 더하면 쉐이더 유니폼이
-      한계에 걸리는 기기(소프트웨어 렌더)가 있어 오류가 난다. */
+  }else{ /* ✨ 더마 아키텍트 — 일체형 슬림 스틱 (buildDermaStick 헬퍼와 같은 모델) */
+   item.add(buildDermaStick(1));
   }
   const tag=signPlane("₩ · 프로모션",.52,.2,"#ffffff","#a8765e",40);
   tag.position.set(.18,.62,.42);tag.rotation.x=-.35;item.add(tag);
@@ -1842,15 +1864,18 @@ zoneRug("derma",30,-13,3.1,0xf6e8ee,1.0);zoneSignTap("✨ 더마 아키텍트",3
  [[-.5,-1.5],[.5,-1.5],[-.5,1.5],[.5,1.5]].forEach(p=>CY(.05,.04,.35,PAL.woodD,p[0],.18,p[1],g,8));
  CY(.3,.24,.5,PAL.woodL,1.05,.25,-1.2,g,14);SP(.16,PAL.sage,1.05,.68,-1.2,g);
  RB(1.0,.14,2.6,0xf3e2d2,0,.98,.35,g,.06).castShadow=false;
- const dev=RB(.55,1.05,.45,0xf6ece2,-1.05,.95,-1.15,g,.16);
- dev.material=new THREE.MeshStandardMaterial({color:0xf6ece2,roughness:.3,metalness:.08});
- RB(.38,.5,.04,0x2a2430,-1.05,1.15,-.91,g,.03).material=MATDARKGLASS;
- const dhead=CY(.12,.16,.3,0xe8c9b8,-.62,1.5,-1.0,g,16);
- dhead.material=new THREE.MeshStandardMaterial({color:0xe8c9b8,roughness:.3,metalness:.35});
- const cable=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-.62,1.36,-1.0),new THREE.Vector3(-.45,1.0,-.8),
-  new THREE.Vector3(-.8,.6,-.9),new THREE.Vector3(-1.0,.48,-1.05)]),20,.025,8),
-  M(0xd8c4ae,.7),0,0,0,g);cable.castShadow=false;
+ /* 🆕 새 더마 아키텍트 스틱 — 베드 옆 거치대 위 + 베드 위에 한 대 (옛 네모 장치·케이블 제거) */
+ const standM=new THREE.MeshStandardMaterial({color:0xf1ece2,roughness:.38,metalness:.12});
+ const standSilver=new THREE.MeshStandardMaterial({color:0xd7dde3,roughness:.24,metalness:.5});
+ setMat(CY(.24,.28,.05,0xe8e2d6,-1.02,.03,-1.15,g,24),M(0xe8e2d6,.6)).castShadow=false;
+ setMat(CY(.045,.05,.88,0xe8e2d6,-1.02,.48,-1.15,g,18),standM);
+ setMat(CY(.17,.19,.035,0xf6f1e6,-1.02,.92,-1.15,g,24),standSilver);
+ setMat(mesh(new THREE.TorusGeometry(.145,.016,8,26),standSilver,-1.02,.94,-1.15,g),
+  standSilver).rotation.x=Math.PI/2;
+ const stick1=buildDermaStick(.72);stick1.position.set(-1.02,.935,-1.15);g.add(stick1);
+ /* 케어 베드 위에도 한 대 — 화면이 위로 보이게 놓아 둔 모습 */
+ const stick2=buildDermaStick(.48);stick2.position.set(.06,1.13,.78);
+ stick2.rotation.set(-Math.PI/2,0,.12);g.add(stick2);
  [[1.0,.7,0xe8c9b8],[1.18,.55,0xf3e4da],[.85,.45,0xd9b98c]].forEach(b=>{
   CY(.09,.09,b[1],b[2],b[0],.5+b[1]/2,.9,g,14).castShadow=false;
   CY(.05,.05,.09,0xc9a86a,b[0],.55+b[1],.9,g,10).castShadow=false;});
@@ -3021,21 +3046,70 @@ function makeCharacter(opts){
   SP(.13,skin,0,-.66,0,sh);
   sh.rotation.z=side*.18;return sh;}
  const armL=arm(-1),armR=arm(1);
- /* 🍳 요리 소품 — 퀸쿡존 자리에 앉으면 프라이팬과 김이 나타난다.
+ /* 팔 조준(2자유도) — 몸 기준 목표점 쪽으로 어깨에서 팔을 뻗는다.
+    손은 어깨에서 .66 아래에 있으므로, 목표가 더 멀면 그 방향으로 뻗기만 한다.
+    (요리할 때 뚜껑을 든 왼손·국자를 든 오른손 위치를 계산하는 데 쓴다) */
+ const shX=male?.48:.44;
+ const _handL=new THREE.Vector3(),_handR=new THREE.Vector3();
+ function aimArm(armv,side,tx,ty,tz){
+  const dx=tx-shX*side,dy=ty-1.5,dz=tz;
+  const len=Math.hypot(dx,dy,dz)||1e-4;
+  const ux=Math.max(-1,Math.min(1,dx/len));
+  armv.rotation.z=Math.asin(ux);
+  armv.rotation.x=Math.atan2(-dz/len,-dy/len);
+  armv.rotation.y=0;
+  return len;}
+ function handAt(armv,side,out){
+  out.set(0,-.66,0).applyEuler(armv.rotation);
+  out.x+=shX*side;out.y+=1.5;return out;}
+ /* 🍳 요리 소품 — 퀸쿡존 자리에 앉으면 퀸 스테인리스 냄비·뚜껑·국자가 나타난다.
     (다른 사람 화면에서도 presence 의 act="cook" 으로 같이 재생된다.) */
  const cookG=new THREE.Group();cookG.visible=false;body.add(cookG);
+ /* 냄비 위치(몸 기준) — 뚜껑·국자·김도 이 좌표를 따른다 */
+ const POT={x:.12,z:.58,rim:1.17,soup:1.135};
+ const steelPot=new THREE.MeshStandardMaterial({color:0xe9edf1,roughness:.26,metalness:.45,
+  emissive:0x2e3338,emissiveIntensity:.2,side:THREE.DoubleSide});
+ const steelDark=new THREE.MeshStandardMaterial({color:0xc9cfd6,roughness:.32,metalness:.4,
+  emissive:0x252a2e,emissiveIntensity:.2});
+ /* 암웨이 퀸 스테인리스 냄비 — 실버 원통 + 양쪽 손잡이 + 따뜻한 국물 */
  (function(){
-  const pan=new THREE.Group();pan.position.set(.02,1.22,.66);
-  pan.rotation.set(-.32,0,0);cookG.add(pan);
-  const dish=new THREE.Mesh(new THREE.CylinderGeometry(.3,.24,.07,24),MATBLACK);
-  dish.position.y=0;dish.castShadow=false;pan.add(dish);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.3,.028,8,26),
-   new THREE.MeshStandardMaterial({color:0x3a3d42,roughness:.45,metalness:.5}));
-  rim.rotation.x=Math.PI/2;rim.position.y=.035;pan.add(rim);
-  const food=new THREE.Mesh(new THREE.SphereGeometry(.11,14,10),
-   M(0xe8a24a,.9));food.scale.set(1.5,.6,1.5);food.position.y=.05;pan.add(food);
-  const handle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.04,.42,10),M(0x8a5f3d,.8));
-  handle.rotation.z=Math.PI/2;handle.position.set(-.5,-.01,0);pan.add(handle);
+  const pg=new THREE.Group();pg.position.set(POT.x,0,POT.z);cookG.add(pg);
+  /* 벽은 열린 원통(양면) — 위에서 보면 국물·국자 머리가 보인다 */
+  mesh(new THREE.CylinderGeometry(.235,.203,.30,32,1,true),steelPot,0,POT.rim-.15,0,pg);
+  mesh(new THREE.CylinderGeometry(.203,.198,.03,32),steelDark,0,POT.rim-.295,0,pg);
+  const lip=mesh(new THREE.TorusGeometry(.235,.016,10,32),steelDark,0,POT.rim,0,pg);
+  lip.rotation.x=Math.PI/2;
+  [-1,1].forEach(sd=>{const hd=mesh(new THREE.TorusGeometry(.068,.017,8,16,Math.PI),
+   steelDark,.235*sd,POT.rim-.075,0,pg);hd.rotation.z=sd>0?-Math.PI/2:Math.PI/2;});
+  /* 따뜻한 국물 + 건더기 */
+  mesh(new THREE.CylinderGeometry(.219,.212,.03,32),M(0xd9843f,.66),0,POT.soup,0,pg);
+  [[-.07,.05,.03,.03],[.06,-.03,.028,.026],[-.02,-.09,.024,.023],[.09,.08,.02,.021]]
+   .forEach(f=>{const bit=mesh(new THREE.SphereGeometry(f[3],10,8),
+    M([0xe8c37a,0xc9563f,0x8fae6a,0xe8b06a][Math.round(f[0]*10)%4],.85),f[0],POT.soup+.02,f[1],pg);
+    bit.scale.y=.6;bit.castShadow=false;});
+ })();
+ /* 뚜껑 — 왼손에 들려 있다 (실버 돌 + 가운데 손잡이) */
+ const lidG=new THREE.Group();cookG.add(lidG);
+ (function(){
+  const dome=mesh(new THREE.SphereGeometry(.238,26,12,0,Math.PI*2,0,Math.PI/2),steelPot,0,-.075,0,lidG);
+  dome.scale.y=.44;
+  const rimL=mesh(new THREE.TorusGeometry(.238,.014,10,32),steelDark,0,-.075,0,lidG);
+  rimL.rotation.x=Math.PI/2;
+  mesh(new THREE.CylinderGeometry(.045,.06,.03,18),steelDark,0,-.012,0,lidG);
+  mesh(new THREE.CylinderGeometry(.028,.028,.05,14),steelDark,0,.016,0,lidG);
+  const kn=mesh(new THREE.SphereGeometry(.045,16,12),steelDark,0,.045,0,lidG);
+  kn.scale.y=.62;
+ })();
+ /* 국자 — 오른손에 들려 냄비 안을 휘젓는다 (손잡이 + 둥근 국자 머리) */
+ const ladleG=new THREE.Group();cookG.add(ladleG);
+ (function(){
+  const handle=mesh(new THREE.CylinderGeometry(.017,.019,.28,10),steelDark,0,-.14,0,ladleG);
+  handle.castShadow=false;
+  mesh(new THREE.CylinderGeometry(.02,.02,.03,10),steelPot,0,-.006,0,ladleG);
+  const bowl=mesh(new THREE.SphereGeometry(.078,18,12,0,Math.PI*2,0,Math.PI*.62),steelPot,0,-.29,0,ladleG);
+  bowl.scale.y=.8;
+  mesh(new THREE.SphereGeometry(.068,14,10,0,Math.PI*2,Math.PI*.46,Math.PI*.16),
+   M(0xd9843f,.66),0,-.29,0,ladleG).castShadow=false;
  })();
  const steamCv=document.createElement("canvas");steamCv.width=192;steamCv.height=192;
  const steamTex=crispTex(steamCv);
@@ -3045,7 +3119,11 @@ function makeCharacter(opts){
    c.arc(p[0],p[1],p[2],0,7);c.fill();});steamTex.needsUpdate=true;})();
  const steam=new THREE.Sprite(new THREE.SpriteMaterial({map:steamTex,transparent:true,
   depthWrite:false,opacity:.85}));
- steam.scale.set(.6,.6,1);steam.position.set(.02,1.55,.66);cookG.add(steam);
+ steam.scale.set(.6,.6,1);steam.position.set(POT.x,1.30,POT.z);cookG.add(steam);
+ /* 김은 두 갈래로 계속 올라간다 (한 갈래만 있으면 중간에 끊겨 보인다) */
+ const steam2=new THREE.Sprite(new THREE.SpriteMaterial({map:steamTex,transparent:true,
+  depthWrite:false,opacity:.85}));
+ steam2.scale.set(.5,.5,1);steam2.position.set(POT.x+.05,1.45,POT.z-.03);cookG.add(steam2);
  /* 머리 */
  const headG=new THREE.Group();headG.position.y=2.18;body.add(headG);
  const head=SP(.56,skin,0,0,0,headG);head.scale.set(1,.94,.96);
@@ -3212,21 +3290,37 @@ function makeCharacter(opts){
      armL.rotation.x=armR.rotation.x=-.85;body.rotation.x=.22;}
     else{armL.rotation.x=armR.rotation.x=-.35;body.rotation.x=0;
      body.position.y=-.42+Math.sin(performance.now()*.002+this.phase)*.015;}
-    /* 🍳 요리하기 — 왼손으로 팬을 잡고 오른손으로 젓고, 가끔 한 번 뒤집는다. */
+    /* 🍳 요리하기 — 왼손으로 냄비 뚜껑을 열어 든 채 옆에 들고, 오른손 국자로
+       냄비 안을 동글동글 휘젓는다. 뚜껑은 대부분 열려 있고, 가끔 냄비 위로
+       살짝 내려 들여다보았다가 다시 든다. */
     if(this.cook&&!this.bike){
      const t=performance.now()*.001;
      cookG.visible=true;
-     armL.rotation.x=-1.18;armL.rotation.z=-.7;
-     const flip=Math.max(0,Math.sin(t*1.15)-.93)*7;
-     armR.rotation.x=-1.12+Math.sin(t*7.2)*.2-flip;
-     armR.rotation.z=.7+Math.cos(t*7.2)*.16;
-     headG.rotation.x=.3;headG.rotation.y=Math.sin(t*1.5)*.14;
-     body.position.y=-.42+Math.sin(t*3.6)*.02;
-     if(steam){steam.position.y=1.5+((t*.35)%1)*.55;
-      steam.material.opacity=.75*Math.max(0,1-((t*.6)%1));
-      steam.scale.setScalar(.5+((t*.35)%1)*.35);}
+     const cyc=(t%10.5)/10.5;
+     const dip=cyc>.6?Math.sin(Math.min(1,(cyc-.6)/.4)*Math.PI):0;
+     aimArm(armL,-1,-.66+dip*.66,1.62-Math.sin(t*1.5)*.02-dip*.06,.34+dip*.21);
+     handAt(armL,-1,_handL);
+     lidG.position.copy(_handL);lidG.position.y-=.055;
+     lidG.rotation.set(.26+dip*.10,0,.20-dip*.20);
+     /* 오른손 국자 — Math.sin·Math.cos 로 냄비 안 원운동 */
+     const a=t*2.3;
+     aimArm(armR,1,POT.x+Math.cos(a)*.085,1.44,POT.z+Math.sin(a)*.085);
+     handAt(armR,1,_handR);
+     ladleG.position.copy(_handR);
+     ladleG.rotation.set(-.44+Math.sin(a)*.10,0,Math.cos(a)*.12);
+     headG.rotation.x=.26;headG.rotation.y=Math.sin(t*.8)*.10;
+     body.rotation.x=.05;
+     body.position.y=-.42+Math.sin(t*3.4)*.015;
+     if(steam){const sp=(t*.32)%1;
+      steam.position.set(POT.x+Math.sin(t*1.1)*.03,1.18+sp*.55,POT.z);
+      steam.material.opacity=.95*(1-sp)*(1-dip*.6);
+      steam.scale.setScalar(.62+sp*.55);
+      const sp2=(sp+.5)%1;
+      steam2.position.set(POT.x-.05+Math.sin(t*1.3+1)*.04,1.18+sp2*.55,POT.z+.03);
+      steam2.material.opacity=.9*(1-sp2)*(1-dip*.6);
+      steam2.scale.setScalar(.55+sp2*.55);}
     }else if(cookG.visible){
-     cookG.visible=false;headG.rotation.x=0;
+     cookG.visible=false;headG.rotation.x=0;body.rotation.x=0;
      armL.rotation.z=-.18;armR.rotation.z=.18;}
     headG.rotation.y=Math.sin(performance.now()*.0007+this.phase)*(this.cook?.1:.22);return;}
    body.rotation.x=0;
