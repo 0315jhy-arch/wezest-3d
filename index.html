@@ -244,6 +244,7 @@ html,body{margin:0;height:100%;min-height:100%;min-height:-webkit-fill-available
 .bk-para{font-size:15px;line-height:1.9;color:#3d2c1e;background:#fffdf5;border:1px solid #f0e2c4;border-radius:14px;padding:11px 13px;max-height:32vh;overflow-y:auto;word-break:keep-all}
 .bk-w{margin-right:2px;border-radius:4px;transition:background .12s,color .12s}
 .bk-w.done{background:#dff0cf;color:#3f6b2a;font-weight:800}
+.bk-para.read-done{border-color:#9dc47f;background:#f3fbea;box-shadow:0 0 0 2px #d8efc4 inset}
 .bk-prg{height:6px;border-radius:999px;background:#f0e4cb;overflow:hidden;margin-top:9px}
 .bk-prg i{display:block;height:100%;width:0;background:#6f9a5e;transition:width .2s}
 .bk-ratio{font-size:11.5px;color:#a08a6c;margin-top:5px;text-align:right}
@@ -5285,9 +5286,9 @@ function bookGo(dir,auto){
 
 /* ── 마이크 따라 읽기 ── */
 let bookMic={on:false,mode:"",rec:null,stream:null,ac:null,analyser:null,buf:null,level:0,
- fin:"",inter:"",lastVoice:0,voiceSec:0,paraSec:0,advAt:0,restart:null};
+ fin:"",inter:"",lastVoice:0,voiceSec:0,paraSec:0,advAt:0,restart:null,advPending:false,advTimer:null};
 let bookInt=null,bookRaf=0;
-function bookMicSkillReset(){bookMic.fin="";bookMic.inter="";bookMic.paraSec=0;
+function bookMicSkillReset(){bookCancelAdvance();bookMic.fin="";bookMic.inter="";bookMic.paraSec=0;
  const rg=document.getElementById("bkPrg");if(rg)rg.style.width="0%";
  bookPaintMatch(bookMatch(""));
  const rec=document.getElementById("bkRec");
@@ -5295,13 +5296,46 @@ function bookMicSkillReset(){bookMic.fin="";bookMic.inter="";bookMic.paraSec=0;
   :"🎙️ 아래 버튼을 누르고 소리 내어 읽어 보세요";
 }
 function bookTail(s,n){s=String(s||"").trim();return s.length>n?s.slice(-n):s;}
+/* ── 다 읽었는지 — 예전에는 70%만 되면 저절로 넘어가서 다 읽기 전에 페이지가 바뀌었다.
+   이제는 끝까지 읽었을 때만 넘긴다: 95% 이상이거나, 90% 이상이면서 마지막 두 어절 중
+   하나를 읽었을 때. ── */
+function bookReadDone(m){
+ if(!m||!m.total)return false;
+ if(m.ratio>=0.95)return true;
+ if(m.ratio<0.9)return false;
+ const words=bookParaWords(),tail=[];
+ for(let i=words.length-1;i>=0&&tail.length<2;i--){
+  const t=m.tokOfWord[i];if(t>=0)tail.push(t);}
+ return tail.some(t=>m.hit[t]);}
+/* 다 읽으면 1초 동안 완료 표시를 보여 준 뒤 다음 문단으로 넘어간다 */
+function bookArmAdvance(){
+ if(bookMic.advPending)return;
+ bookMic.advPending=true;
+ const sel=bookSel,para=bookPara;
+ const pe=document.getElementById("bkPara");if(pe)pe.classList.add("read-done");
+ const rg=document.getElementById("bkPrg");if(rg)rg.style.width="100%";
+ const ra=document.getElementById("bkRatio");if(ra)ra.textContent="🎉 이 문단 끝까지 읽었어요";
+ const rec=document.getElementById("bkRec");
+ if(rec)rec.textContent="🎉 끝까지 읽었어요! 잠시 뒤 다음 문단으로 넘어갑니다";
+ bookMic.advTimer=setTimeout(()=>{
+  bookMic.advPending=false;bookMic.advTimer=null;
+  if(!bookMic.on)return;                       /* 그새 멈췄거나 시트를 닫았다 */
+  if(bookSel!==sel||bookPara!==para)return;     /* 그새 다른 문단으로 갔다 */
+  if(!document.getElementById("bkPara"))return;
+  bookGo(1,true);
+ },1000);}
+function bookCancelAdvance(){
+ bookMic.advPending=false;
+ if(bookMic.advTimer){clearTimeout(bookMic.advTimer);bookMic.advTimer=null;}
+ const pe=document.getElementById("bkPara");if(pe)pe.classList.remove("read-done");}
 function bookApplyMatch(){
+ if(bookMic.advPending)return;                 /* 이미 다 읽음 — 완료 표시를 보여 주는 중 */
  const heard=(bookMic.fin+" "+(bookMic.inter||"")).trim();
  const m=bookMatch(heard);
  bookPaintMatch(m);
  const rec=document.getElementById("bkRec");
  if(rec)rec.textContent=heard?("🎙️ 인식 중: "+bookTail(heard,90)):"🎙️ 듣는 중 … 소리 내어 읽어 주세요";
- if(m.ratio>=0.7&&Date.now()-(bookMic.advAt||0)>1500){bookMic.advAt=Date.now();bookGo(1,true);}
+ if(bookReadDone(m))bookArmAdvance();
 }
 function bookStartSR(SR){
  let rec=null;
@@ -5390,6 +5424,7 @@ function bookMicStart(){
 function bookMicStop(quiet){
  const was=bookMic.on;
  bookMic.on=false;bookMic.mode="";
+ bookCancelAdvance();
  clearTimeout(bookMic.restart);bookMic.restart=null;
  if(bookMic.rec){const r=bookMic.rec;bookMic.rec=null;
   try{r.onend=null;r.onresult=null;r.onerror=null;r.stop();}catch(e){}}
@@ -5403,6 +5438,22 @@ function bookMicStop(quiet){
  if(was&&!quiet)toast("⏸ 따라 읽기를 멈췄어요 · 오늘 "+fmt(bookSec())+" 읽었어요");
  bookPaintClock();
 }
+/* 한 문단을 다 읽는 데 걸리는 시간 — 1초에 3자씩 읽는 셈으로 넉넉하게 잡는다 */
+function bookReadNeed(){const t=String((BOOKS[bookSel]&&BOOKS[bookSel].lines[bookPara])||"");
+ return Math.max(12,Math.round(t.length/3));}
+/* 소리 크기(분석기) 모드 한 초 — 쌓인 시간만큼 진행률을 보여 준다.
+   소리만으로는 '끝까지 읽었다'를 알 수 없으니 자동으로 넘기지 않는다.
+   (예전에는 절반쯤에서 저절로 다음 문단으로 넘어갔다.) */
+function bookFbTick(voice){
+ bookMic.paraSec=(bookMic.paraSec||0)+1;
+ const need=bookReadNeed();
+ const r=Math.min(1,bookMic.paraSec/need);
+ const rg=document.getElementById("bkPrg");if(rg)rg.style.width=Math.round(r*100)+"%";
+ const rec=document.getElementById("bkRec");
+ if(rec)rec.textContent=!voice?"🎤 듣는 중 … 소리 내어 읽어 주세요"
+  :r>=1?"🎉 이 문단 다 읽었어요 · ⏭ 다음 문단을 눌러 주세요"
+  :"🎤 소리가 들려요 · 이 문단 "+Math.round(r*100)+"%";
+ return r;}
 /* 1초마다: 소리가 들린 동안 시간을 쌓고, 화면(시계·어절·목소리)을 다시 그린다 */
 function bookLoop(){
  if(!document.getElementById("bkClock")){bookMicStop(true);
@@ -5416,16 +5467,7 @@ function bookLoop(){
   const voice=Date.now()-(bookMic.lastVoice||0)<5000;
   if(voice){bookMic.voiceSec=(bookMic.voiceSec||0)+1;
    bookAddSec(1);}
-  if(bookMic.mode==="fb"&&voice){
-   bookMic.paraSec=(bookMic.paraSec||0)+1;
-   const need=Math.max(12,Math.round(String(BOOKS[bookSel].lines[bookPara]||"").length/4));
-   const r=Math.min(.95,bookMic.paraSec/need);
-   const rg=document.getElementById("bkPrg");if(rg)rg.style.width=Math.round(r*100)+"%";
-   const rec=document.getElementById("bkRec");
-   if(rec)rec.textContent=voice?("🎤 소리가 들려요 · 이 문단 "+Math.round(r*100)+"%")
-    :"🎤 듣는 중 … 소리 내어 읽어 주세요";
-   if(r>=0.7&&Date.now()-(bookMic.advAt||0)>1500){bookMic.advAt=Date.now();bookGo(1,true);}
-  }
+  if(bookMic.mode==="fb"&&voice){bookFbTick(true);}
  }
  bookPaintClock();
 }
@@ -6380,7 +6422,7 @@ if(!bgmUserOff)bgmPrepare();
 bgmPaint();
 
 /* ===== 타이머/HUD ===== */
-let hudTick=0,saveTick=0;
+let hudTick=0,hudLast=0,saveTick=0;
 function fmt(sec){sec=Math.max(0,Math.round(sec));
  return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");}
 function updateTimer(dt){
@@ -6412,6 +6454,7 @@ function hudActionsFor(zone){
   stamp:{icon:"📋",label:"10코어 판",fn:()=>{if(entered)openStampSheet();}},
   music:{icon:"🎵",label:"운동 음악",fn:()=>toggleBgm()},
   audio:{icon:"🎧",label:"음원 강의",fn:()=>{if(entered)openZoneSheet("audio");}},
+  book:{icon:"📖",label:"책 선택",fn:()=>{if(entered)openZoneSheet("book");}},
   cafe:{icon:"☕",label:"것모닝 인증",fn:()=>{if(entered)openZoneSheet("cafe");}},
   soop:{icon:"🎥",label:"SOOP 미팅",fn:()=>{if(entered)openSoopSheet();}},
   queen:{icon:"🍳",label:"레시피 보기",fn:()=>{if(entered)openZoneSheet("queen");}},
@@ -6419,7 +6462,7 @@ function hudActionsFor(zone){
   talk:{icon:"💬",label:"한마디",fn:()=>document.getElementById("talkBtn").click()},
   promise:{icon:"🤝",label:"약속",fn:()=>{if(entered)openPromiseSheet();}}};
  if(currentSeat&&currentSeat.timer==="ride")return [A.music,A.audio,A.promise];
- if(currentSeat&&currentSeat.timer==="book")return [A.stamp,A.board];
+ if(currentSeat&&currentSeat.timer==="book")return [A.stamp,A.book,A.board];
  if(currentSeat&&currentSeat.timer==="audio")return [A.audio,A.stamp];
  if(currentSeat&&currentSeat.timer==="massage")return [A.stamp,A.board];
  if(currentSeat&&currentSeat.timer==="derma")return [A.stamp,A.board];
@@ -6427,7 +6470,7 @@ function hudActionsFor(zone){
  if(zone.includes("SOOP"))return [A.soop,A.stamp];
  if(zone.includes("퀸"))return [A.queen,A.stamp];
  if(zone.includes("라이드")||zone.includes("운동"))return [A.music,A.audio,A.promise];
- if(zone.includes("책")||zone.includes("독서"))return [A.stamp,A.board];
+ if(zone.includes("책")||zone.includes("독서"))return [A.stamp,A.book,A.board];
  if(zone.includes("음원"))return [A.audio,A.stamp];
  return [A.stamp,A.promise,A.wish,A.talk];}
 let hudKey="";
@@ -6496,7 +6539,10 @@ function stepFrame(){
   for(let i=0;i<pos.count;i++){let y=pos.getY(i)-dt*1.6;if(y<0)y=16;pos.setY(i,y);}
   pos.needsUpdate=true;}
  updateTimer(dt);
- hudTick+=dt;if(hudTick>.3){hudTick=0;updateHud();placeEmoteBar();}
+ /* HUD 갱신은 화면 프레임이 아니라 실제 시간으로 잰다 — 프레임이 느린 기기에서
+    dt 상한(.05) 때문에 HUD 가 몇 초씩 뒤처지던 것을 막는다. */
+ const hudNow=performance.now();
+ if(hudNow-hudLast>300){hudLast=hudNow;updateHud();placeEmoteBar();}
  /* 카메라 추적 (입장 인트로 중에는 연출 경로) */
  if(intro){
   const k=Math.min(1,(now-intro.t0)/intro.dur);
@@ -6645,6 +6691,21 @@ window.__w3d={renderer,scene,camera,ready:true,
   reset:()=>{bookResetSec();return bookSec();},
   done:()=>!!core.checked.book,
   match:(t)=>{const m=bookMatch(t);return{ratio:m.ratio,found:m.found,total:m.total};},
+  /* 점검용 — 다 읽음 판정(95%, 또는 90%+마지막 어절)과 자동 넘김 상태 */
+  doneRead:(t)=>{const m=bookMatch(t);return{ok:bookReadDone(m),ratio:m.ratio,
+   found:m.found,total:m.total};},
+  adv:()=>({pending:!!bookMic.advPending,para:bookPara,
+   prg:(document.getElementById("bkPrg")||{style:{}}).style.width,
+   ratio:((document.getElementById("bkRatio")||{}).textContent||""),
+   rec:((document.getElementById("bkRec")||{}).textContent||""),
+   doneClass:!!(document.getElementById("bkPara")&&
+    document.getElementById("bkPara").classList.contains("read-done"))}),
+  /* 점검용 — 소리 크기 모드에서 n초 동안 소리가 들린 것으로 만든다 */
+  fbTick:(n)=>{for(let i=0;i<(n||1);i++)bookFbTick(true);
+   return{para:bookPara,paraSec:bookMic.paraSec||0,need:bookReadNeed(),
+    prg:(document.getElementById("bkPrg")||{style:{}}).style.width,
+    rec:((document.getElementById("bkRec")||{}).textContent||"")};},
+  need:()=>bookReadNeed(),
   hear:(t)=>{bookMic.fin=bookTail(bookMic.fin+" "+t,700);bookMic.inter="";
    bookMic.lastVoice=Date.now();bookApplyMatch();return{para:bookPara,ratio:bookMatch(bookMic.fin).ratio,matched:document.querySelectorAll("#bkPara .bk-w.done").length};},
   matched:()=>document.querySelectorAll("#bkPara .bk-w.done").length,
