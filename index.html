@@ -695,6 +695,15 @@ function signPlane(text,w,h,bg,fg,size){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
   new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
  return m;}
+/* 테두리 없이 글자만 얹는 판 (제품에 인쇄된 로고처럼) */
+function txtPlane(text,w,h,fg,size){
+ const tex=canvasTex(768,Math.round(768*h/w),(ctx,cw,ch)=>{
+  ctx.clearRect(0,0,cw,ch);
+  ctx.fillStyle=fg;ctx.font="800 "+(size||54)+"px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(text,cw/2,ch/2);});
+ return new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+  new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));}
 /* 벽 부착 간판: 월넛 백보드 + 골드 프레임 + 상단 조명바 (부스 이름 간판 통일)
    글씨 크기는 그대로, 네모(간판) 크기만 글씨 실측 폭에 맞게 줄인다 */
 function signBoard(parent,text,w,h,fg){
@@ -1656,11 +1665,12 @@ chair(27.8,9.8,Math.PI*1.25,0xa9c4ae,null,"마음 나눔방");
 roundTable(28.8,8,.6,PAL.woodL);
 /* ✨ 빅제품 진열 W-N + 가전 3총사 */
 zoneRug("product",-24.5,-8,3.1,0xf2e8f6,1.0);zoneSignTap("✨ 빅제품 진열",-27.15,-8,Math.PI/2,"product",4.0);
+const bigProdItems={};   /* 점검용 — bench/big_products.py 가 진열대 제품을 찾는다 */
 (function(){const g=new THREE.Group();g.position.set(-27.4,0,-8);g.rotation.y=Math.PI/2;scene.add(g);
  RB(5.6,3.4,.5,PAL.white,0,1.7,-.2,g,.06);
  RB(5.3,3.1,.06,0xf3ead8,0,1.7,.07,g,.03).castShadow=false;
  const prods=[["이스프링",0x9db8b0,"water"],["엣모스피어\n스카이",0xb7c3bd,"air"],["더마\n아키텍트",0xe3c2b4,"derma"],
-  ["옵티미스트",0xd3c6bd,"humid"],["리플렉스\n1699",0xd8d2c4,"reflexer"]];
+  ["옵티미스트",0xd3c6bd,"humid"],["리플렉서\n1699",0xd8d2c4,"reflexer"]];
  prods.forEach((p,i)=>{const x=-2.2+i*1.1;
   RB(.98,.09,.78,PAL.woodL,x,.75,.18,g,.03);
   RB(.98,.05,.05,PAL.woodD,x,.7,.55,g,.01).castShadow=false;
@@ -1719,37 +1729,109 @@ zoneRug("product",-24.5,-8,3.1,0xf2e8f6,1.0);zoneSignTap("✨ 빅제품 진열",
    const logo=signPlane("OPTIMIST",.5,.14,"#f8f6f1","#9aa2aa",44);
    logo.position.set(0,1.82,.37);item.add(logo);
    [-.36,.36].forEach(dx=>RB(.04,.85,.3,0xe3e0d8,dx,1.35,0,item,.01).castShadow=false);
-  }else if(p[2]==="reflexer"){ /* 리플렉스 1699 미니 */
-   const bodyR=RB(.64,.98,.54,0xf8f6f1,0,1.3,0,item,.24);setMat(bodyR,MATGLOSS);
-   RB(.68,.2,.58,0x9aa0a8,0,.89,0,item,.08);
-   [-.17,.17].forEach(dx=>{
-    const hole=CY(.14,.11,.2,0x17130f,dx,1.72,.04,item,18);hole.scale.z=1.35;
-    const rim=mesh(new THREE.TorusGeometry(.145,.03,8,22),M(0xd8dce2,.35),dx,1.8,.04,item);
-    rim.rotation.x=Math.PI/2;rim.scale.y=1.35;});
-   const panel=RB(.3,.06,.24,0x2a2e34,0,1.8,-.18,item,.03);setMat(panel,MATDARKGLASS);
-   const label=signPlane("1699",.34,.15,"#f8f6f1","#5a6470",52);
-   label.position.set(0,1.18,.28);item.add(label);
-  }else{ /* 더마 아키텍트 디바이스 */
-   const bodyD=RB(.52,1.12,.44,0xf6ece2,0,1.36,0,item,.16);
-   bodyD.material=new THREE.MeshStandardMaterial({color:0xf6ece2,roughness:.3,metalness:.08});
-   RB(.54,.12,.46,0xd9b98c,0,.85,0,item,.05);
-   const scrD=RB(.36,.5,.04,0x2a2430,0,1.56,.23,item,.03);setMat(scrD,MATDARKGLASS);
-   const glow=signPlane("✨",.2,.2,"#2a2430","#ffd9a8",56);
-   glow.position.set(0,1.56,.26);item.add(glow);
-   const head=CY(.13,.17,.3,0xe8c9b8,.34,1.72,.1,item,18);
-   head.material=new THREE.MeshStandardMaterial({color:0xe8c9b8,roughness:.3,metalness:.35});
-   const tip=CY(.09,.11,.08,0xc9a86a,.34,1.9,.1,item,16);
-   tip.material=new THREE.MeshStandardMaterial({color:0xc9a86a,roughness:.25,metalness:.7});
-   const cable=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-    new THREE.Vector3(.34,1.58,.1),new THREE.Vector3(.48,1.25,.22),
-    new THREE.Vector3(.3,.98,.3),new THREE.Vector3(.08,.9,.2)]),20,.022,8),
-    M(0xd8c4ae,.7),0,0,0,item);cable.castShadow=false;
-   const logo=signPlane("DERMA",.42,.15,"#f6ece2","#a8765e",44);
-   logo.position.set(0,1.14,.23);item.add(logo);
+  }else if(p[2]==="reflexer"){ /* 🦶 리플렉서 1699 — 납작하고 둥근 2단 발마사지기 (사진 기준) */
+   const rw=new THREE.MeshStandardMaterial({color:0xf8f6f1,roughness:.26,metalness:.02});
+   const rg2=new THREE.MeshStandardMaterial({color:0xb3b7bd,roughness:.42,metalness:.06});
+   const rimW=new THREE.MeshStandardMaterial({color:0xe2e4e6,roughness:.3,metalness:.05});
+   /* 바닥 다리 4개 (작고 회색) */
+   [[-.3,-.24],[.3,-.24],[-.3,.22],[.3,.22]].forEach(q=>{
+    const leg=CY(.036,.03,.06,0x9aa0a8,q[0],.828,q[1],item,12);setMat(leg,rg2);leg.castShadow=false;});
+   /* 아래 회색 몸체 — 앞·옆에서 회색 띠로 보이는 하부 */
+   setMat(RB(.80,.21,.66,0xb3b7bd,0,.935,-.02,item,.08),rg2);
+   /* 위 흰 커버 — 하부를 덮는 도톰하고 둥근 뚜껑 */
+   setMat(RB(.785,.26,.63,0xf8f6f1,0,1.12,-.02,item,.07),rw);
+   /* 앞쪽으로 툭 내민 둥근 턱 + 경사면 */
+   const lip=setMat(RB(.70,.14,.24,0xf6f3ec,0,1.045,.235,item,.06),rw);lip.rotation.x=-.26;
+   setMat(RB(.76,.035,.05,0xdad6cd,0,1.135,.31,item,.015),rw).castShadow=false;
+   /* REFLEXER 1699 — 경사면에 인쇄된 로고 */
+   const rl=txtPlane("REFLEXER 1699",.30,.045,"#8d939b",44);
+   rl.position.set(-.09,1.168,.322);rl.rotation.x=-.62;item.add(rl);
+   /* 발 구멍 2개 — 뒤쪽 좌우 큰 타원 구멍 (상판이 빈 구멍) */
+   const holeMat=new THREE.MeshBasicMaterial({color:0x34363c});
+   const holeFloor=new THREE.MeshBasicMaterial({color:0x1c1e22});
+   [-.185,.185].forEach(dx=>{
+    const rim=mesh(new THREE.TorusGeometry(.136,.016,10,32),rimW,dx,1.258,.02,item);
+    rim.rotation.x=Math.PI/2;rim.scale.y=1.26;rim.castShadow=false;
+    const well=mesh(new THREE.CircleGeometry(.139,36),holeMat,dx,1.256,.02,item);
+    well.rotation.x=-Math.PI/2;well.scale.y=1.26;well.castShadow=false;
+    const inner=mesh(new THREE.CircleGeometry(.112,32),holeFloor,dx,1.2568,.02,item);
+    inner.rotation.x=-Math.PI/2;inner.scale.y=1.24;inner.castShadow=false;
+    const toe=CY(.05,.05,.014,0x2a2e35,dx,1.259,-.08,item,16);toe.scale.z=1.3;toe.castShadow=false;});
+   /* 가운데 길쭉한 타원 조작 버튼 패널 */
+   const pt=canvasTex(112,300,(ctx,w,h)=>{
+    ctx.clearRect(0,0,w,h);
+    ctx.beginPath();ctx.ellipse(w/2,h/2,w/2-3,h/2-3,0,0,7);
+    ctx.fillStyle="#fbfaf7";ctx.fill();ctx.strokeStyle="#d6d8dc";ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle="#7f858d";ctx.font="700 24px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("⏻",w/2,58);ctx.fillText("+",w/2,132);ctx.fillText("−",w/2,196);
+    ctx.beginPath();ctx.arc(w/2,256,8,0,7);ctx.fillStyle="#4a8fd8";ctx.fill();
+   });
+   const pp=new THREE.Mesh(new THREE.PlaneGeometry(.125,.31),
+    new THREE.MeshBasicMaterial({map:pt,transparent:true}));
+   pp.rotation.x=-Math.PI/2;pp.position.set(0,1.256,.015);item.add(pp);
+  }else{ /* ✨ 더마 아키텍트 — 일체형 슬림 스틱 뷰티 디바이스 (사진 기준) */
+   const dw=new THREE.MeshStandardMaterial({color:0xf8f6f2,roughness:.16,metalness:.05});
+   /* 몸통: 살짝 눌린 둥근 기둥 하나로 이어진 슬림 바디 (아래만 둥글게) */
+   const footD=SP(.137,0xf8f6f2,0,.865,0,item);footD.scale.set(1,.42,.78);setMat(footD,dw);
+   const bodyD=CY(.131,.137,.58,0xf8f6f2,0,1.13,0,item,32);bodyD.scale.z=.78;setMat(bodyD,dw);
+   /* 하단 중앙 세로 점 3개 */
+   [.93,.95,.97].forEach(y=>{const dt=SP(.008,0x6f747c,0,y,.105,item);
+    setMat(dt,M(0x6f747c,.5));dt.castShadow=false;});
+   /* 중간 정면 검은 화면 — 빨간 SKIN FITNESS 버튼 */
+   const bez=RB(.175,.20,.014,0x0a0c10,0,1.18,.106,item,.045);setMat(bez,MATDARKGLASS);
+   const scrTex=canvasTex(180,208,(ctx,w,h)=>{
+    ctx.clearRect(0,0,w,h);
+    rr(ctx,2,2,w-4,h-4,30);ctx.fillStyle="#0a0c10";ctx.fill();
+    const gr=ctx.createLinearGradient(0,0,w,h);
+    gr.addColorStop(0,"rgba(255,255,255,.18)");gr.addColorStop(.45,"rgba(255,255,255,0)");
+    rr(ctx,2,2,w-4,h-4,30);ctx.fillStyle=gr;ctx.fill();
+    ctx.fillStyle="#7d838c";ctx.font="700 15px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("☀",w*.26,30);ctx.fillText("≡",w*.74,30);
+    rr(ctx,w/2-32,h/2-33,64,66,17);ctx.fillStyle="#c8322a";ctx.fill();
+    ctx.fillStyle="#fff";ctx.font="800 15px 'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+    ctx.fillText("SKIN",w/2,h/2-10);ctx.fillText("FITNESS",w/2,h/2+9);});
+   const scr=new THREE.Mesh(new THREE.PlaneGeometry(.166,.19),
+    new THREE.MeshBasicMaterial({map:scrTex,transparent:true}));
+   scr.position.set(0,1.18,.1145);item.add(scr);
+   /* 화면 바로 위 얇은 실버 링 + 어두운 이음선 */
+   const seamD=CY(.136,.136,.008,0x2a2e34,0,1.433,0,item,32);seamD.scale.z=.78;
+   const silver=new THREE.MeshStandardMaterial({color:0xd7dde3,roughness:.22,metalness:.45});
+   const ringD=CY(.14,.14,.05,0xd7dde3,0,1.462,0,item,32);ringD.scale.z=.78;setMat(ringD,silver);
+   /* 목·헤드: 앞쪽으로 살짝 기울어진 머리 */
+   const hd=new THREE.Group();hd.position.set(0,1.482,0);hd.rotation.x=.5;item.add(hd);
+   const neckD=CY(.112,.128,.17,0xf8f6f2,0,.085,0,hd,28);neckD.scale.z=.78;setMat(neckD,dw);
+   const stD1=CY(.126,.126,.011,0xe8e4dd,0,.05,0,hd,28);stD1.scale.z=.78;stD1.castShadow=false;
+   const stD2=CY(.119,.119,.011,0xe8e4dd,0,.108,0,hd,28);stD2.scale.z=.78;stD2.castShadow=false;
+   const headD=CY(.101,.114,.23,0xf8f6f2,0,.285,0,hd,32);headD.scale.z=.78;setMat(headD,dw);
+   /* 헤드 끝면 — 핑크빛 LED 링 + 검은 반원 전극 2개 + 가운데 실버 원형 전극 */
+   const faceTex=canvasTex(256,256,(ctx,w,h)=>{
+    const c=w/2;ctx.clearRect(0,0,w,h);
+    ctx.beginPath();ctx.arc(c,c,c-2,0,7);ctx.fillStyle="#f3f0ea";ctx.fill();
+    const rgd=ctx.createRadialGradient(c,c,c*.52,c,c,c*.96);
+    rgd.addColorStop(0,"#ffa8ca");rgd.addColorStop(.58,"#ff7db1");rgd.addColorStop(1,"#ef4d89");
+    ctx.beginPath();ctx.arc(c,c,c*.94,0,7);ctx.fillStyle=rgd;ctx.fill();
+    ctx.beginPath();ctx.arc(c,c,c*.66,0,7);ctx.fillStyle="#1b1e24";ctx.fill();
+    ctx.lineWidth=c*.15;ctx.strokeStyle="#05070a";
+    ctx.beginPath();ctx.arc(c,c,c*.42,-1.15,1.15);ctx.stroke();
+    ctx.beginPath();ctx.arc(c,c,c*.42,Math.PI-1.15,Math.PI+1.15);ctx.stroke();
+    ctx.beginPath();ctx.arc(c,c,c*.2,0,7);ctx.fillStyle="#d9dde2";ctx.fill();
+    ctx.beginPath();ctx.arc(c,c,c*.12,0,7);ctx.fillStyle="#eef1f4";ctx.fill();});
+   const face=new THREE.Mesh(new THREE.CircleGeometry(.104,40),
+    new THREE.MeshBasicMaterial({map:faceTex,transparent:true}));
+   face.rotation.x=-Math.PI/2;face.position.set(0,.408,0);face.scale.y=.78;hd.add(face);
+   const ledD=mesh(new THREE.TorusGeometry(.086,.011,8,40),
+    new THREE.MeshBasicMaterial({color:0xff77ae,transparent:true,opacity:.9,
+     blending:THREE.AdditiveBlending,depthWrite:false}),0,.412,0,hd);
+   ledD.rotation.x=Math.PI/2;ledD.scale.y=.78;ledD.castShadow=false;
+   /* 불빛은 발광 링(Additive) 만으로 낸다 — 점광원을 더하면 쉐이더 유니폼이
+      한계에 걸리는 기기(소프트웨어 렌더)가 있어 오류가 난다. */
   }
   const tag=signPlane("₩ · 프로모션",.52,.2,"#ffffff","#a8765e",40);
   tag.position.set(.18,.62,.42);tag.rotation.x=-.35;item.add(tag);
   const s=signPlane(p[0],.95,.5,"#fffaf0","#5a4230",44);s.position.set(-.12,.38,.3);item.add(s);
+  /* 점검용 — 이 제품 몸통 높이(누를 때/화면 좌표를 잡을 때 쓴다) */
+  item.userData.hitY=p[2]==="reflexer"?.98:(p[2]==="derma"?1.05:1.4);
+  bigProdItems[p[2]]=item;
   mark(item,{type:"bigProduct",id:p[2]});});
  obstacle(-27.4,-8,2);})();
 /* ✨ 더마 아키텍트 E-N (케어 베드) */
@@ -4852,7 +4934,33 @@ Object.values(ZONE_META).forEach(m=>{if(m.x!=null){m.x*=SPREAD;m.z*=SPREAD;}});
 const PRODUCT_LINES={
  air:{emoji:"🌬️",name:"엣모스피어 공기청정기",lines:["공기를 사방에서 빨아들여 방 전체를 다시 숨 쉬게 해요.","필터 하나로 미세먼지부터 냄새까지 한 번에 잡아요.","환승에어 필터로 바꾸면 쓰던 청정기를 그대로 살릴 수 있어요.","잠잘 때도 조용해서 침실에 두기 좋아요.","자동 모드로 켜 두면 알아서 돌아가요.","필터 상태를 알려줘서 갈 때를 놓치지 않아요.","12월엔 환승에어 필터 프로모션으로 더 가벼워져요.","엣모스피어 스카이는 넓은 거실 공기를 한 번에 돌려요.","요리 후 냄새가 남을 때 터보로 잠깐 돌려 보세요.","꽃가루 철에는 창문을 닫고 청정기를 먼저 켜요.","필터 교체 알림이 뜨면 미루지 말고 바로 갈아요.","소비자 집에 둘 때는 벽에서 살짝 띄워 두면 더 잘 돌아요."]},
  humid:{emoji:"💧",name:"옵티미스트 가습기",lines:["필터를 씻어 쓰는 가습기라 관리가 간단해요.","건조한 겨울밤, 물안개가 방을 촉촉하게 덮어요.","워셔블 필터라 소모품 사는 부담이 적어요.","아이 방에도 두기 좋은 조용한 가습이에요.","물통이 넉넉해서 밤새 한 번만 채우면 돼요.","12월엔 워셔블 필터를 하나 더 주는 프로모션 중이에요.","물은 매일 갈아 주면 물맨 걱정 없어요.","옵티미스트는 초음파가 아니라 기화식이라 하얀 가루 걱정이 적어요.","습도가 오르면 목이 덜 마르고 피부도 덜 당겨요.","필터는 주기적으로 씻어 말려 주면 오래 써요.","겨울철 정전기가 줄면 생활이 훨씬 편해져요.","물통에 이스프링 물을 채우면 더 안심이에요."]},
- water:{emoji:"🚰",name:"이스프링 정수기",lines:["필터 하나로 물을 다시 깨끗하게 마셔요.","깨끗한 물 한 잔, 제일 쉬운 건강 루틴이에요.","퍼싯형·전환기형 중 집 구조에 맞춰 고를 수 있어요.","설치 기사님이 방문해서 물 길까지 잡아 드려요.","필터 교체 시기를 표시등이 알려줘요.","수도꼭지 하나를 깨끗한 물 수도로 바꾸는 셈이에요.","아이 물병 채울 때도 부담 없는 정수 물이에요.","이스프링은 미네랄은 남기고 불순물을 걸러 줘요.","커피·차 맛이 달라지는 걸 바로 느낄 수 있어요.","것모닝 물 한 잔은 이스프링 물로 시작해 보세요.","필터 수명이 다 되면 표시등이 알려 줘요.","빅제품 중 매일 가장 자주 쓰는 제품이에요."]}};
+ water:{emoji:"🚰",name:"이스프링 정수기",lines:["필터 하나로 물을 다시 깨끗하게 마셔요.","깨끗한 물 한 잔, 제일 쉬운 건강 루틴이에요.","퍼싯형·전환기형 중 집 구조에 맞춰 고를 수 있어요.","설치 기사님이 방문해서 물 길까지 잡아 드려요.","필터 교체 시기를 표시등이 알려줘요.","수도꼭지 하나를 깨끗한 물 수도로 바꾸는 셈이에요.","아이 물병 채울 때도 부담 없는 정수 물이에요.","이스프링은 미네랄은 남기고 불순물을 걸러 줘요.","커피·차 맛이 달라지는 걸 바로 느낄 수 있어요.","것모닝 물 한 잔은 이스프링 물로 시작해 보세요.","필터 수명이 다 되면 표시등이 알려 줘요.","빅제품 중 매일 가장 자주 쓰는 제품이에요."]},
+ derma:{emoji:"✨",name:"아티스트리 더마 아키텍트",lines:[
+  "집에서 10분, 얼굴 피부를 운동시키는 홈케어 기기예요.",
+  "LED 빛과 미세전류로 피부 결을 깨워 주는 방식이에요.",
+  "손으로만 하던 마사지를 기기가 대신 해 줘요.",
+  "손에 쥐고 얼굴 위를 천천히 밀어 주기만 하면 돼요.",
+  "볼·이마·턱선 순서로 위로 밀어 올리듯 해 보세요.",
+  "처음엔 약한 세기부터, 피부가 편해지면 조금씩 올려요.",
+  "크림이나 세럼을 바른 뒤에 쓰면 미끄러져서 더 편해요.",
+  "화면의 SKIN FITNESS 버튼 하나로 켜고 바로 시작해요.",
+  "탄력이 고민인 날, 윤기가 없는 날에 특히 좋아요.",
+  "쓰고 나면 다음 날 화장이 잘 먹는 느낌이 들어요.",
+  "끝나면 남은 크림만 살짝 눌러 흡수시키면 정리 끝이에요.",
+  "한 번에 오래보다 10분씩 꾸준히가 제일 좋아요."]},
+ reflexer:{emoji:"🦶",name:"리플렉서 1699",lines:[
+  "발바닥부터 발등, 종아리까지 한 번에 감싸 주는 발마사지기예요.",
+  "하루 10분만 앉아 있어도 발이 한결 가벼워져요.",
+  "온열로 발을 따뜻하게 데우고, 공기압으로 조여 줘요.",
+  "지압점을 눌러 주는 느낌이라 많이 걸은 날 저녁에 딱이에요.",
+  "발이 부었을 때, 하이힐 신고 다닌 날에 특히 좋아요.",
+  "두 발 넣고 버튼만 누르면 끝, 신발 벗듯 편해요.",
+  "세기는 약한 것부터, 발이 따뜻해지면 한 단계 올려요.",
+  "가운데 긴 버튼 하나로 켜고 세기까지 맞춰요.",
+  "두 발 구멍에 발을 넣고 뒤로 살짝 기대 앉으면 돼요.",
+  "납작해서 소파 옆에 두고도 거슬리지 않아요.",
+  "부모님 선물로 반응이 제일 좋은 제품이에요.",
+  "자기 전 10분으로 두면 발이 가벼워져 잠이 잘 와요."]}};
 const prodLast={};
 function showBigProduct(id){const p=PRODUCT_LINES[id];if(!p){openZoneSheet(id==="derma"?"derma":"reflexer");return;}
  let idx=Math.floor(Math.random()*p.lines.length);
@@ -6781,6 +6889,21 @@ window.__w3d={renderer,scene,camera,ready:true,
   rank:openRankSheet,shop:openShopSheet,promise:openPromiseSheet,stamp:openStampSheet,
   board:openBoardSheet,pv:openPvSheet,product:openProductSheet,ai:openAiSheet,
   close:closeSheet},zc:{get:zcget,drop:zcdrop,clear:zclear},
+ /* 점검용 손잡이 — bench/big_products.py: 진열대 제품의 누를 동작·화면 위치 */
+ big:{ids:()=>Object.keys(bigProdItems),
+  act:(id)=>{const o=bigProdItems[id];if(!o)return null;
+   let a=o.userData.act||null;
+   if(!a)o.traverse(c=>{if(!a&&c.userData&&c.userData.act)a=c.userData.act;});
+   return a;},
+  pos:(id)=>{const o=bigProdItems[id];if(!o)return null;
+   const v=new THREE.Vector3();o.getWorldPosition(v);
+   return {x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2)};},
+  screenOf:(id)=>{const o=bigProdItems[id];if(!o)return null;
+   const v=new THREE.Vector3(0,o.userData.hitY||1.2,.12);
+   o.localToWorld(v);v.project(camera);
+   return {x:(v.x+1)/2*VP.w,y:(1-v.y)/2*VP.h,
+    onScreen:Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z<1};},
+  tap:(id)=>{doAction({type:"bigProduct",id:id});return true;}},
  /* 점검용 — 화면 크기·잘린 여백 확인(아이폰 safe-area) */
  viewport:()=>({vp:VP,inner:[innerWidth,innerHeight],
   canvas:(()=>{const r=renderer.domElement.getBoundingClientRect();
