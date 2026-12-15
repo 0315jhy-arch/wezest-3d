@@ -154,6 +154,36 @@ html,body{margin:0;height:100%;min-height:100%;min-height:-webkit-fill-available
 .sheet-loading i:nth-child(2){animation-delay:.15s}.sheet-loading i:nth-child(3){animation-delay:.3s}
 @keyframes sheetDot{0%,80%,100%{transform:translateY(0);opacity:.45}40%{transform:translateY(-5px);opacity:1}}
 .feed-card{border:1px solid #e8dcc2;border-radius:18px;padding:12px 14px;margin-bottom:10px;background:#fff}
+/* 피드 카드 머리·지우기·댓글 */
+.fc-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fc-del{margin-left:auto;border:1px solid #ecd9c6;background:#fffaf0;color:#a08a6c;
+ font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;cursor:pointer;font-family:inherit}
+.fc-del[data-armed="1"]{background:#fbe3da;border-color:#e9b9a6;color:#b8552f}
+.fc-cmtoggle{margin-left:6px}
+.fc-cms{margin-top:8px;border-top:1px dashed #eee2cd;padding-top:8px}
+.fc-cms.hide{display:none}
+.fc-cm{font-size:13px;line-height:1.5;color:#5a4230;padding:2px 0;word-break:break-word}
+.fc-cm b{font-weight:900;color:#4a3423;margin-right:3px}
+.fc-cm-del{border:0;background:none;color:#c0a98c;font-size:12px;padding:0 4px;cursor:pointer;font-family:inherit}
+.fc-cm-del[data-armed="1"]{color:#b8552f;font-weight:900}
+.fc-cm-row{display:flex;gap:6px;margin-top:6px}
+.fc-cm-row input{flex:1;min-width:0;border:1px solid #e8dcc2;border-radius:999px;padding:8px 12px;
+ font-size:13px;font-family:inherit;background:#fffdf8;color:#4a3423}
+.fc-cm-row .btn{white-space:nowrap;padding:8px 14px}
+/* 📈 사업 설명 퀴즈 */
+.eq-q{font-size:14.5px;font-weight:900;color:#4a3423;line-height:1.5;margin:2px 0 8px}
+.eq-opts{display:flex;flex-direction:column;gap:7px}
+.eq-opt{text-align:left;border:1px solid #e8dcc2;background:#fffdf8;color:#4a3423;font-size:13.5px;
+ line-height:1.45;padding:10px 13px;border-radius:14px;cursor:pointer;font-family:inherit}
+.eq-opt:disabled{cursor:default;opacity:.9}
+.eq-opt.right{background:#e7f4e4;border-color:#9dc79a;color:#2f6b34;font-weight:900;opacity:1}
+.eq-opt.wrong{background:#fbe7e1;border-color:#e2ab98;color:#a8442a;opacity:1}
+.eq-why{margin-top:10px;font-size:13px;line-height:1.6;color:#5a4230;background:#fdf6ea;
+ border:1px solid #efe0c8;border-radius:14px;padding:10px 12px}
+.eq-say{margin-top:9px;background:#fff7e6;border:1.5px solid #e6c98f;border-radius:16px;padding:11px 13px}
+.eq-say-head{font-size:13px;font-weight:900;color:#a8762a;margin-bottom:6px}
+.eq-say-body{font-size:14px;line-height:1.62;color:#40301f;background:#fffdf6;border-radius:12px;padding:9px 11px}
+.eq-say-point{font-size:12px;font-weight:800;color:#8a755c;margin-top:7px}
 .feed-card .who{font-weight:900;color:#4a3423;font-size:13.5px}
 .feed-card .when{color:#b09a78;font-size:11.5px;margin-left:6px}
 .feed-card .txt{font-size:14px;line-height:1.6;margin-top:5px;white-space:pre-wrap;word-break:break-word}
@@ -678,6 +708,10 @@ function mark(obj,data){const list=[];obj.traverse(o=>{if(o.isMesh){o.userData.a
  interactives.push(o);list.push(o);}});return list;}
 function unmark(list){if(!list)return;
  for(const o of list){const i=interactives.indexOf(o);if(i>=0)interactives.splice(i,1);}}
+/* 이미 interactives 에 들어 있는 메시의 '누르면 할 일'만 바꾼다 —
+   존 전체에 건 zoneSheet 를 의자 같은 한 부분에서 덮어칠 때 쓴다.
+   (mark 를 다시 부르면 같은 메시가 목록에 두 번 들어간다.) */
+function retap(obj,data){obj.traverse(o=>{if(o.isMesh)o.userData.act=data;});return obj;}
 function obstacle(x,z,r){obstacles.push({x,z,r});}
 function rug(x,z,r,c,ry=1){
  const tone=((Math.round(x+z)%2)+2)%2?0xe9dfc9:0xdfe6d2;
@@ -1694,8 +1728,9 @@ function queenStool(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);scen
  const pot=QUEEN_POTS.find(p=>p.key===slot+"|"+(ry===0?"n":"f"))||null;
  const seat={x,z,ry,timer:null,zone:"퀸쿡존",seatY:.94,group:g,cook:true,pot:pot};
  seats.push(seat);mark(g,{type:"seat",seat});return seat;}
-/* 스툴을 아일랜드에 바짝 붙인다 — 앉은 캐릭터의 팔·국자가 책상 위 냄비에 닿도록 */
-[-2.6,0,2.6].forEach(dx=>{queenStool(-17.2+dx,15.55,0);queenStool(-17.2+dx,18.85,Math.PI);});
+/* 스툴을 아일랜드에 바짝 붙인다 — 앉은 캐릭터의 팔·국자가 책상 위 냄비에 닿도록
+   (냄비는 1.3배로 커져 있어서, 조금 더 다가서야 국자 머리가 냄비 안까지 들어간다) */
+[-2.6,0,2.6].forEach(dx=>{queenStool(-17.2+dx,15.66,0);queenStool(-17.2+dx,18.74,Math.PI);});
 /* 앉아서 요리하는 사람이 있으면 그 자리 책상 위 냄비의 뚜껑이 열려 옆에 놓이고
    따뜻한 국물이 드러나 김이 오른다. 일어나면 다시 닫힌다. (내 화면·남의 화면 모두) */
 const _qpTmp=new THREE.Vector3();
@@ -2010,14 +2045,24 @@ zoneSignTap("✨ 더마 아키텍트",33.0,-13.0,-Math.PI/2,"derma",4.6);
  setMat(CY(.05,.055,.1,0xe8e2d6,-.66,1.07,1.26,g,14),silver);
  const ringStand=mesh(new THREE.TorusGeometry(.135,.016,8,24),silver,-.66,1.12,1.26,g);
  ringStand.rotation.x=Math.PI/2;ringStand.castShadow=false;
- const dstick=buildDermaStick(.66);dstick.position.set(-.66,1.08,1.26);g.add(dstick);
+ const dstick=buildDermaStick(.66);dstick.position.set(-.66,1.08,1.26);
+ /* 화장대 위 더마 아키텍트가 의자 쪽(로컬 -z = 방 안쪽)을 바라보게 —
+    돌리지 않으면 정면(SKIN FITNESS 화면)이 거울 벽을 향해 뒷모습만 보인다. */
+ dstick.rotation.y=Math.PI;g.add(dstick);
  [[.2,.24,.24,0xe8c9b8],[.46,.2,.18,0xf3e4da],[.68,.16,.3,0xd9b98c]].forEach(b=>{
   CY(b[1]/2,b[1]/2,b[2],b[3],b[0],1.0+b[2]/2,1.24,g,16).castShadow=false;
   CY(.038,.038,.05,0xc9a86a,b[0],1.0+b[2]+.02,1.24,g,10).castShadow=false;});
  const towel=CY(.085,.085,.42,0xfdf6ee,.86,1.09,1.2,g,14);towel.rotation.z=Math.PI/2;
  setMat(towel,M(0xfdf6ee,.8)).castShadow=false;
- const seat={x:30.7,z:-13,ry:Math.PI/2,timer:"derma",zone:"더마 아키텍트",seatY:.68,group:g};
- seats.push(seat);obstacle(30.7,-13,1.05);obstacle(32.05,-13,1.0);zoneTap(g,"derma");})();
+ const seat={x:30.7,z:-13,ry:Math.PI/2,timer:"derma",zone:"더마 아키텍트",seatY:.68,group:g,
+  /* 의자가 거울(+x)을 보므로 앞쪽은 화장대에 막혀 있다 — 뒤쪽으로 걸어가 앉는다 */
+  approach:[-1.35,0]};
+ seats.push(seat);
+ obstacle(30.7,-13,.5);      /* 의자 자체만 막고, 옆으로는 걸어갈 수 있게 */
+ obstacle(32.05,-13,1.0);    /* 화장대 콘솔 */
+ zoneTap(g,"derma");
+ /* 의자를 누르면 존 시트가 아니라 그 자리에 앉는다 (g 전체에 걸린 zoneSheet 를 덮어쓴다) */
+ retap(chg,{type:"seat",seat});})();
 chair(28.1,-15.2,Math.PI*.75,0xe8c4d4,null,"더마 아키텍트");
 /* 가운데 북쪽 존들 */
 zoneRug("explain",-25,-16.5,2.6,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존",-25,-22.0,0,"explain",3.9);
@@ -2033,9 +2078,12 @@ zoneRug("explain",-25,-16.5,2.6,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존
 roundTable(-25,-15.9,.85);chair(-26.4,-15.9,Math.PI/2,PAL.butter,null,"사업 설명존");
 chair(-23.6,-15.9,-Math.PI/2,PAL.butter,null,"사업 설명존");
 zoneRug("trust",11,-18.2,3.0,0xf6ecd8,.85);zoneSignTap("💛 신뢰 쌓기존",9.4,-22.0,0,"trust",5.35);
-sofa(11,-19.9,Math.PI,0xd9b380,null,"신뢰 쌓기존",3.0);
-chair(8.4,-17.3,Math.PI*.8,PAL.peach,null,"신뢰 쌓기존");chair(13.6,-17.3,-Math.PI*.8,PAL.peach,null,"신뢰 쌓기존");
-roundTable(11,-17.9,.62);
+/* 소파·의자 모두 테이블 쪽을 바라본다 (앉은 캐릭터도 테이블을 봄) */
+const TRUST_T={x:11,z:-17.9};
+sofa(11,-19.9,0,0xd9b380,null,"신뢰 쌓기존",3.0);
+chair(8.4,-17.3,Math.atan2(TRUST_T.x-8.4,TRUST_T.z-(-17.3)),PAL.peach,null,"신뢰 쌓기존");
+chair(13.6,-17.3,Math.atan2(TRUST_T.x-13.6,TRUST_T.z-(-17.3)),PAL.peach,null,"신뢰 쌓기존");
+roundTable(TRUST_T.x,TRUST_T.z,.62);
 zoneRug("consult",-27.2,9.4,3.0,0xf2e4d8,.85);zoneSignTap("💬 상담존",-32.7,8.8,Math.PI/2,"consult");
 roundTable(-27.2,9.4,.85);chair(-28.6,9.4,Math.PI/2,0xd9a878,null,"상담존");
 chair(-25.8,9.4,-Math.PI/2,0xd9a878,null,"상담존");
@@ -3189,6 +3237,10 @@ function makeCharacter(opts){
  const _handL=new THREE.Vector3(),_handR=new THREE.Vector3();
  /* 요리할 때 책상 위 냄비의 월드 좌표 → 몸 기준 좌표 계산용 (임시 벡터) */
  const _potW=new THREE.Vector3(),_tgtW=new THREE.Vector3();
+ /* 국자를 손에 정확히 쥐어 주기 위한 계산용 벡터 */
+ const _ladleV=new THREE.Vector3(),_ladleP=new THREE.Vector3(),_ladleU=new THREE.Vector3(),
+       _ladleDir=new THREE.Vector3(),_ladleDown=new THREE.Vector3(0,-1,0),
+       _potS=new THREE.Vector3();
  function aimArm(armv,side,tx,ty,tz){
   const dx=tx-shX*side,dy=ty-1.5,dz=tz;
   const len=Math.hypot(dx,dy,dz)||1e-4;
@@ -3378,7 +3430,32 @@ function makeCharacter(opts){
  const emoji=emojiSprite();emoji.position.y=3.7;g.add(emoji);
  let bubbleUntil=0;
  return {group:g,body,headG,armL,armR,legL,legR,tag,bubble,emoji,cloth,hair,accessory,bag,bagG,name,gender,hairstyle,outfit,
-  cook:false,cookG,steam,cookPot:null,
+  cook:false,cookG,steam,cookPot:null,ladleG,potBodyG,ladleScale:1.5,
+  /* 점검용 — 요리할 때 국자 머리가 냄비 안 국물 속에 있는지, 손이 손잡이 끝을
+     잡고 있는지(손~국자 머리 거리 = 국자 길이)를 숫자로 돌려준다. */
+  cookInfo(){
+   if(!ladleG)return null;
+   const handWorld=new THREE.Vector3().copy(_handR).applyMatrix4(body.matrixWorld);
+   const gripWorld=new THREE.Vector3();ladleG.getWorldPosition(gripWorld);
+   const bowlWorld=new THREE.Vector3(0,-.29,0).applyMatrix4(ladleG.matrixWorld);
+   const out={cook:!!(this.cook&&cookG.visible),
+    hand:[+handWorld.x.toFixed(3),+handWorld.y.toFixed(3),+handWorld.z.toFixed(3)],
+    grip:[+gripWorld.x.toFixed(3),+gripWorld.y.toFixed(3),+gripWorld.z.toFixed(3)],
+    bowl:[+bowlWorld.x.toFixed(3),+bowlWorld.y.toFixed(3),+bowlWorld.z.toFixed(3)],
+    gripGap:+handWorld.distanceTo(gripWorld).toFixed(3)};
+   const pot=this.cookPot;
+   if(pot){
+    const b=pot.grp.worldToLocal(bowlWorld.clone());
+    const h=pot.grp.worldToLocal(handWorld.clone());
+    out.bowlLocal=[+b.x.toFixed(3),+b.y.toFixed(3),+b.z.toFixed(3)];
+    out.handLocal=[+h.x.toFixed(3),+h.y.toFixed(3),+h.z.toFixed(3)];
+    out.bowlRad=+Math.hypot(b.x,b.z).toFixed(3);
+    out.handRad=+Math.hypot(h.x,h.z).toFixed(3);
+    /* 냄비 안(안지름 .43·바닥 y=.09·국물 y=.462)에 들어 있는지 */
+    out.bowlInPot=Math.hypot(b.x,b.z)<.30&&b.y>.09&&b.y<.47;
+    out.potKey=pot.key;
+   }
+   return out;},
   phase:Math.random()*6,sitting:false,bike:false,emote:"",emoteUntil:0,emoteStart:0,
   say(text,sec=3.4){bubble.userData.set(text);bubbleUntil=performance.now()+sec*1000;},
   playEmote(em){this.emote=em;this.emoteStart=performance.now();this.emoteUntil=this.emoteStart+2600;emoji.userData.set(em);},
@@ -3441,31 +3518,64 @@ function makeCharacter(opts){
      const t=performance.now()*.001;
      cookG.visible=true;
      potBodyG.visible=false;lidG.visible=false;
+     /* 몸을 숙이는 각도·높이는 좌표 계산보다 먼저 정한다 */
+     body.rotation.x=.24;
+     body.position.y=-.42+Math.sin(t*3.4)*.015;
      if(!this.cookPot||!this.cookPot.grp.parent)this.cookPot=queenPotFor(g.position);
      const pot=this.cookPot;
      if(pot){
       pot.grp.getWorldPosition(_potW);
-      /* 냄비 '국물 높이'의 월드 점을 몸 기준 좌표로 (몸을 숙인 각도까지 반영된다).
-         몸이 앞으로 숙어 있어서 몸 기준 y 에 숫자를 더하면 높이가 어긋난다. */
-      body.worldToLocal(_tgtW.set(_potW.x,_potW.y+.60,_potW.z));
-      const cx=_tgtW.x,cy=_tgtW.y,cz=_tgtW.z,a=t*2.1;
-      /* 오른손: 냄비 국물 위를 원을 그리며 휘젓기.
-         국자는 손이 아니라 냄비 안(국물)에 두고, 팔은 그 국자 쪽으로 뻗는다.
-         — 팔 길이(.66)보다 냄비가 멀어서 손에 쥐면 국자가 손에 묻혀 보이지 않는다. */
-      aimArm(armR,1,cx+Math.cos(a)*.16,cy+.14,cz+Math.sin(a)*.16);
+      /* 냄비는 존과 함께 1.3배로 커져 있다 — 국물 높이·지름은 그 배율을 곱해 쓴다. */
+      const PS=pot.grp.getWorldScale(_potS).y||1;
+      /* 국물 표면의 월드 점을 '몸 기준 좌표'로 옮긴다.
+         몸은 앉아서 앞으로 숙여져 있으므로 그 회전·높이를 직접 계산한다.
+         (worldToLocal 은 그리는 순서에 따라 한 프레임 전 행렬을 쓰는 때가 있다) */
+      const soupY=_potW.y+.462*PS;
+      const bwY=g.position.y+body.position.y;
+      const dx=_potW.x-g.position.x,dz=_potW.z-g.position.z,dy=soupY-bwY;
+      const cR=Math.cos(g.rotation.y),sR=Math.sin(g.rotation.y);
+      const gx=dx*cR-dz*sR,gz=dx*sR+dz*cR;          /* 캐릭터 기준 좌우·앞뒤 */
+      const cX=Math.cos(body.rotation.x),sX=Math.sin(body.rotation.x);
+      const cx=gx,cy=dy*cX+gz*sX,cz=-dy*sX+gz*cX,a=t*2.0;
+      /* 국자 머리가 국물 속에서 도는 점 — 냄비 가운데에서 .10(반경 .405×1.3 안쪽),
+         국물 표면 바로 아래. */
+      const R=.10,bx=cx+Math.cos(a)*R,bz=cz+Math.sin(a)*R,by=cy-.03;
+      /* 오른손은 어깨에서 .66 떨어진 곳에만 놓인다. 손이 국자 손잡이 끝을 잡고
+         국자 머리가 국물 속 그 점에 오려면, 손은 국자 머리에서 정확히 L 만큼
+         떨어져야 한다 — '어깨 구'와 '국자 머리 구'가 만나는 원에서 가장 위쪽
+         점을 손 자리로 고른다.
+         (예전에는 손을 국물 높이로 내리고 국자를 -1.22rad 눕혀서,
+          국자 머리가 냄비 밖으로 튀어나왔다.) */
+      const L=.435;                 /* 손잡이 끝 ~ 국자 머리 중심 (ladleG.scale 1.5) */
+      _ladleV.set(bx-shX,by-1.5,bz);
+      const dl=_ladleV.length()||1e-4;
+      let k=(.66*.66+dl*dl-L*L)/(2*.66*dl);
+      k=Math.max(-1,Math.min(1,k));
+      /* (0,1,0) 에서 v 방향 성분을 뺀 축 — 손을 국자 머리 위쪽에 둔다 */
+      _ladleP.set(-_ladleV.x*_ladleV.y/(dl*dl),1-_ladleV.y*_ladleV.y/(dl*dl),
+       -_ladleV.z*_ladleV.y/(dl*dl));
+      if(_ladleP.lengthSq()<1e-6)_ladleP.set(1,0,0);
+      _ladleP.normalize();
+      const sq=Math.sqrt(Math.max(0,1-k*k));
+      _ladleU.set(_ladleV.x/dl*k+_ladleP.x*sq,_ladleV.y/dl*k+_ladleP.y*sq,
+       _ladleV.z/dl*k+_ladleP.z*sq).normalize();
+      /* 오른손 = 어깨 + .66·u — 그 손이 국자 손잡이 끝을 딱 잡는다 */
+      aimArm(armR,1,shX+_ladleU.x*.66,1.5+_ladleU.y*.66,_ladleU.z*.66);
       handAt(armR,1,_handR);
-      ladleG.position.set(cx+Math.cos(a)*.17,cy+.18,cz+Math.sin(a)*.17);
-      ladleG.rotation.set(-1.22+Math.sin(a)*.08,.6*Math.sin(a*.5),.22*Math.cos(a));
-      /* 왼손: 냄비 반대쪽 테두리를 짚어 준다 */
-      aimArm(armL,-1,cx+Math.cos(a+Math.PI)*.40,cy,cz+Math.sin(a+Math.PI)*.40);
+      /* 국자 머리를 국물 속 그 점에 두고 손잡이(로컬 -y)가 손을 향하게 돌린다 */
+      ladleG.position.copy(_handR);
+      _ladleDir.set(bx-_handR.x,by-_handR.y,bz-_handR.z);
+      if(_ladleDir.lengthSq()<1e-8)_ladleDir.set(0,-1,0);
+      _ladleDir.normalize();
+      ladleG.quaternion.setFromUnitVectors(_ladleDown,_ladleDir);
+      /* 왼손: 냄비 앞쪽 테두리에 가볍게 얹는다 */
+      aimArm(armL,-1,cx+Math.cos(a+Math.PI)*.34*PS,cy+.10*PS,cz+Math.sin(a+Math.PI)*.34*PS);
       handAt(armL,-1,_handL);
      }else{
-      aimArm(armR,1,POT.x,1.44,POT.z);handAt(armR,1,_handR);
-      ladleG.position.copy(_handR);ladleG.rotation.set(-.44,0,.12);
+      aimArm(armR,1,POT.x,1.52,POT.z);handAt(armR,1,_handR);
+      ladleG.position.copy(_handR);ladleG.quaternion.identity();
      }
      headG.rotation.x=.30;headG.rotation.y=Math.sin(t*.8)*.08;
-     body.rotation.x=.24;                      /* 책상 위 냄비 쪽으로 살짝 숙인다 */
-     body.position.y=-.42+Math.sin(t*3.4)*.015;
     }else if(cookG.visible){
      cookG.visible=false;potBodyG.visible=true;lidG.visible=true;this.cookPot=null;
      headG.rotation.x=0;body.rotation.x=0;
@@ -3583,8 +3693,26 @@ document.getElementById("seatBtn").addEventListener("click",()=>{
  const p=me.group.position;let best=null,bd=1e9;
  for(const s of seats){const d=Math.hypot(p.x-s.x,p.z-s.z);if(d<bd){bd=d;best=s;}}
  if(best){pendingSeat=best;
-  walkTarget={x:best.x+Math.sin(best.ry)*1.5,z:best.z+Math.cos(best.ry)*1.5};
+  /* 앉을 자리 앞에 설 곳 — 기본은 의자가 보는 쪽 1.5앞.
+     화장대 의자처럼 앞이 막힌 자리는 seat.approach(뒤·옆)로 정해 둔다. */
+  const ap=best.approach?{x:best.x+best.approach[0],z:best.z+best.approach[1]}
+   :{x:best.x+Math.sin(best.ry)*1.5,z:best.z+Math.cos(best.ry)*1.5};
+  walkTarget=ap;
   toast("🪑 "+best.zone+" 자리로 이동해요");}});
+/* 자리 버튼 — 앉아 있으면 '일어나기', 서 있을 때 바로 옆에 자리가 있으면
+   '앉기'로 바뀐다. (예전엔 앉아 있을 때만 버튼이 떠서, 걸어가서 앉는 길이 없었다.) */
+let _seatBtnAt=0,_seatBtnKey="";
+function refreshSeatBtn(){
+ const el=document.getElementById("seatBtn");if(!el||!entered||!me)return;
+ let key="none";
+ if(currentSeat)key="sit";
+ else{let bd=2.9;
+  for(const s of seats){const d=Math.hypot(me.group.position.x-s.x,me.group.position.z-s.z);
+   if(d<bd){bd=d;key="near";}}}
+ if(key===_seatBtnKey)return;
+ _seatBtnKey=key;
+ el.style.display=key==="none"?"none":"";
+ el.textContent=key==="sit"?"🚶 일어나기":"🪑 앉기";}
 /* ===== 모달/액션 ===== */
 let modalCb=null;
 function openModal(title,desc,btn,input,placeholder,cb){
@@ -4460,14 +4588,29 @@ function openFeedSheet(){
  if(late&&!sheetAlive(key))return;
  const posts=(d&&d.posts)||[];
  const store={photo:""};
+ /* 댓글 한 줄 — 내 댓글이거나 내 글에 달린 댓글이면 ✕ 로 지울 수 있다 */
+ const cmRow=(c,p)=>'<div class="fc-cm" data-cmid="'+c.id+'"><b>'+esc(c.name)+"</b> "+esc(c.text)+
+  ((c.name===myName||p.name===myName)?
+   '<button class="fc-cm-del" data-cm-del="'+c.id+'" type="button" title="댓글 지우기">✕</button>':"")+"</div>";
+ const cmN=p=>(p.comment_count!=null?p.comment_count:(p.comments||[]).length);
  const list=posts.length?posts.map(p=>
-  '<div class="feed-card"><span class="who">'+esc(p.name)+"님</span>"+
+  '<div class="feed-card" data-post="'+p.id+'">'+
+  '<div class="fc-head"><span class="who">'+esc(p.name)+"님</span>"+
   (p.kind==="cert"?'<span class="cert-tag">오늘인증</span>':"")+
   '<span class="when">'+fmtTime(p.ts)+"</span>"+
+  '<button class="fc-del" data-feed-del="'+p.id+'" type="button">🗑 지우기</button></div>'+
   (p.text?'<div class="txt">'+esc(p.text)+"</div>":"")+
   (p.photo?'<img src="'+p.photo+'" alt="">':"")+
   '<button class="like-btn'+((p.liked_by||[]).includes(myName)?" on":"")+'" data-like="'+p.id+
-  '" type="button">❤️ '+p.likes+"</button></div>").join("")
+  '" type="button">❤️ '+p.likes+"</button>"+
+  /* 💬 댓글 N — 누르면 댓글칸을 접었다 편다 */
+  '<button class="like-btn fc-cmtoggle" data-cm-toggle="'+p.id+'" type="button">💬 댓글 '+
+  '<span data-cm-count="'+p.id+'">'+cmN(p)+"</span></button>"+
+  '<div class="fc-cms" data-cmfor="'+p.id+'">'+
+  '<div class="fc-cm-list">'+(p.comments||[]).map(c=>cmRow(c,p)).join("")+"</div>"+
+  '<div class="fc-cm-row"><input type="text" maxlength="200" data-cm-input="'+p.id+
+  '" placeholder="'+esc(p.name)+'님 글에 댓글 남기기">'+
+  '<button class="btn" data-cm-send="'+p.id+'" type="button">등록</button></div></div></div>').join("")
   :"<p class='sheet-note'>이번 달 첫 글을 올려보세요!</p>";
  openSheetK(key,"📰 피드",
   '<textarea id="feedText" rows="3" placeholder="오늘의 이야기를 적어주세요"></textarea>'+
@@ -4500,6 +4643,80 @@ function openFeedSheet(){
    zcdrop("feed");
   }catch(e){toast(e.message);zcdrop("feed");
    zload("feed","/api/feed").then(d=>draw(d,true)).catch(()=>{});}}));
+ /* ── 💬 댓글 ── */
+ const patchCache=(id,fn)=>{const d0=zcget("feed");if(!d0||!d0.posts)return;
+  const p=d0.posts.find(x=>x.id===id);if(!p)return;fn(p);zcset("feed",d0);};
+ const cmCount=(card,id)=>{if(!card)return 0;
+  const n=card.querySelectorAll(".fc-cm").length;
+  const el=card.querySelector('[data-cm-count="'+id+'"]');
+  if(el)el.textContent=String(n);return n;};
+ /* ✕ 두 번 눌러 지우기 */
+ const bindCmDel=async b=>{
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="지울까요?";
+   setTimeout(()=>{if(b.isConnected&&b.dataset.armed==="1"){
+    b.dataset.armed="";b.textContent="✕";}},4000);
+   return;}
+  const cid=+b.dataset.cmDel,node=b.closest(".fc-cm"),card=b.closest(".feed-card");
+  try{await api("/api/feed/comment/delete",{name:myName,id:cid});
+   if(node)node.remove();
+   const id=card?+card.dataset.post:0;
+   cmCount(card,id);
+   patchCache(id,p=>{p.comments=(p.comments||[]).filter(c=>c.id!==cid);
+    p.comment_count=(p.comments||[]).length;});
+   toast("댓글을 지웠어요");
+  }catch(e){toast(e.message);b.dataset.armed="";b.textContent="✕";}};
+ const sendCm=async id=>{
+  const card=sheetBody.querySelector('[data-post="'+id+'"]');if(!card)return;
+  const inp=card.querySelector('[data-cm-input="'+id+'"]');
+  const text=(inp&&inp.value||"").trim();
+  if(!text){toast("댓글을 적어주세요");if(inp)inp.focus();return;}
+  const listEl=card.querySelector(".fc-cm-list");
+  const c0=zcget("feed")||{posts:[]};
+  const post=(c0.posts||[]).find(x=>x.id===id)||{id:id,name:""};
+  /* 누르는 즉시 내 댓글을 붙인다 — 서버 응답을 기다리지 않는다 */
+  const tmp={id:-Date.now(),name:myName,text:text};
+  if(listEl)listEl.insertAdjacentHTML("beforeend",cmRow(tmp,post));
+  const tmpNode=listEl&&listEl.lastElementChild;
+  if(inp)inp.value="";
+  cmCount(card,id);
+  try{const r=await api("/api/feed/comment",{name:myName,id:id,text:text});
+   const c=r.comment;
+   if(tmpNode){tmpNode.dataset.cmid=c.id;
+    const del=tmpNode.querySelector("[data-cm-del]");
+    if(del){del.dataset.cmDel=c.id;del.addEventListener("click",()=>bindCmDel(del));}}
+   patchCache(id,p=>{p.comments=(p.comments||[]).concat([c]);
+    p.comment_count=p.comments.length;});
+   if(me)me.say("댓글 남겼어요 💬",2.2);
+  }catch(e){toast(e.message);
+   if(tmpNode)tmpNode.remove();
+   cmCount(card,id);
+   if(inp)inp.value=text;}};
+ sheetBody.querySelectorAll("[data-cm-send]").forEach(b=>
+  b.addEventListener("click",()=>sendCm(+b.dataset.cmSend)));
+ sheetBody.querySelectorAll("[data-cm-input]").forEach(inp=>
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();
+   sendCm(+inp.dataset.cmInput);}}));
+ sheetBody.querySelectorAll("[data-cm-del]").forEach(b=>b.addEventListener("click",()=>bindCmDel(b)));
+ /* 💬 댓글 N — 누르면 댓글칸을 접었다 편다 */
+ sheetBody.querySelectorAll("[data-cm-toggle]").forEach(b=>b.addEventListener("click",()=>{
+  const box=sheetBody.querySelector('[data-cmfor="'+b.dataset.cmToggle+'"]');
+  if(box)box.classList.toggle("hide");}));
+ /* ── 🗑 글 지우기 (두 번 눌러야 지운다) ── */
+ sheetBody.querySelectorAll("[data-feed-del]").forEach(b=>b.addEventListener("click",async()=>{
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";
+   setTimeout(()=>{if(b.isConnected&&b.dataset.armed==="1"){
+    b.dataset.armed="";b.textContent="🗑 지우기";}},5000);
+   return;}
+  const id=+b.dataset.feedDel;
+  try{await api("/api/feed/delete",{name:myName,id:id});
+   const card=b.closest(".feed-card");if(card)card.remove();
+   const d0=zcget("feed");
+   if(d0&&d0.posts){d0.posts=d0.posts.filter(x=>x.id!==id);zcset("feed",d0);}
+   if(!sheetBody.querySelector(".feed-card")){
+    const p=document.createElement("p");p.className="sheet-note";
+    p.textContent="이번 달 첫 글을 올려보세요!";sheetBody.appendChild(p);}
+   toast("피드를 지웠어요 🗑");
+  }catch(e){toast(e.message);b.dataset.armed="";b.textContent="🗑 지우기";}}));
  };
  const cached=zcget("feed");
  if(cached)draw(cached);else openSheetK(key,"📰 피드",zloading("불러오는 중…"));
@@ -6302,6 +6519,128 @@ function bindConsumerKakao(){
   toast(copied?"복사했어요 📋 카톡을 열게요":"카톡을 열게요 💬");
   setTimeout(()=>{try{location.href="kakaotalk://";}catch(e){}},350);});
  document.getElementById("cnConfirm").addEventListener("click",autoCheck);}
+/* ===== 📈 사업 설명존 — 사업 설명 퀴즈 + 소비자에게 그대로 건넬 말 =====
+   어려운 말(PV·퍼센트·직급) 없이, 소비자에게 바로 말할 수 있는 문장으로. */
+const EXPLAIN_QUIZ=[
+ {q:"암웨이 사업에서 내 소득은 어디서 생길까요?",
+  a:["집에 물건을 쌓아 두고 비싸게 되파는 것",
+     "내가 쓰는 제품을 이웃도 쓰면 그 유통 이익이 나에게 돌아오는 것",
+     "사람을 많이 데려오면 그 수만큼 돈을 받는 것"],ok:1,
+  why:"내가 먼저 쓴 사람(소비자)이 이웃에게 소개하면(사업자), 그 물건의 유통 이익이 나에게 돌아와요. 쓰는 사람이면서 파는 사람이라 '프로슈머'라고 불러요.",
+  say:"제가 쓰는 제품을 이웃이 같이 쓰게 되면, 그 물건값에 붙어 있던 유통 이익이 제게 돌아오는 구조예요. 마트에서 물건 살 때 마트가 가져가는 그 이익을 제가 가져가는 셈이에요.",
+  point:"파는 게 아니라 쓰는 것 · 유통 이익이 내게"},
+ {q:"일반 다단계·피라미드와 가장 다른 점은?",
+  a:["가입비·매달 유지비 없이 내가 쓴 만큼만 사고, 안 맞으면 돌려받을 수 있다",
+     "가입비가 있고 매달 유지비를 내야 한다",
+     "위에 있는 사람이 아래 사람 실적을 가져간다"],ok:0,
+  why:"가입비도, 매달 내는 유지비도, 재고를 쌓아 두는 일도 없어요. 필요한 것만 사서 쓰고, 안 맞으면 정해진 기간 안에 100% 돌려받아요.",
+  say:"가입비나 매달 내는 유지비가 없어요. 필요한 것만 사서 쓰면 되고, 안 맞으면 정해진 기간 안에 100% 돌려받을 수 있어서 부담 없이 시작할 수 있어요.",
+  point:"가입비·유지비·재고 없음"},
+ {q:"이미 쓰고 있는 생필품을 바꾸는 것(브랜드 체인지)의 장점은?",
+  a:["새로 돈을 더 벌어야 살 수 있다","집에 재고를 쌓아 둬야 한다",
+     "원래 쓰던 돈의 방향만 바꾸면 된다"],ok:2,
+  why:"치약·세제·영양제처럼 어차피 사야 하는 물건을 그 브랜드로 바꾸는 거예요. 새로 쓰는 돈이 아니라, 쓰던 돈의 방향만 바꾸는 거라 위험이 적어요.",
+  say:"새로 돈을 쓰는 게 아니라, 원래 쓰던 생필품을 바꾸는 거예요. 치약·세제·영양제 살 돈을 그대로 쓰는 거라 생활비가 늘지 않아요.",
+  point:"쓰던 돈의 방향만 바꾸기"},
+ {q:"파이프라인(자산 소득)과 노동 소득의 차이는?",
+  a:["일한 만큼만 받는 게 더 오래간다",
+     "한 번 만들어 둔 흐름은 계속 돈을 만들어 준다",
+     "파이프는 큰 자본이 있어야만 만들 수 있다"],ok:1,
+  why:"물을 한 번 길어 오는 것과 수도관을 놓는 것의 차이예요. 오늘 일해서 오늘 버는 돈 말고, 한 번 만들어 두면 계속 흐르는 돈을 같이 만드는 거예요.",
+  say:"물을 한 번 길어 오는 것과 수도관을 놓는 것의 차이예요. 오늘 일해서 오늘 버는 돈 말고, 한 번 만들어 두면 계속 흐르는 돈을 만드는 거예요. 그래서 일을 그만둬도 흐름이 남아요.",
+  point:"한 번 만들면 계속 흐르는 돈"},
+ {q:"제품이 내 몸에 안 맞으면 어떻게 되나요?",
+  a:["정해진 기간(약 3개월) 안에 100% 돌려받을 수 있다","한 번 사면 바꿀 수 없다",
+     "다른 제품으로만 바꿀 수 있다"],ok:0,
+  why:"암웨이에는 만족 보증제도가 있어요. 쓰다가 안 맞으면 정해진 기간 안에 100% 환불받을 수 있어서, 일단 써 보고 판단하면 돼요.",
+  say:"일단 써 보세요. 안 맞으면 정해진 기간 안에 100% 돌려받을 수 있어서, 제가 권해도 부담이 없어요. 그래서 저도 이웃에게 편하게 말할 수 있어요.",
+  point:"써 보고 안 맞으면 100% 환불"},
+ {q:"처음 시작하는 사람은 혼자 해야 하나요?",
+  a:["혼자 다 알아서 해야 한다","돈을 내고 교육을 사야 한다",
+     "이미 해 본 스폰서가 옆에서 같이 해 준다"],ok:2,
+  why:"혼자 시작하는 사업이 아니에요. 이미 해 본 사람(스폰서·멘토)이 무엇부터 할지 같이 정해 주고, 막히면 바로 물어볼 수 있어요.",
+  say:"혼자 시작하는 게 아니라, 이미 해 본 사람이 옆에서 같이 해줘요. 처음 시작하는 사람도 무엇부터 할지 몰라 헤매지 않아요.",
+  point:"혼자가 아니라 같이"},
+ {q:"이 사업에서 '노력 순위'라는 말의 뜻은?",
+  a:["먼저 시작한 사람이 항상 위에 있다","오늘 일한 만큼 순위가 올라가고 쉬면 내려간다",
+     "나이가 많을수록 유리하다"],ok:1,
+  why:"줄을 먼저 선 사람이 위에 있는 게 아니라, 오늘 얼마나 했는지로 순위가 정해져요. 그래서 시작이 늦어도 상관없어요.",
+  say:"먼저 시작한 사람이 위에 있는 게 아니라, 오늘 얼마나 했는지로 순위가 정해져요. 그래서 시작이 늦어도 상관없고, 쉬면 내려가니까 꾸준함이 제일 중요해요.",
+  point:"먼저가 아니라 오늘 한 만큼"}
+];
+let eqOrder=[],eqIdx=0,eqRight=0,eqAnswered=false;
+function explainQuizHtml(){
+ eqOrder=EXPLAIN_QUIZ.map((_,i)=>i);
+ for(let i=eqOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));
+  const t=eqOrder[i];eqOrder[i]=eqOrder[j];eqOrder[j]=t;}
+ eqIdx=0;eqRight=0;eqAnswered=false;
+ return '<div class="sec-title">📈 사업 설명 퀴즈 <small style="color:#a08a6c" id="eqProg"></small></div>'+
+  '<div id="eqBox"></div>';
+}
+function eqStampHtml(){
+ if(core.checked.explain)return '<p class="sheet-note" style="margin:8px 0 0">✅ 오늘 사업 설명 도장은 이미 찍혀 있어요.</p>';
+ return '<div class="row" style="margin:8px 0 0"><button class="btn primary" id="eqStamp" type="button">✅ 사업 설명 완료로 체크</button></div>';
+}
+function eqBindStamp(){
+ const b=document.getElementById("eqStamp");if(!b)return;
+ b.addEventListener("click",()=>{
+  if(core.checked.explain){toast("이미 완료한 항목이에요 ✓");return;}
+  checkItem("explain","📈 사업 설명 완료! "+(checkedCount()+1)+"/10");
+  if(me)me.say("사업 설명 완료! 📈");
+  const cb=document.getElementById("zoneCheckBtn");
+  if(cb)cb.textContent="✅ 오늘 완료했어요";
+  b.disabled=true;b.textContent="✅ 오늘 완료했어요";});
+}
+function eqRender(){
+ const box=document.getElementById("eqBox");if(!box)return;
+ const pr=document.getElementById("eqProg");
+ const q=EXPLAIN_QUIZ[eqOrder[eqIdx]];
+ if(pr)pr.textContent=(eqIdx+1)+" / "+eqOrder.length+(eqRight?" · "+eqRight+"개 정답":"");
+ box.innerHTML='<div class="eq-q">Q'+(eqIdx+1)+". "+esc(q.q)+"</div>"+
+  '<div class="eq-opts">'+q.a.map((t,i)=>'<button class="eq-opt" data-eq-opt="'+i+
+   '" type="button">'+esc(t)+"</button>").join("")+"</div><div id=\"eqFeed\"></div>";
+ box.querySelectorAll("[data-eq-opt]").forEach(b=>
+  b.addEventListener("click",()=>eqPick(+b.dataset.eqOpt)));
+}
+function eqPick(i){
+ const box=document.getElementById("eqBox");if(!box||eqAnswered)return;
+ const q=EXPLAIN_QUIZ[eqOrder[eqIdx]];
+ const right=i===q.ok;
+ if(right)eqRight++;
+ eqAnswered=true;
+ box.querySelectorAll("[data-eq-opt]").forEach((b,k)=>{
+  b.classList.toggle("right",k===q.ok);
+  b.classList.toggle("wrong",k===i&&!right);
+  b.disabled=true;});
+ const last=eqIdx>=eqOrder.length-1;
+ const fb=document.getElementById("eqFeed");
+ if(!fb)return;
+ fb.innerHTML='<div class="eq-why">'+(right?'<b>✅ 정답이에요!</b>':'<b>❌ 아쉬워요!</b> 정답은 '+(q.ok+1)+"번이에요.")+
+  "<br>"+esc(q.why)+"</div>"+
+  '<div class="eq-say"><div class="eq-say-head">💬 소비자에게는 이렇게 설명해보세요!</div>'+
+  '<div class="eq-say-body" id="eqSay">'+esc(q.say)+"</div>"+
+  '<div class="eq-say-point">✨ 핵심 한 줄 · '+esc(q.point)+"</div>"+
+  '<div class="row" style="margin:8px 0 0">'+
+  '<button class="btn" id="eqCopy" type="button">📋 이 말 그대로 복사</button>'+
+  '<button class="btn primary" id="eqNext" type="button">'+(last?"🔄 처음부터":"다음 문제 →")+"</button></div></div>"+
+  eqStampHtml();
+ const cp=document.getElementById("eqCopy");
+ if(cp)cp.addEventListener("click",async()=>{
+  const t=q.say+"\n(핵심 · "+q.point+")";
+  let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true;}
+  catch(e){const ta=document.createElement("textarea");ta.value=t;
+   ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+   ta.select();try{ok=document.execCommand("copy");}catch(e2){}
+   document.body.removeChild(ta);}
+  toast(ok?"📋 복사했어요. 그대로 소비자에게 말해보세요":"복사가 안 돼요. 문장을 길게 눌러 복사해주세요");});
+ const nx=document.getElementById("eqNext");
+ if(nx)nx.addEventListener("click",()=>{
+  if(last){eqIdx=0;eqRight=0;eqAnswered=false;eqRender();return;}
+  eqIdx++;eqAnswered=false;eqRender();});
+ eqBindStamp();
+}
+function bindExplainQuiz(){eqRender();eqBindStamp();}
 async function openZoneSheet(zone){
  const meta=ZONE_META[zone];if(!meta)return;
  if(zone==="album"){openAlbumSheet();return;}
@@ -6326,6 +6665,7 @@ async function openZoneSheet(zone){
  if(meta.item&&zone!=="consult"&&zone!=="consumer")specific+='<div class="row" style="margin:0 0 8px"><button class="btn primary" id="zoneCheckBtn" type="button">'+
   (core.checked[meta.item]?"✅ 오늘 완료했어요":meta.btn)+"</button></div>";
  if(zone==="queen")specific+='<div id="queenBox"></div>';
+ if(zone==="explain")specific+=explainQuizHtml();
  if(zone==="promo")specific+='<div class="promo-banner">📣 암웨이 프로모션 소식을 확인해보세요</div><div id="promoBox"><p class="sheet-note">불러오는 중…</p></div>';
  if(zone==="event")specific+='<div id="eventBox"><p class="sheet-note">불러오는 중…</p></div>';
  if(zone==="wish_tree")specific+='<div id="wishBox"></div>';
@@ -6361,6 +6701,7 @@ async function openZoneSheet(zone){
    }catch(e){toast(e.message);}});}
  if(zone==="cafe")loadGmList();
  if(zone==="queen")renderQueenBox();
+ if(zone==="explain")bindExplainQuiz();
  if(zone==="promo")loadPromoBox();
  if(zone==="event")loadEventBox();
  if(zone==="wish_tree")renderWishBox();}
@@ -7131,6 +7472,7 @@ function stepFrame(){
    else{const speed=8.7;p.x+=dx/d*speed*dt;p.z+=dz/d*speed*dt;collide(p);
     me.group.rotation.y=Math.atan2(dx/d,dz/d);moving=true;}}}
  if(me)me.update(dt,moving,1.4);
+ if(now-_seatBtnAt>260){_seatBtnAt=now;refreshSeatBtn();}
  /* NPC */
  for(const n of npcs){const p=n.ch.group.position;let mv=false;
   if(n.wait>0){n.wait-=dt;}
@@ -7237,6 +7579,13 @@ window.__w3d={renderer,scene,camera,ready:true,
   board:openBoardSheet,pv:openPvSheet,product:openProductSheet,ai:openAiSheet,
   talk:openTalkModal,coreshare:openCoreShareSheet,coreShareText:coreShareText,
   close:closeSheet},zc:{get:zcget,drop:zcdrop,clear:zclear},
+ /* 점검용 — bench/fixes_1215b.py: 사업 설명 퀴즈 */
+ explain:{open:()=>openZoneSheet("explain"),total:()=>EXPLAIN_QUIZ.length,
+  quiz:()=>{eqRender();return eqOrder.length;},
+  answer:()=>{const q=EXPLAIN_QUIZ[eqOrder[eqIdx]];return {ok:q.ok,q:q.q};},
+  prog:()=>({i:eqIdx,n:eqOrder.length,right:eqRight,answered:eqAnswered}),
+  say:()=>{const e=document.getElementById("eqSay");return e?e.textContent:"";},
+  stamp:()=>!!core.checked.explain},
  /* 점검용 손잡이 — bench/big_products.py: 진열대 제품의 누를 동작·화면 위치 */
  big:{ids:()=>Object.keys(bigProdItems),
   act:(id)=>{const o=bigProdItems[id];if(!o)return null;
@@ -7262,8 +7611,16 @@ window.__w3d={renderer,scene,camera,ready:true,
   docH:document.documentElement.clientHeight}),
  /* 점검용 — 자리(자전거 안장 포함) 목록과 앉기/일어나기, 응원 보내기, 접속자 수 */
  seat:{list:()=>seats.map((s,i)=>({i,zone:s.zone,x:s.x,z:s.z,y:s.seatY,ry:s.ry,
-   bike:!!s.bike,cook:!!s.cook,timer:s.timer,pot:s.pot?s.pot.key:null})),
-  sit:(i)=>sitAt(seats[i]),stand:()=>standUp(true)},
+   bike:!!s.bike,cook:!!s.cook,timer:s.timer,pot:s.pot?s.pot.key:null,
+   approach:s.approach||null})),
+  sit:(i)=>sitAt(seats[i]),stand:()=>standUp(true),
+  current:()=>currentSeat?{zone:currentSeat.zone,timer:currentSeat.timer||null}:null,
+  /* 점검용 — 실제 손가락 터치로 의자를 눌러 보려고 화면 좌표를 구한다 */
+  screen:(i)=>{const s=seats[i];if(!s||!s.group)return null;
+   const v=new THREE.Vector3();s.group.getWorldPosition(v);v.y+=1.05;
+   v.project(camera);
+   return {x:+((v.x+1)/2*VP.w).toFixed(1),y:+((1-v.y)/2*VP.h).toFixed(1),
+    onScreen:Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z<1};}},
  /* 점검용 — bench/ui_1215.py: 책상 위 냄비의 뚜껑이 열렸는지(요리 중) */
  queen:{pots:()=>QUEEN_POTS.map(p=>({key:p.key,open:+p.openAmt.toFixed(2),
    lidY:+p.lidG.position.y.toFixed(2),lidX:+p.lidG.position.x.toFixed(2),
@@ -7276,6 +7633,24 @@ window.__w3d={renderer,scene,camera,ready:true,
    const v=new THREE.Vector3();p.grp.getWorldPosition(v);
    return {x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2)};}},
  cheer:{send:(name)=>sendCheer({name})},
+ /* 점검용 — bench/fixes_1215b.py: 국자 머지가 냄비 안 국물에 있고 손이 손잡이를 잡았는지 */
+ cook:{info:()=>me&&me.cookInfo?me.cookInfo():null,
+  conv:()=>{if(!me)return null;
+   const p=queenPotFor(me.group.position);if(!p)return null;
+   const v=new THREE.Vector3();p.grp.getWorldPosition(v);
+   const t=new THREE.Vector3(v.x,v.y+.462*1.3,v.z);
+   const w=t.clone();me.body.worldToLocal(w);
+   const m=me.body.matrixWorld.elements;
+   const dx=t.x-m[12],dy=t.y-m[13],dz=t.z-m[14];
+   const c=m[5],s=m[6];
+   return {t:[+t.x.toFixed(3),+t.y.toFixed(3),+t.z.toFixed(3)],
+    wtl:[+w.x.toFixed(3),+w.y.toFixed(3),+w.z.toFixed(3)],
+    manual:[+dx.toFixed(3),+(dy*c+dz*s).toFixed(3),+(-dy*s+dz*c).toFixed(3)],
+    m:[+m[12].toFixed(3),+m[13].toFixed(3),+m[14].toFixed(3),+c.toFixed(3),+s.toFixed(3)]};},
+  potLocal:(key)=>{const p=QUEEN_POTS.find(q=>q.key===key);if(!p)return null;
+   const v=new THREE.Vector3();p.grp.getWorldPosition(v);
+   return {x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2),rim:+.45,radius:.43,
+    soup:+.462,floor:+.09};}},
  online:()=>({n:onlineCount,names:onlineNames.map(p=>p.name)}),
  /* 점검용 — 이번 수정(안내원 이름·하루 목표·하루 리셋·시상식·가방) 확인 */
  check:{tagName,honorific,npcNames:()=>npcs.map(n=>n.name),kstDayKey,

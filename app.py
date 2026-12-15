@@ -31,7 +31,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-15.4"
+APP_REV = "2026-12-15.5"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -320,6 +320,10 @@ _SCHEMA = [
     """CREATE TABLE IF NOT EXISTS w3d_feed_likes(
         post_id INTEGER NOT NULL, name TEXT NOT NULL,
         PRIMARY KEY(post_id, name))""",
+    # 💬 피드 댓글 — 글 하나에 여러 사람이 짧게 달 수 있다.
+    """CREATE TABLE IF NOT EXISTS w3d_feed_comments(
+        id {ID}, post_id INTEGER NOT NULL, name TEXT NOT NULL,
+        text TEXT NOT NULL, ts TEXT NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS w3d_album(
         id {ID}, name TEXT NOT NULL, photo TEXT NOT NULL,
         caption TEXT NOT NULL DEFAULT '', ts TEXT NOT NULL)""",
@@ -2039,14 +2043,25 @@ def api_board():
 
 
 # ---------------------------------------------------------------- 피드
-def _post_dict(conn, row, likes=None):
+def _comment_dict(row):
+    return {"id": int(row["id"]), "post_id": int(row["post_id"]),
+            "name": row["name"], "text": row["text"], "ts": row["ts"]}
+
+
+def _post_dict(conn, row, likes=None, comments=None):
     if likes is None:
         likes = conn.all("SELECT name FROM w3d_feed_likes WHERE post_id=? ORDER BY name",
                          (row["id"],))
     liked_by = [r["name"] for r in likes]
+    if comments is None:
+        comments = conn.all(
+            "SELECT * FROM w3d_feed_comments WHERE post_id=? ORDER BY id",
+            (row["id"],))
     return {"id": int(row["id"]), "name": row["name"], "text": row["text"],
             "photo": row["photo"], "kind": row["kind"], "ts": row["ts"],
-            "likes": len(liked_by), "liked_by": liked_by}
+            "likes": len(liked_by), "liked_by": liked_by,
+            "comments": [_comment_dict(c) for c in comments],
+            "comment_count": len(comments)}
 
 
 def _likes_map(conn, ids):
@@ -2061,6 +2076,18 @@ def _likes_map(conn, ids):
     return out
 
 
+def _comments_map(conn, ids):
+    """글 여러 개의 댓글을 한 번에 읽어 {글id: [행…]} 로 (글마다 묻지 않는다)."""
+    if not ids:
+        return {}
+    marks = ",".join("?" for _ in ids)
+    out = {}
+    for r in conn.all("SELECT * FROM w3d_feed_comments WHERE post_id IN ("
+                      + marks + ") ORDER BY id", tuple(ids)):
+        out.setdefault(int(r["post_id"]), []).append(r)
+    return out
+
+
 @app.route("/api/feed", methods=["GET"])
 def api_feed_list():
     month = month_str()
@@ -2070,8 +2097,11 @@ def api_feed_list():
             rows = conn.all(
                 "SELECT * FROM w3d_feed_posts WHERE month=? ORDER BY id DESC LIMIT 100",
                 (month,))
-            like_map = _likes_map(conn, [int(r["id"]) for r in rows])
-            return [_post_dict(conn, r, like_map.get(int(r["id"]), []))
+            ids = [int(r["id"]) for r in rows]
+            like_map = _likes_map(conn, ids)
+            comment_map = _comments_map(conn, ids)
+            return [_post_dict(conn, r, like_map.get(int(r["id"]), []),
+                               comment_map.get(int(r["id"]), []))
                     for r in rows]
 
     return jsonify({"ok": True,
@@ -2144,6 +2174,78 @@ def api_feed_like():
         result = {"ok": True, "likes": int(count["c"]), "liked": liked}
     cache_drop(TAG_FEED, TAG_AWARDS)
     return jsonify(result)
+
+
+@app.route("/api/feed/delete", methods=["POST"])
+def api_feed_delete():
+    """피드 글 지우기 — 팀이 함께 쓰는 게시판이라 누구나 지울 수 있다.
+    (화면에서는 두 번 눌러야 지워진다.) 글에 달린 좋아요·댓글도 같이 지운다."""
+    data = body()
+    name = clean_name(data.get("name"))
+    post_id = data.get("id")
+    if not name:
+        return err("이름을 입력해주세요.")
+    if isinstance(post_id, bool) or not isinstance(post_id, int):
+        return err("게시물 id가 필요해요.")
+    with db() as conn:
+        if not conn.one("SELECT id FROM w3d_feed_posts WHERE id=?", (post_id,)):
+            return err("게시물을 찾을 수 없어요.", 404)
+        conn.execute("DELETE FROM w3d_feed_comments WHERE post_id=?", (post_id,))
+        conn.execute("DELETE FROM w3d_feed_likes WHERE post_id=?", (post_id,))
+        conn.execute("DELETE FROM w3d_feed_posts WHERE id=?", (post_id,))
+    cache_drop(TAG_FEED, TAG_AWARDS)
+    return jsonify({"ok": True, "id": post_id})
+
+
+@app.route("/api/feed/comment", methods=["POST"])
+def api_feed_comment():
+    """피드 글에 댓글 달기 (200자까지)."""
+    data = body()
+    name = clean_name(data.get("name"))
+    post_id = data.get("id")
+    if not name:
+        return err("이름을 입력해주세요.")
+    if isinstance(post_id, bool) or not isinstance(post_id, int):
+        return err("게시물 id가 필요해요.")
+    text = clean_text(data.get("text"), 200)
+    if text is None:
+        return err("내용이 올바르지 않아요.")
+    if not text:
+        return err("댓글을 적어주세요.")
+    with db() as conn:
+        ensure_profile(conn, name)
+        if not conn.one("SELECT id FROM w3d_feed_posts WHERE id=?", (post_id,)):
+            return err("게시물을 찾을 수 없어요.", 404)
+        cid = conn.insert_id(
+            "INSERT INTO w3d_feed_comments(post_id, name, text, ts) VALUES(?,?,?,?)",
+            (post_id, name, text, ts_str()))
+        row = conn.one("SELECT * FROM w3d_feed_comments WHERE id=?", (cid,))
+        result = {"ok": True, "comment": _comment_dict(row)}
+    cache_drop(TAG_FEED)
+    return jsonify(result)
+
+
+@app.route("/api/feed/comment/delete", methods=["POST"])
+def api_feed_comment_delete():
+    """댓글 지우기 — 쓴 사람, 또는 그 글을 쓴 사람이 지울 수 있다."""
+    data = body()
+    name = clean_name(data.get("name"))
+    cid = data.get("id")
+    if not name:
+        return err("이름을 입력해주세요.")
+    if isinstance(cid, bool) or not isinstance(cid, int):
+        return err("댓글 id가 필요해요.")
+    with db() as conn:
+        row = conn.one("SELECT * FROM w3d_feed_comments WHERE id=?", (cid,))
+        if not row:
+            return err("댓글을 찾을 수 없어요.", 404)
+        post = conn.one("SELECT name FROM w3d_feed_posts WHERE id=?",
+                        (row["post_id"],))
+        if row["name"] != name and (not post or post["name"] != name):
+            return err("내 댓글이나 내 글에 달린 댓글만 지울 수 있어요.", 403)
+        conn.execute("DELETE FROM w3d_feed_comments WHERE id=?", (cid,))
+    cache_drop(TAG_FEED)
+    return jsonify({"ok": True})
 
 
 # ---------------------------------------------------------------- 사진첩·소원
