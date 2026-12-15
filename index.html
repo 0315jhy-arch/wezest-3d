@@ -1912,10 +1912,7 @@ zoneRug("queen",-17.2,17.2,3.3,0xf6ecd8,1.02);
  const gl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),
   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.06}));
  gl.position.set(0,0,.10);fr.add(gl);
- /* 액자 위 불빛 막대 + 아래 금명패 */
- const bar=RB(fw*.62,.05,.07,0xffe7b8,0,fh/2+.035,.12,fr,.012);
- bar.material=new THREE.MeshBasicMaterial({color:0xffe2ad});
- bar.material.toneMapped=false;bar.castShadow=false;
+ /* 아래 금명패 (위 불빛 막대는 벽에서 떠 보여서 뺐다) */
  const plate=txtPlane("AMWAY A70 · LONDON",fw*.74,.15,"#8a6a34",44);
  plate.position.set(0,-fh/2-.13,.04);fr.add(plate);
  mark(fr,{type:"planImage",src:"/static/amway-a70-london.jpg",
