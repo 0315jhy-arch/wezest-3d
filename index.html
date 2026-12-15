@@ -1376,6 +1376,7 @@ function zoneRug(zone,x,z,r,c,sz){const m=rug(x,z,r,c,sz);zoneTap(m,zone);return
 function zoneSignTap(text,x,z,ry,zone,y){const s=zoneSign(text,x,z,ry,y);zoneTap(s,zone);return s;}
 /* 🌅 것모닝 카페 NW 안쪽 */
 let cafeRecipeEasel=null;      /* 파이토카페 앞 이젤 액자 — 점검(bench)에서도 찾을 수 있게 */
+let queenA70Frame=null;        /* 퀸쿡존 오른쪽 벽 A70 액자 — 점검(bench)에서도 찾을 수 있게 */
 zoneRug("cafe",-18,-17.15,3.4,0xf6e3d3,.8);zoneSignTap("🌅 것모닝 카페",-19.2,-22.0,0,"cafe",4.3);
 /* cafe phyto 스타일: 네온 사인 + 그레이 카운터 + 흰 상부장 */
 (function(){const g=new THREE.Group();g.position.set(-18,0,-20.35);scene.add(g);
@@ -1456,19 +1457,20 @@ zoneRug("cafe",-18,-17.15,3.4,0xf6e3d3,.8);zoneSignTap("🌅 것모닝 카페",-
  menu.position.set(3.45,1.72,.3);menu.rotation.y=-.3;g.add(menu);
  obstacle(-18,-20.35,2.4);zoneTap(g,"cafe");})();
 /* ── 파이토카페 앞 것모닝 레시피 액자 — 더마존과 같은 A자 이젤 ──
-   카운터 오른쪽 끝 앞, 카페 자리(테이블·스툴)와 통행로를 막지 않는 자리에 세우고
-   광장(라운지 가운데) 쪽을 바라보게 돌려 둔다. 액자를 누르면 그림이 크게 열린다. */
+   카페 테이블(-20.4·-15.6)과 의자들보다 앞쪽(광장 쪽)으로 꺼내 세운다.
+   라운지 가운데에서 파이토카페를 보면 레시피 그림이 한눈에 보이게, 광장을 바라보게 돌려 둔다.
+   액자를 누르면 그림이 크게 열린다. */
 (function(){
  const tex=new THREE.TextureLoader().load("/static/gut-morning-recipe.jpg");
  tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
  const ez=aFrameEasel(tex,{picH:1.24,aspect:1170/1460,
   plate:"것모닝 레시피 · 건강한 하루"});
- ez.position.set(-13.9,0,-18.4);ez.rotation.y=.62;scene.add(ez);
+ ez.position.set(-18,0,-13.7);ez.rotation.y=0;scene.add(ez);
  ez.name="cafeRecipeEasel";
  mark(ez,{type:"planImage",src:"/static/gut-morning-recipe.jpg",
   title:"🌅 것모닝 레시피 (gut morning)",
   note:"STEP1 미지근한 물 한잔 → STEP2 밸런스 위딘 365 → STEP3 프로틴 셰이크 · 두 번 누르면 더 크게 볼 수 있어요 ☕"});
- obstacle(-13.9,-18.4,.6);      /* 액자 자리 — 걸어가다 부딪치지 않게 */
+ obstacle(-18,-13.7,.6);      /* 액자 자리 — 걸어가다 부딪치지 않게 */
  cafeRecipeEasel=ez;
 })();
 roundTable(-20.4,-16.35,.8);roundTable(-15.6,-16.35,.8);
@@ -1840,7 +1842,42 @@ zoneRug("queen",-17.2,17.2,3.3,0xf6ecd8,1.02);
  const shelfLight=new THREE.PointLight(0xffd9a0,6,9,1.8);
  shelfLight.position.set(-4.4,2.8,0);g.add(shelfLight);
  obstacle(-19.7,17.2,1.8);obstacle(-17.2,17.2,1.8);obstacle(-14.7,17.2,1.8);obstacle(-17.2,22.2,2.6);
- zoneTap(g,"queen");})();
+ zoneTap(g,"queen");
+ /* 🖼 퀸쿡존 오른쪽 벽면 — Amway A70 LONDON 액자
+    (퀸쿡존을 정면으로 볼 때 오른쪽, 주방 벽의 오른쪽 벽면에 금장 프레임으로 건다.
+     액자를 누르면 그림이 크게 열린다.) */
+ (function(){
+  const tex=new THREE.TextureLoader().load("/static/amway-a70-london.jpg");
+  tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+  const pw=1.08,ph=1.375;                /* 그림 비율 1170×1489 */
+  const fw=pw+.20,fh=ph+.20;
+  const fr=new THREE.Group();
+  fr.position.set(-5.42,2.10,-2.9);fr.rotation.y=Math.PI/2;g.add(fr);
+  const goldM=new THREE.MeshStandardMaterial({color:0xc9a45e,roughness:.32,metalness:.62,
+   emissive:0x3a2c12,emissiveIntensity:.5});
+  /* 금장 테두리(바깥) + 안쪽 음각 선 + 흰 매트 */
+  mesh(new THREE.BoxGeometry(fw,fh,.10),goldM,0,0,0,fr).castShadow=false;
+  RB(fw-.12,fh-.12,.05,0xfdfaf1,0,0,.05,fr,.01).castShadow=false;
+  RB(fw-.30,fh-.30,.03,0xffffff,0,0,.062,fr,.01).castShadow=false;
+  const pic=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),
+   new THREE.MeshBasicMaterial({map:tex}));
+  pic.position.set(0,0,.079);fr.add(pic);
+  /* 유리 반짝임(은은하게) */
+  const gl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),
+   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.07}));
+  gl.position.set(0,0,.083);fr.add(gl);
+  /* 액자 위 불빛 막대 + 아래 금명패 */
+  const bar=RB(fw*.62,.045,.05,0xffe7b8,0,fh/2+.14,.14,fr,.01);
+  bar.material=new THREE.MeshBasicMaterial({color:0xffe2ad});
+  bar.material.toneMapped=false;bar.castShadow=false;
+  const plate=txtPlane("AMWAY A70 · LONDON",fw*.74,.12,"#c9a45e",44);
+  plate.position.set(0,-fh/2-.11,.03);fr.add(plate);
+  mark(fr,{type:"planImage",src:"/static/amway-a70-london.jpg",
+   title:"✈️ Amway A70 · LONDON",
+   note:"Amway A70 LONDON · 퀸쿡존 오른쪽 벽에 건 그림이에요. 두 번 누르면 더 크게 볼 수 있어요 ✈️"});
+  fr.name="queenA70Frame";queenA70Frame=fr;
+ })();
+})();
 /* 퀸쿡 자리: 아일랜드 양쪽 스툴 (앉아서 요리) —\n   앉으면 바로 앞 책상 위 냄비(queenPot)를 향해 요리한다. */
 function queenStool(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  CY(.44,.44,.15,0xf3e8d2,0,.8,0,g,24);CY(.4,.4,.07,PAL.orange,0,.9,0,g,24);
@@ -2327,20 +2364,90 @@ let promoRedraw=null;
  promoSign.position.set(0,4.35,.13);g.add(promoSign);
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
  obstacle(-11,-19.8,1.4);zoneTap(g,"promo");})();
-/* 📸 사진첩 게시판 */
+/* 📸 사진첩 게시판 — 겉면에 사진첩(피드 사진까지 합친 것)의 실제 사진 6장을 바로 그린다 */
 zoneRug("album",12.9,16.2,1.5,0xe8f0e4,.85);
+let albumBoardDraw=null,albumBoardTex=null,albumBoardInfo={n:0,shown:0};
 (function(){const g=new THREE.Group();g.position.set(12.9,0,16.8);g.rotation.y=Math.PI;scene.add(g);
  RB(3.6,2.7,.22,PAL.white,0,2.0,0,g,.08);
+ /* 겉면 캔버스(3.25:2.35 비율) — 사진이 오르내리면 이 캔버스를 다시 그린다 */
+ const BW=512,BH=370;
+ const bcv=document.createElement("canvas");bcv.width=BW;bcv.height=BH;
+ const bctx=bcv.getContext("2d");
+ const btex=crispTex(bcv);albumBoardTex=btex;
+ const CW=136,CH=100,GX=20,GY=20,X0=(BW-(CW*3+GX*2))/2,Y0=118;
+ const SOFT=["#f2c4ce","#a8cbe8","#f6e3a1","#93b29a","#cdbce6","#f6cf9f"];
+ albumBoardDraw=(items)=>{
+  const list=items||[];
+  albumBoardInfo={n:list.length,shown:list.filter(x=>x&&x.img&&x.img.width).length};
+  bctx.clearRect(0,0,BW,BH);
+  bctx.fillStyle="#fdf6e8";bctx.fillRect(0,0,BW,BH);
+  bctx.textAlign="center";bctx.fillStyle="#5a4230";
+  bctx.font="900 54px sans-serif";bctx.fillText("📸 사진첩",BW/2,84);
+  for(let i=0;i<6;i++){
+   const cx=X0+(i%3)*(CW+GX),cy=Y0+((i/3)|0)*(CH+GY);
+   const it=list[i];
+   bctx.save();rr(bctx,cx,cy,CW,CH,15);bctx.clip();
+   bctx.fillStyle=SOFT[i];bctx.fillRect(cx,cy,CW,CH);
+   if(it&&it.img&&it.img.width){
+    /* 비율 유지 cover — 사진을 찌그러뜨리지 않고 가운데를 잘라 채운다 */
+    const iw=it.img.width,ih=it.img.height,cr=CW/CH,ir=iw/ih;
+    let sx=0,sy=0,sw=iw,sh=ih;
+    if(ir>cr){sw=ih*cr;sx=(iw-sw)/2;}else{sh=iw/cr;sy=(ih-sh)/2;}
+    bctx.drawImage(it.img,sx,sy,sw,sh,cx,cy,CW,CH);
+   }else{
+    bctx.fillStyle="rgba(255,255,255,.72)";
+    bctx.font="800 21px sans-serif";
+    bctx.fillText(i?"📷":"📷 사진 올리기",cx+CW/2,cy+CH/2+8);
+    bctx.strokeStyle="rgba(120,95,70,.30)";bctx.lineWidth=3;bctx.setLineDash([9,7]);
+    rr(bctx,cx+8,cy+8,CW-16,CH-16,11);bctx.stroke();bctx.setLineDash([]);
+   }
+   bctx.restore();
+   bctx.lineWidth=7;bctx.strokeStyle="rgba(255,255,255,.95)";
+   rr(bctx,cx+1,cy+1,CW-2,CH-2,15);bctx.stroke();
+   bctx.lineWidth=2;bctx.strokeStyle="rgba(150,120,90,.32)";
+   rr(bctx,cx+1,cy+1,CW-2,CH-2,15);bctx.stroke();
+  }
+  bctx.fillStyle="rgba(120,95,70,.55)";bctx.font="700 16px sans-serif";
+  bctx.fillText("사진첩을 눌러 사진을 올려보세요 · 피드 사진도 함께 보여요",BW/2,BH-16);
+  btex.needsUpdate=true;
+ };
+ albumBoardDraw([]);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(3.25,2.35),
-  new THREE.MeshBasicMaterial({map:canvasTex(384,280,(ctx,w,h)=>{
-   ctx.fillStyle="#fdf6e8";ctx.fillRect(0,0,w,h);ctx.textAlign="center";
-   ctx.fillStyle="#5a4230";ctx.font="900 42px sans-serif";ctx.fillText("📸 사진첩",w/2,64);
-   [[40,92],[150,92],[260,92],[40,182],[150,182],[260,182]].forEach((p,i)=>{
-    ctx.fillStyle=["#f2c4ce","#a8cbe8","#f6e3a1","#93b29a","#cdbce6","#f6cf9f"][i];
-    rr(ctx,p[0],p[1],84,72,12);ctx.fill();});})}));
+  new THREE.MeshBasicMaterial({map:btex}));
  scr.position.set(0,2.0,.13);g.add(scr);
  CY(.06,.06,1.0,PAL.woodD,-1.4,.5,0,g,8);CY(.06,.06,1.0,PAL.woodD,1.4,.5,0,g,8);
  obstacle(12.9,16.8,1.4);zoneTap(g,"album");})();
+/* 사진첩(피드 사진 포함)을 받아 3D 게시판 겉면을 다시 그린다.
+   앱에 들어올 때, 사진을 올리거나 지울 때 부른다. */
+let albumBoardSeq=0;
+/* 이미 받아 둔 사진은 다시 받지 않는다(같은 사진을 여러 번 그릴 때) */
+const LOADED_PHOTO_CACHE=new Map();
+function refreshAlbumBoard(){
+ if(!albumBoardDraw)return Promise.resolve(false);
+ const seq=++albumBoardSeq;
+ return api("/api/album").then(d=>{
+  if(seq!==albumBoardSeq)return false;
+  const list=((d&&d.photos)||[]).slice(0,6);
+  if(!list.length){albumBoardDraw([]);return true;}
+  const slots=new Array(list.length).fill(null);
+  let left=list.length,painted=false;
+  const paint=()=>{if(painted)return;painted=true;
+   if(seq===albumBoardSeq)albumBoardDraw(slots);};
+  const done=()=>{if(--left<=0)paint();};
+  /* 오래 켜 둬도 사진이 메모리에 쌓이지 않게 가끔 비운다 */
+  if(LOADED_PHOTO_CACHE.size>18)LOADED_PHOTO_CACHE.clear();
+  list.forEach((ph,i)=>{
+   const cached=LOADED_PHOTO_CACHE.get(ph.photo);
+   if(cached&&cached.complete&&cached.width){slots[i]={img:cached,photo:ph};done();return;}
+   const img=new Image();
+   LOADED_PHOTO_CACHE.set(ph.photo,img);
+   img.onload=()=>{slots[i]={img:img,photo:ph};done();};
+   img.onerror=()=>{slots[i]=null;done();};
+   img.src=ph.photo||"";});
+  /* 사진이 너무 느리면 받은 것까지만 먼저 그린다 */
+  setTimeout(paint,3000);
+  return true;
+ }).catch(()=>false);}
 /* 📊 내 사업현황존: 셀프체크아웃 키오스크 스타일 (사진 참고) */
 zoneRug("pv",9.8,-7.8,3.4,0xdce8f0,.8);
 (function(){
@@ -3835,13 +3942,14 @@ function npcDodge(n,ux,uz){
 function npcNewTarget(n){
  const p=n.ch.group.position;
  const sec=NPC_SECTOR[n.i%NPC_SECTOR.length]||[-13*SPREAD,-12*SPREAD,5*SPREAD];
- for(let i=0;i<40;i++){
+ for(let i=0;i<56;i++){
   let x,z;
+  const relaxed=i>=40;                    /* 마지막 16번은 길 확인 없이(막다른 때) */
   if(i<30){                               /* 자기 순회 구역 안 */
    const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*sec[2];
    x=sec[0]+Math.cos(a)*r;z=sec[1]+Math.sin(a)*r;
   }
-  else if(i<37){const w=WANDER[(Math.random()*WANDER.length)|0];
+  else if(i<40){const w=WANDER[(Math.random()*WANDER.length)|0];
    x=w[0]+(Math.random()-.5)*3;z=w[1]+(Math.random()-.5)*3;}
   else{x=(Math.random()-.5)*(ROOM.w-12);z=(Math.random()-.5)*(ROOM.d-12);}
   if(!npcFree(x,z,NPC_R+.55,n))continue;
@@ -3853,6 +3961,13 @@ function npcNewTarget(n){
    const q=m.ch.group.position;
    if(Math.hypot(x-q.x,z-q.z)<NPC_GAP*1.5){clash=true;break;}}
   if(clash)continue;
+  /* 목표까지 가는 길의 중간점들도 비어 있어야 한다 — 장애물 정반대편을 찍어
+     벽에 막힌 채 떠는 일이 거의 없어진다. */
+  if(!relaxed){
+   let blocked=false;
+   for(const t of [.30,.55,.78]){
+    if(!npcFree(p.x+(x-p.x)*t,p.z+(z-p.z)*t,NPC_R+.3,null)){blocked=true;break;}}
+   if(blocked)continue;}
   n.tx=x;n.tz=z;return true;}
  return false;}
 /* 시작 자리가 사물(가구) 안이거나 다른 안내원과 붙어 있으면 가까운 빈 자리로 비켜 세운다 */
@@ -4435,7 +4550,9 @@ function prefetchZones(){
   ()=>zload("zones:cafe","/api/zones?zone=cafe"),
   ()=>zload("promo","/api/promotions"),
   ()=>zload("feed","/api/feed"),
-  /* 사진첩은 사진이 커서(수백KB~) 미리 받지 않는다 — 열면 서버 캐시로 금방 온다 */
+  /* 사진첩은 사진이 커서(수백KB~) 미리 받지 않는다 — 열면 서버 캐시로 금방 온다.
+     다만 3D 사진첩 게시판 겉면에는 최신 사진 6장이 늘 그려져 있어야 해서, 게시판용으로만 따로 받는다. */
+  ()=>refreshAlbumBoard(),
   ()=>zload("shop:"+myName,"/api/shop?name="+encodeURIComponent(myName))];
  let i=0;
  const step=()=>{
@@ -4896,7 +5013,7 @@ function openFeedSheet(){
   try{const r=await api("/api/feed",{name:myName,text,photo:store.photo,kind});
    if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
    toast(r.earned?"🎉 오늘인증 완료! 🪙+"+r.earned:"피드에 올렸어요 📰");
-   zcdrop("feed");openFeedSheet();
+   zcdrop("feed");if(store.photo)refreshAlbumBoard();openFeedSheet();
   }catch(e){toast(e.message);}});
  sheetBody.querySelectorAll("[data-like]").forEach(b=>b.addEventListener("click",async()=>{
   /* 누르는 순간 하트·개수를 바꾼다(Optimistic) — 서버에는 뒤이어 보낸다 */
@@ -4985,6 +5102,7 @@ function openFeedSheet(){
     const p=document.createElement("p");p.className="sheet-note";
     p.textContent="이번 달 첫 글을 올려보세요!";sheetBody.appendChild(p);}
    toast("피드를 지웠어요 🗑");
+   refreshAlbumBoard();
   }catch(e){toast(e.message);b.dataset.armed="";b.textContent="🗑 지우기";}}));
  };
  const cached=zcget("feed");
@@ -5018,7 +5136,7 @@ function openAlbumSheet(){
   if(!store.photo){toast("사진을 골라주세요");return;}
   try{await api("/api/album",{name:myName,photo:store.photo,
     caption:document.getElementById("albumCaption").value.trim()});
-   toast("사진첩에 올렸어요 📷");zcdrop("album");openAlbumSheet();
+   toast("사진첩에 올렸어요 📷");zcdrop("album");refreshAlbumBoard();openAlbumSheet();
   }catch(e){toast(e.message);}});
  sheetBody.querySelectorAll("[data-album-edit]").forEach(b=>b.addEventListener("click",async()=>{
   const ph=photos.find(x=>x.id===+b.dataset.albumEdit);if(!ph)return;
@@ -5029,7 +5147,7 @@ function openAlbumSheet(){
  sheetBody.querySelectorAll("[data-album-del]").forEach(b=>b.addEventListener("click",async()=>{
   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
   try{await api("/api/album_delete",{name:myName,id:+b.dataset.albumDel});
-   toast("사진을 지웠어요");zcdrop("album");openAlbumSheet();}catch(e){toast(e.message);}}));
+   toast("사진을 지웠어요");zcdrop("album");refreshAlbumBoard();openAlbumSheet();}catch(e){toast(e.message);}}));
  };
  const cached=zcget("album");
  if(cached)draw(cached);else openSheetK(key,"📷 사진첩",zloading("불러오는 중…"));
@@ -5117,14 +5235,14 @@ function openPhotoSheet(dataUrl){
   const btn=e.currentTarget;btn.disabled=true;
   try{await api("/api/album",{name:myName,photo:dataUrl,
     caption:document.getElementById("photoCaption").value.trim()});
-   toast("사진첩에 올렸어요 📷");zcdrop("album");openAlbumSheet();
+   toast("사진첩에 올렸어요 📷");zcdrop("album");refreshAlbumBoard();openAlbumSheet();
   }catch(err){btn.disabled=false;toast(err.message);}});
  document.getElementById("photoFeed").addEventListener("click",async e=>{
   const btn=e.currentTarget;btn.disabled=true;
   try{await api("/api/feed",{name:myName,
     text:document.getElementById("photoCaption").value.trim(),
     photo:dataUrl,kind:"feed"});
-   toast("피드에 올렸어요 📰");openFeedSheet();
+   toast("피드에 올렸어요 📰");refreshAlbumBoard();openFeedSheet();
   }catch(err){btn.disabled=false;toast(err.message);}});
  document.getElementById("photoRetake").addEventListener("click",()=>{
   closeSheet();toast("위치를 잡고 더보기에서 📸 사진 찍기를 눌러주세요");});}
@@ -7913,27 +8031,50 @@ function stepFrame(){
    if(!npcFree(n.tx,n.tz,NPC_R*.8,n)||(n.stuck||0)>1.4){npcNewTarget(n);n.stuck=0;}
    const dx=n.tx-p.x,dz=n.tz-p.z,d=Math.hypot(dx,dz);
    if(d<.5){n.wait=2+Math.random()*4;npcNewTarget(n);
+    n.stuck=0;n.dodgeSide=0;n.dodgeTimer=0;n.progT=0;n.progX=p.x;n.progZ=p.z;
     if(Math.random()<.55){n.ch.say(n.lines[n.line%n.lines.length]);n.line++;}}
    else{
     const step=Math.min(2.1*dt,d),ux=dx/d,uz=dz/d;
-    let moved=false;
-    /* 앞이 막혔으면 각도를 돌려 가까운 쪽으로 돌아 간다.
-       앞쪽에 다른 안내원이 있으면 그 반대쪽 각도부터 본다. */
+    let moved=false,head=null;
+    /* 우회 방향 유지(hysteresis) — 장애물 앞에서 좌/우를 프레임마다 뒤집으면
+       제자리에서 부르르 떤다. 한 번 방향을 잡으면 1.2~1.8초 그쪽으로만 돈다. */
+    if(n.dodgeTimer>0)n.dodgeTimer-=dt;else n.dodgeSide=0;
+    /* 앞쪽에 다른 안내원이 있으면 그 반대쪽 각도부터 본다. */
     const dv=npcDodge(n,ux,uz);
+    if(dv&&!n.dodgeSide){n.dodgeSide=dv.side;n.dodgeTimer=1.2+Math.random()*.6;}
+    const side=n.dodgeSide||0;
     let degs=[0,20,-20,40,-40,60,-60,80,-80,100,-100,125,-125,150,-150];
-    if(dv){const sd=dv.side;
-     degs=[sd*70,sd*95,sd*50,sd*115,sd*30].concat(degs);}
+    if(side)degs=[side*40,side*65,side*22,side*90,side*115].concat(degs);
     for(const deg of degs){
      const a=deg*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
      const tx=ux*ca-uz*sa,tz=ux*sa+uz*ca;
      const nx=p.x+tx*step,nz=p.z+tz*step;
      if(!npcFree(nx,nz,NPC_R,n))continue;
-     p.x=nx;p.z=nz;n.ch.group.rotation.y=Math.atan2(tx,tz);mv=true;moved=true;break;}
+     p.x=nx;p.z=nz;head=Math.atan2(tx,tz);mv=true;moved=true;
+     /* 각도를 꺾어 피했으면 그 방향을 잠시 유지한다(다음 프레임에 되돌아 떨지 않게) */
+     if(!side&&deg){n.dodgeSide=deg>0?1:-1;n.dodgeTimer=1.2+Math.random()*.6;}
+     break;}
     if(moved)n.stuck=Math.max(0,(n.stuck||0)-dt);
     else{n.stuck=(n.stuck||0)+dt*2;      /* 막힌 채로 밀어내기를 반복하지 않는다 */
-     if(n.stuck>.6){n.wait=.5;n.stuck=0;npcNewTarget(n);}}
+     if(n.stuck>.6){n.wait=.5;n.stuck=0;n.dodgeSide=0;n.dodgeTimer=0;npcNewTarget(n);}}
+    /* 0.5초 동안 실제로 나아간 거리로 진척을 본다 — 기대한 만큼 못 가면
+       제자리에서 150도씩 꺾지 말고 열려 있는 쪽의 새 목표로 바꾼다. */
+    n.progT=(n.progT||0)+dt;
+    if(n.progT>=.5){
+     const went=(n.progX==null)?0:Math.hypot(p.x-n.progX,p.z-n.progZ);
+     n.progT=0;n.progX=p.x;n.progZ=p.z;
+     if(went<2.1*.5*.3){n.wait=.3+Math.random()*.4;n.stuck=0;
+      n.dodgeSide=0;n.dodgeTimer=0;npcNewTarget(n);}}
+    if(head!=null)n.rotY=head;
    }
   }
+  /* 회전은 목표 각도로 부드럽게(shortest-angle) — 매 프레임 순간이동시키면
+     몸이 부르르 떨고 빙글빙글 도는 것처럼 보인다. */
+  if(n.rotY==null)n.rotY=n.ch.group.rotation.y;
+  let dr=n.rotY-n.ch.group.rotation.y;
+  while(dr>Math.PI)dr-=Math.PI*2;while(dr<-Math.PI)dr+=Math.PI*2;
+  const turnMax=4.2*dt;
+  n.ch.group.rotation.y+=(Math.abs(dr)<=turnMax)?dr:(dr>0?turnMax:-turnMax);
   n.ch.update(dt,mv,.55);}
  /* 트리 전구 반짝 */
  treeLights.forEach((b,i)=>{b.visible=Math.sin(now*.004+i*1.7)>-0.75;});
@@ -8200,6 +8341,84 @@ window.__w3d={renderer,scene,camera,ready:true,
   openPlan:()=>{openPlanSheet();return true;},
   openRecipe:()=>{openPlanSheet("/static/gut-morning-recipe.jpg","🌅 것모닝 레시피",
    "STEP1 물 한잔 → STEP2 밸런스 위딘 365 → STEP3 프로틴 셰이크");return true;},
+ },
+ /* 점검용 — 2026-12-15 네 번째 묶음(안내원 떨림·카페 이젤·사진첩 겉면·퀸쿡 A70 액자).
+    화면 동작에는 관여하지 않는다. */
+ fix16:{
+  /* sec 초를 .05초 프레임으로 돌리며 안내원 회전의 '부르르'를 센다.
+     rev  = 프레임 사이 각도 변화의 부호가 뒤집힌 횟수(방향을 바꾼 것 모두)
+     fast = 그 뒤집힘이 0.35초 안에 또 일어난 횟수 — 제자리에서 부르르 떠는 신호
+     maxStep = 한 프레임 최대 회전각(rad), dist = 실제 이동 거리, bad = 사물에 박힌 프레임 */
+  jitter:(sec)=>{const n=Math.max(1,Math.min(2400,Math.round((sec||20)/.05)));
+   const oldGet=clock.getDelta,oldPaint=window.__w3dPaint;
+   window.__w3dPaint=false;clock.getDelta=()=>.05;
+   const st=npcs.map(nn=>{const p=nn.ch.group.position;
+    return {name:nn.name,prev:nn.ch.group.rotation.y,last:0,rev:0,fast:0,
+     lastRev:-9,maxStep:0,dist:0,px:p.x,pz:p.z,bad:0,waitSec:0};});
+   try{for(let i=0;i<n;i++){stepFrame();
+    npcs.forEach((nn,k)=>{const s=st[k],r=nn.ch.group.rotation.y,p=nn.ch.group.position;
+     let d=r-s.prev;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
+     const ad=Math.abs(d);
+     if(ad>s.maxStep)s.maxStep=ad;
+     if(ad>.05&&Math.sign(d)!==Math.sign(s.last||0)){
+      s.rev++;
+      if((i*.05-s.lastRev)<.35)s.fast++;
+      s.lastRev=i*.05;}
+     if(ad>.05)s.last=d;
+     s.prev=r;
+     s.dist+=Math.hypot(p.x-s.px,p.z-s.pz);s.px=p.x;s.pz=p.z;
+     if((nn.wait||0)>0)s.waitSec+=.05;
+     if(!npcFree(p.x,p.z,NPC_R*.85))s.bad++;});}}
+   finally{clock.getDelta=oldGet;window.__w3dPaint=oldPaint;}
+   return {secs:+(n*.05).toFixed(1),npcs:st.map(s=>({name:s.name,rev:s.rev,fast:s.fast,
+    maxStep:+s.maxStep.toFixed(3),dist:+s.dist.toFixed(1),bad:s.bad,
+    wait:+(s.waitSec||0).toFixed(1)}))};},
+  npcs:()=>npcs.map(nn=>({name:nn.name,
+   x:+nn.ch.group.position.x.toFixed(2),z:+nn.ch.group.position.z.toFixed(2),
+   ry:+nn.ch.group.rotation.y.toFixed(2),rotY:+(nn.rotY||0).toFixed(2),
+   side:nn.dodgeSide||0,timer:+(nn.dodgeTimer||0).toFixed(2)})),
+  /* 파이토카페 이젤 — 위치·방향·누를 일·그림 크기 */
+  easel:()=>{const ez=cafeRecipeEasel;if(!ez)return null;
+   const v=new THREE.Vector3();ez.getWorldPosition(v);
+   let act=null;const texs=[];
+   ez.traverse(o=>{if(o.isMesh){if(!act&&o.userData&&o.userData.act)act=o.userData.act;
+    if(o.material&&o.material.map&&o.material.map.image&&o.material.map.image.width)
+     texs.push([o.material.map.image.width,o.material.map.image.height]);}});
+   return {x:+v.x.toFixed(2),z:+v.z.toFixed(2),ry:+ez.rotation.y.toFixed(2),
+    act:act&&act.type,src:act&&act.src,texs:texs};},
+  /* 사진첩 게시판 겉면 — 그려진 사진 수·캔버스 */
+  album:()=>({n:albumBoardInfo.n,shown:albumBoardInfo.shown,
+   w:albumBoardTex&&albumBoardTex.image?albumBoardTex.image.width:0,
+   h:albumBoardTex&&albumBoardTex.image?albumBoardTex.image.height:0}),
+  albumRefresh:()=>refreshAlbumBoard(),
+  albumPhotos:()=>api("/api/album").then(d=>(d.photos||[]).slice(0,6).map(p=>p.src)),
+  /* 사진첩 겉면 캔버스의 각 칸이 실제로 다른 색·결을 담고 있는지 */
+  albumCells:()=>{const cv=albumBoardTex&&albumBoardTex.image;if(!cv)return [];
+   const c=cv.getContext("2d");const out=[];
+   const CW=136,CH=100,GX=20,GY=20,X0=(cv.width-(CW*3+GX*2))/2,Y0=118;
+   for(let i=0;i<6;i++){const cx=X0+(i%3)*(CW+GX),cy=Y0+((i/3)|0)*(CH+GY);
+    const d=c.getImageData(cx+20,cy+18,CW-40,CH-36).data;
+    let r=0,g=0,b=0,n2=0;
+    for(let k=0;k<d.length;k+=16){r+=d[k];g+=d[k+1];b+=d[k+2];n2++;}
+    r/=n2;g/=n2;b/=n2;
+    let vr=0;
+    for(let k=0;k<d.length;k+=16){vr+=Math.abs(d[k]-r)+Math.abs(d[k+1]-g)+Math.abs(d[k+2]-b);}
+    vr/=n2;
+    out.push({i:i,r:Math.round(r),g:Math.round(g),b:Math.round(b),detail:Math.round(vr)});}
+   return out;},
+  /* 퀸쿡 오른쪽 벽 A70 액자 */
+  queenFrame:()=>{const f=queenA70Frame;if(!f)return null;
+   const v=new THREE.Vector3();f.getWorldPosition(v);
+   let meshes=0,act=null,tex=null;const bb=new THREE.Box3().setFromObject(f);
+   f.traverse(o=>{if(o.isMesh){meshes++;if(!act&&o.userData&&o.userData.act)act=o.userData.act;
+    if(!tex&&o.material&&o.material.map&&o.material.map.image&&o.material.map.image.width)
+     tex=[o.material.map.image.width,o.material.map.image.height];}});
+   return {x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2),meshes:meshes,
+    act:act&&act.type,src:act&&act.src,tex:tex,
+    minY:+bb.min.y.toFixed(2),maxY:+bb.max.y.toFixed(2),
+    w:+(bb.max.x-bb.min.x).toFixed(2),h:+(bb.max.y-bb.min.y).toFixed(2)};},
+  openA70:()=>{openPlanSheet("/static/amway-a70-london.jpg","✈️ Amway A70 · LONDON",
+   "퀸쿡존 오른쪽 벽에 건 그림이에요");return true;},
  },
  /* 점검용 — 이번 수정(안내원 이름·하루 목표·하루 리셋·시상식·가방) 확인 */
  check:{tagName,honorific,npcNames:()=>npcs.map(n=>n.name),kstDayKey,
