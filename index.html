@@ -1376,7 +1376,8 @@ function zoneRug(zone,x,z,r,c,sz){const m=rug(x,z,r,c,sz);zoneTap(m,zone);return
 function zoneSignTap(text,x,z,ry,zone,y){const s=zoneSign(text,x,z,ry,y);zoneTap(s,zone);return s;}
 /* 🌅 것모닝 카페 NW 안쪽 */
 let cafeRecipeEasel=null;      /* 파이토카페 앞 이젤 액자 — 점검(bench)에서도 찾을 수 있게 */
-let queenA70Frame=null;        /* 퀸쿡존 오른쪽 벽 A70 액자 — 점검(bench)에서도 찾을 수 있게 */
+let queenA70Frame=null;        /* 퀸쿡존 오른쪽 바깥 벽 A70 큰 액자 — 점검(bench)에서도 찾을 수 있게 */
+const queenShelfFrames=[];     /* 퀸쿡존 선반 위 탁상 액자 3개 — 점검(bench)에서도 쓴다 */
 zoneRug("cafe",-18,-17.15,3.4,0xf6e3d3,.8);zoneSignTap("🌅 것모닝 카페",-19.2,-22.0,0,"cafe",4.3);
 /* cafe phyto 스타일: 네온 사인 + 그레이 카운터 + 흰 상부장 */
 (function(){const g=new THREE.Group();g.position.set(-18,0,-20.35);scene.add(g);
@@ -1758,9 +1759,12 @@ zoneRug("queen",-17.2,17.2,3.3,0xf6ecd8,1.02);
   strip.material=new THREE.MeshBasicMaterial({color:0xffdfae});
   strip.material.toneMapped=false;strip.castShadow=false;});
  for(let i=0;i<9;i++){const dz=-3.8+i*.95;
+  /* 아래 선반 가운데 세 칸(i=3,4,5)은 비워 둔다 — 그 자리에 2026-12-16 에
+     사용자가 보낸 암웨이 퀸 사진 탁상 액자 3개를 세운다(아래 '선반 위 탁상 액자'). */
+  if(i<3||i>5){
   if(i%3===0){const bowl=CY(.3,.18,.2,0xf7f4ee,-5.3,3.25,dz,g,18);bowl.castShadow=false;}
   else if(i%3===1){CY(.14,.14,.42,[0xe8dcc4,0xb7c3bd,0xe3c2b4][i%3],-5.3,3.36,dz,g,12).castShadow=false;}
-  else{CY(.2,.16,.3,0xd7dde2,-5.3,3.3,dz,g,14).castShadow=false;}
+  else{CY(.2,.16,.3,0xd7dde2,-5.3,3.3,dz,g,14).castShadow=false;}}
   CY(.16,.13,.34,[0xf3ead8,0xd3c6bd,0x93b29a][i%3],-5.3,4.32,dz+.3,g,12).castShadow=false;}
  const qsign=signPlane("QUEEN COOK",4.2,.9,"#3d434b","#f0c078",56);
  qsign.rotation.y=Math.PI/2;qsign.position.set(-5.48,4.62,0);
@@ -1843,40 +1847,81 @@ zoneRug("queen",-17.2,17.2,3.3,0xf6ecd8,1.02);
  shelfLight.position.set(-4.4,2.8,0);g.add(shelfLight);
  obstacle(-19.7,17.2,1.8);obstacle(-17.2,17.2,1.8);obstacle(-14.7,17.2,1.8);obstacle(-17.2,22.2,2.6);
  zoneTap(g,"queen");
- /* 🖼 퀸쿡존 오른쪽 벽면 — Amway A70 LONDON 액자
-    (퀸쿡존을 정면으로 볼 때 오른쪽, 주방 벽의 오른쪽 벽면에 금장 프레임으로 건다.
-     액자를 누르면 그림이 크게 열린다.) */
- (function(){
-  const tex=new THREE.TextureLoader().load("/static/amway-a70-london.jpg");
-  tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
-  const pw=1.08,ph=1.375;                /* 그림 비율 1170×1489 */
-  const fw=pw+.20,fh=ph+.20;
-  const fr=new THREE.Group();
-  fr.position.set(-5.42,2.10,-2.9);fr.rotation.y=Math.PI/2;g.add(fr);
-  const goldM=new THREE.MeshStandardMaterial({color:0xc9a45e,roughness:.32,metalness:.62,
-   emissive:0x3a2c12,emissiveIntensity:.5});
-  /* 금장 테두리(바깥) + 안쪽 음각 선 + 흰 매트 */
-  mesh(new THREE.BoxGeometry(fw,fh,.10),goldM,0,0,0,fr).castShadow=false;
-  RB(fw-.12,fh-.12,.05,0xfdfaf1,0,0,.05,fr,.01).castShadow=false;
-  RB(fw-.30,fh-.30,.03,0xffffff,0,0,.062,fr,.01).castShadow=false;
-  const pic=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),
-   new THREE.MeshBasicMaterial({map:tex}));
-  pic.position.set(0,0,.079);fr.add(pic);
-  /* 유리 반짝임(은은하게) */
-  const gl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),
-   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.07}));
-  gl.position.set(0,0,.083);fr.add(gl);
-  /* 액자 위 불빛 막대 + 아래 금명패 */
-  const bar=RB(fw*.62,.045,.05,0xffe7b8,0,fh/2+.14,.14,fr,.01);
-  bar.material=new THREE.MeshBasicMaterial({color:0xffe2ad});
-  bar.material.toneMapped=false;bar.castShadow=false;
-  const plate=txtPlane("AMWAY A70 · LONDON",fw*.74,.12,"#c9a45e",44);
-  plate.position.set(0,-fh/2-.11,.03);fr.add(plate);
-  mark(fr,{type:"planImage",src:"/static/amway-a70-london.jpg",
-   title:"✈️ Amway A70 · LONDON",
-   note:"Amway A70 LONDON · 퀸쿡존 오른쪽 벽에 건 그림이에요. 두 번 누르면 더 크게 볼 수 있어요 ✈️"});
-  fr.name="queenA70Frame";queenA70Frame=fr;
- })();
+ /* 🖼 퀸쿡존 선반 위 탁상 액자 3개 — 사용자가 보낸 암웨이 퀸 사진 (2026-12-16)
+    아래 선반 가운데 세 칸의 그릇을 비우고, 나무 탁상 액자를 세워 둔다.
+    (위 선반 그릇은 그대로 둔다.) 각 액자를 누르면 그 사진이 크게 열린다. */
+ [
+  ["/static/queen-crown-set.jpg",1170/1253,-0.95,
+   "🫕 암웨이 퀸 Ti 크라운 세트",
+   "소스팬 3종 · 프라이팬 2종 · 소스팬 스티머 1종 — 국, 찌개, 찜, 조림부터 굽기·튀김·베이킹까지 되는 풀세트예요."],
+  ["/static/queen-ti-features.jpg",800/1023,0,
+   "✨ AMWAY QUEEN Ti 다섯 가지 특징",
+   "모이스처 씰 · 비타락 쿠킹 · 통다중구조 · NSF 인증 · 아시아칸 케틀팬 — 좋은 것에서 위대함으로."],
+  ["/static/queen-induction.jpg",1170/1098,0.95,
+   "🔥 암웨이 퀸 인덕션 레인지",
+   "52mm 두께에 3kg — 부담 없이 옮겨 쓰는 슬림하고 세련된 디자인."]
+ ].forEach(function(spec){
+  const src=spec[0],aspect=spec[1],dz=spec[2],title=spec[3],note=spec[4];
+  const holder=new THREE.Group();
+  holder.position.set(-5.24,3.16,dz);       /* 아래 선반(로컬 y 3.1) 위에 앉힌다 */
+  holder.rotation.y=Math.PI/2;              /* 그림이 아일랜드(광장) 쪽을 본다 */
+  holder.name="queenShelfFrame";g.add(holder);
+  const lean=new THREE.Group();lean.rotation.x=-.09;holder.add(lean);   /* 살짝 젖혀 세운다 */
+  const picH=.52,picW=Math.min(.62,picH*aspect),b=.05;   /* ×1.3 → 월드 높이 약 .67m */
+  const fw=picW+2*b,fh=picH+2*b;
+  /* 나무 테두리 — 아래 모서리가 선반에 딱 닿게 중심을 +fh/2 */
+  RB(fw+.03,fh+.03,.045,0x4a3323,0,fh/2,-.006,lean,.01).castShadow=false;
+  RB(fw,fh,.045,0x6b4a33,0,fh/2,.002,lean,.01).castShadow=false;
+  RB(picW+b*.9,picH+b*.9,.03,0xf7f1e4,0,fh/2,.026,lean,.008).castShadow=false;
+  const ptex=new THREE.TextureLoader().load(src);
+  ptex.colorSpace=THREE.SRGBColorSpace;ptex.anisotropy=4;
+  const pic=new THREE.Mesh(new THREE.PlaneGeometry(picW,picH),
+   new THREE.MeshBasicMaterial({map:ptex}));
+  pic.position.set(0,fh/2,.043);lean.add(pic);
+  /* 뒤 받침대 — 탁상 액자처럼 기대어 선다 */
+  const strut=RB(.05,fh*.66,.02,0x4a3323,0,fh/2+fh*.12,-.10,lean,.006);
+  strut.rotation.x=.32;strut.castShadow=false;
+  mark(holder,{type:"planImage",src:src,title:title,note:note});
+  queenShelfFrames.push({group:holder,src:src,title:title,note:note});
+ });
+})();
+/* 🖼 퀸쿡존 오른쪽 '바깥' 벽면 — Amway A70 LONDON 큰 액자 (2026-12-16 이동·확대)
+   사용자 요청: 퀸쿡존 안(주방 검은 벽 오른쪽 x≈-29.3)에 작게 걸려 있던 액자를
+   퀸쿡존 밖 오른쪽 남쪽 벽(x≈-35.1 — 퀸쿡 주방 벽 끝과 독서존 소파 사이의 빈 벽)으로
+   옮기고, 높이 3.4m 로 크게 건다. 액자를 누르면 그림이 크게 열린다.
+   · 이 블록은 공간 확대(×98/66)·오브젝트 확대(×1.3) 앞에 놓이므로, 이미 계산한
+     월드 좌표·크기가 두 배율에 다시 곱해지지 않게 noSpread 로 빼 둔다. */
+(function(){
+ const tex=new THREE.TextureLoader().load("/static/amway-a70-london.jpg");
+ tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+ const pw=2.67,ph=3.40;                /* 그림 비율 1170×1489 — 그림 높이 3.4m */
+ const fw=pw+.30,fh=ph+.30;
+ const fr=new THREE.Group();
+ fr.position.set(-35.10,2.90,32.44);fr.rotation.y=Math.PI;   /* 남쪽 벽면, 광장(-z) 쪽을 봄 */
+ fr.userData.noSpread=true;fr.name="queenA70Frame";
+ const goldM=new THREE.MeshStandardMaterial({color:0xbd9752,roughness:.34,metalness:.55,
+  emissive:0x2f2309,emissiveIntensity:.40});
+ /* 금장 테두리(바깥) + 안쪽 음각 선 + 흰 매트 */
+ mesh(new THREE.BoxGeometry(fw,fh,.12),goldM,0,0,0,fr).castShadow=false;
+ RB(fw-.16,fh-.16,.05,0xfdfaf1,0,0,.066,fr,.012).castShadow=false;
+ RB(fw-.34,fh-.34,.03,0xffffff,0,0,.079,fr,.012).castShadow=false;
+ const pic=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),
+  new THREE.MeshBasicMaterial({map:tex}));
+ pic.position.set(0,0,.096);fr.add(pic);
+ /* 유리 반짝임(은은하게) */
+ const gl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.06}));
+ gl.position.set(0,0,.10);fr.add(gl);
+ /* 액자 위 불빛 막대 + 아래 금명패 */
+ const bar=RB(fw*.62,.05,.07,0xffe7b8,0,fh/2+.035,.12,fr,.012);
+ bar.material=new THREE.MeshBasicMaterial({color:0xffe2ad});
+ bar.material.toneMapped=false;bar.castShadow=false;
+ const plate=txtPlane("AMWAY A70 · LONDON",fw*.74,.15,"#8a6a34",44);
+ plate.position.set(0,-fh/2-.13,.04);fr.add(plate);
+ mark(fr,{type:"planImage",src:"/static/amway-a70-london.jpg",
+  title:"✈️ Amway A70 · LONDON",
+  note:"Amway A70 LONDON · 퀸쿡존 오른쪽 바깥 벽에 크게 건 그림이에요. 누르면 더 크게 볼 수 있어요 ✈️"});
+ scene.add(fr);queenA70Frame=fr;
 })();
 /* 퀸쿡 자리: 아일랜드 양쪽 스툴 (앉아서 요리) —\n   앉으면 바로 앞 책상 위 냄비(queenPot)를 향해 요리한다. */
 function queenStool(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
@@ -8418,7 +8463,43 @@ window.__w3d={renderer,scene,camera,ready:true,
     minY:+bb.min.y.toFixed(2),maxY:+bb.max.y.toFixed(2),
     w:+(bb.max.x-bb.min.x).toFixed(2),h:+(bb.max.y-bb.min.y).toFixed(2)};},
   openA70:()=>{openPlanSheet("/static/amway-a70-london.jpg","✈️ Amway A70 · LONDON",
-   "퀸쿡존 오른쪽 벽에 건 그림이에요");return true;},
+   "퀸쿡존 오른쪽 바깥 벽에 크게 건 그림이에요");return true;},
+ },
+ /* 점검용 — 2026-12-16 퀸쿡 액자(오른쪽 바깥 벽 큰 A70 · 선반 탁상 액자 3개).
+    화면 동작에는 관여하지 않는다. */
+ fix17:{
+  /* 큰 A70 액자 — 월드 위치·크기·누를 일·그림 크기·벽에서 얼마나 떨어졌는지 */
+  a70:()=>{const f=queenA70Frame;if(!f)return null;
+   f.updateWorldMatrix(true,true);
+   const v=new THREE.Vector3();f.getWorldPosition(v);
+   let act=null,tex=null,pic=null;const bb=new THREE.Box3().setFromObject(f);
+   f.traverse(o=>{if(o.isMesh){if(!act&&o.userData&&o.userData.act)act=o.userData.act;
+    if(o.material&&o.material.map&&o.material.map.image&&o.material.map.image.width){
+     if(!tex)tex=[o.material.map.image.width,o.material.map.image.height];
+     if(!pic&&o.geometry&&o.geometry.parameters)
+      pic=[+o.geometry.parameters.width.toFixed(2),+o.geometry.parameters.height.toFixed(2)];}}});
+   return {x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2),
+    minX:+bb.min.x.toFixed(2),maxX:+bb.max.x.toFixed(2),
+    minY:+bb.min.y.toFixed(2),maxY:+bb.max.y.toFixed(2),
+    w:+(bb.max.x-bb.min.x).toFixed(2),h:+(bb.max.y-bb.min.y).toFixed(2),pic:pic,
+    act:act&&act.type,src:act&&act.src,tex:tex};},
+  /* 선반 위 탁상 액자 3개 — 위치·높이·크기·그림·누를 일 */
+  shelf:()=>queenShelfFrames.map(function(it){
+   it.group.updateWorldMatrix(true,true);
+   const v=new THREE.Vector3();it.group.getWorldPosition(v);
+   const bb=new THREE.Box3().setFromObject(it.group);
+   let act=null,tex=null;
+   it.group.traverse(o=>{if(o.isMesh){if(!act&&o.userData&&o.userData.act)act=o.userData.act;
+    if(!tex&&o.material&&o.material.map&&o.material.map.image&&o.material.map.image.width)
+     tex=[o.material.map.image.width,o.material.map.image.height];}});
+   return {src:it.src,title:it.title,x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2),
+    minX:+bb.min.x.toFixed(2),maxX:+bb.max.x.toFixed(2),
+    minY:+bb.min.y.toFixed(2),maxY:+bb.max.y.toFixed(2),
+    minZ:+bb.min.z.toFixed(2),maxZ:+bb.max.z.toFixed(2),
+    w:+(bb.max.x-bb.min.x).toFixed(2),h:+(bb.max.y-bb.min.y).toFixed(2),
+    act:act&&act.type,actSrc:act&&act.src,tex:tex};}),
+  openShelf:(i)=>{const it=queenShelfFrames[i];if(!it)return false;
+   openPlanSheet(it.src,it.title,it.note);return true;},
  },
  /* 점검용 — 이번 수정(안내원 이름·하루 목표·하루 리셋·시상식·가방) 확인 */
  check:{tagName,honorific,npcNames:()=>npcs.map(n=>n.name),kstDayKey,

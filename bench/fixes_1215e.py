@@ -3,7 +3,10 @@
 1. 안내원이 장애물 앞에서 부르르 떨지 않는다 (22초 시뮬레이션의 회전 반전 횟수)
 2. 파이토카페 것모닝 레시피 이젤이 테이블·의자 앞쪽(광장 쪽)에 나와 있다
 3. 3D 사진첩 게시판 겉면에 실제 사진이 그려진다 (+ 새 사진을 올리면 바로 갱신)
-4. 퀸쿡존 오른쪽 벽면에 Amway A70 LONDON 액자가 걸려 있고 누르면 크게 열린다
+4. 퀸쿡존 A70 LONDON 액자가 걸려 있고 누르면 크게 열린다
+   (2026-12-16 사용자 요청으로 액자를 퀸쿡존 오른쪽 '바깥' 남쪽 벽으로 옮기고 크게 걸었다.
+    그 자리·크기·선반 위 탁상 액자 3개 검사는 bench/fixes_1216a.py 가 맡고,
+    여기서는 "액자가 있고 눌러 크게 열린다"만 본다.)
 
 소프트웨어 GL 에서 한 브라우저로 오래 돌리면 렌더러가 죽는 일이 있어,
 단계마다 브라우저를 새로 열고(죽으면 한 번 다시) 확인한다.
@@ -325,11 +328,12 @@ def phase_queen_check(page):
     expect("퀸쿡존에 A70 액자가 있다", bool(qf) and qf["meshes"] >= 5, qf)
     expect("액자 그림이 A70 LONDON(1170×1489)이다",
            bool(qf) and qf["tex"] == [1170, 1489], qf and qf["tex"])
-    expect("액자가 퀸쿡존 주방 벽(뒤쪽)에 붙어 있다",
-           bool(qf) and qf["z"] > 17.2 * S + 1.2, qf)
-    expect("액자가 퀸쿡존 오른쪽(x가 퀸쿡 중심보다 작다)에 있다",
-           bool(qf) and qf["x"] < -17.2 * S - .4, qf)
-    expect("액자가 선반(월드 y 4.0)을 넘지 않는다", bool(qf) and qf["maxY"] < 4.0, qf)
+    expect("액자가 퀸쿡존 오른쪽 바깥 남쪽 벽에 붙어 있다",
+           bool(qf) and qf["z"] > 31.9 and qf["x"] < -31.6, qf)
+    expect("액자가 독서존(소파·책장 x -38.8 바깥)과 겹치지 않는다",
+           bool(qf) and qf["x"] > -38.8, qf)
+    expect("액자가 크게 걸려 있다(높이 3.5m 이상)",
+           bool(qf) and qf["h"] >= 3.5, qf and qf["h"])
     expect("액자는 같은 존 시트 탭에 묻히지 않고 그림 크게 보기를 연다",
            bool(qf) and qf["act"] == "planImage", qf and qf["act"])
     # 액자가 화면에 보이고, 앞을 가리는 냄비·아일랜드에 막히지 않는 자리를 골라
@@ -350,9 +354,9 @@ def phase_queen_check(page):
             src: (k.act || {}).src || null}));}""", [x, y])
 
     tapped = False
-    for pos, cam in [((-29.3, 12.0), (3.1416, .46, 11.0)),
-                     ((-29.3, 8.0), (3.1416, .52, 15.0)),
-                     ((-29.3, 18.5), (3.1416, .02, 7.0))]:
+    for pos, cam in [((-35.1, 18.0), (3.1416, .28, 9.0)),
+                     ((-35.1, 12.0), (3.1416, .46, 11.0)),
+                     ((-35.1, 22.0), (3.1416, .10, 7.0))]:
         page.evaluate("([x, z]) => window.__w3d.players.tp(x, z)", list(pos))
         page.wait_for_timeout(250)
         page.evaluate("([y, p2, d]) => window.__w3d.players.setCam(y, p2, d)", list(cam))
@@ -385,9 +389,9 @@ def phase_queen_check(page):
 
 
 def phase_queen_shots(page):
-    shot(page, "4_queen_front", (-25.5, 18.0), P, .26, 10.0)
-    shot(page, "4_queen_right", (-29.3, 18.5), P, .16, 8.0)
-    shot(page, "4_queen_wide", (-25.5, 12.0), P, .34, 14.0)
+    shot(page, "4_queen_front", (-35.1, 18.0), P, .22, 9.0)
+    shot(page, "4_queen_right", (-35.1, 22.0), P, .12, 7.0)
+    shot(page, "4_queen_wide", (-24.0, 12.0), P, .26, 11.0)
     page.evaluate("() => window.__w3d.fix16.openA70()")
     page.wait_for_timeout(900)
     img = page.evaluate("""() => {const i = document.querySelector('#sheetBody img');
