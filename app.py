@@ -10,6 +10,7 @@ WEZEST3D_DB_PATH 환경변수로 SQLite 경로를 바꿀 수 있다.
 """
 
 import calendar
+import hashlib
 import json
 import math
 import os
@@ -31,7 +32,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-15.6"
+APP_REV = "2026-12-15.7"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -2146,7 +2147,7 @@ def api_feed_create():
         row = conn.one("SELECT * FROM w3d_feed_posts WHERE id=?", (post_id,))
         result = {"ok": True, "post": _post_dict(conn, row),
                   "coins": get_coins(conn, name), "earned": earned}
-    cache_drop(TAG_FEED)
+    cache_drop(TAG_FEED, TAG_ALBUM)   # 사진이 달린 글이면 사진첩 목록도 바로 새로
     return jsonify(result)
 
 
@@ -2201,7 +2202,7 @@ def api_feed_delete():
         conn.execute("DELETE FROM w3d_feed_comments WHERE post_id=?", (post_id,))
         conn.execute("DELETE FROM w3d_feed_likes WHERE post_id=?", (post_id,))
         conn.execute("DELETE FROM w3d_feed_posts WHERE id=?", (post_id,))
-    cache_drop(TAG_FEED, TAG_AWARDS)
+    cache_drop(TAG_FEED, TAG_AWARDS, TAG_ALBUM)
     return jsonify({"ok": True, "id": post_id})
 
 
@@ -2259,12 +2260,40 @@ def api_feed_comment_delete():
 # ---------------------------------------------------------------- 사진첩·소원
 @app.route("/api/album", methods=["GET"])
 def api_album_list():
+    """사진첩 — 사진첩에 올린 사진 + 피드(사진 찍기·인증샷 포함)에 사진으로 올라온 글.
+
+    예전에는 사진첩 표(w3d_album)만 보여 줘, 피드로 올린 사진은 사진첩에서
+    아예 보이지 않았다.  지금은 둘을 합쳐 최신순으로 돌려준다(같은 사진이 양쪽에
+    있으면 사진첩 것을 한 번만).  → 사진을 어느 길로 올려도 사진첩을 열면 바로 보인다.
+    """
+    def photo_key(value):
+        return hashlib.sha1((value or "").encode("utf-8")).hexdigest()
+
     def build():
         with db() as conn:
             rows = conn.all("SELECT * FROM w3d_album ORDER BY id DESC LIMIT 100")
-            return [{"id": int(r["id"]), "name": r["name"],
-                     "photo": r["photo"], "caption": r["caption"],
-                     "ts": r["ts"]} for r in rows]
+            feed = conn.all(
+                "SELECT id, name, photo, text, ts FROM w3d_feed_posts"
+                " WHERE photo IS NOT NULL AND photo<>'' ORDER BY id DESC LIMIT 100")
+            out = []
+            seen = set()
+            for r in rows:
+                photo = r["photo"] or ""
+                seen.add(photo_key(photo))
+                out.append({"id": int(r["id"]), "name": r["name"],
+                            "photo": photo, "caption": r["caption"] or "",
+                            "ts": r["ts"], "src": "album"})
+            for r in feed:
+                photo = r["photo"] or ""
+                key = photo_key(photo)
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append({"id": int(r["id"]), "name": r["name"],
+                            "photo": photo, "caption": r["text"] or "",
+                            "ts": r["ts"], "src": "feed"})
+            out.sort(key=lambda x: str(x["ts"]), reverse=True)
+            return out[:120]
 
     return jsonify({"ok": True, "photos": memo_photos(TAG_ALBUM, "all", 30, build)})
 

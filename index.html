@@ -785,6 +785,51 @@ function txtPlane(text,w,h,fg,size){
   ctx.fillText(text,cw/2,ch/2);});
  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),
   new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));}
+/* A자 이젤 액자 — 더마존 케어 플랜 · 것모닝 카페 레시피가 같은 구조를 쓴다.
+    · 받침 턱(선반) 위에 액자의 아래 모서리가 딱 앉는다.
+      (예전에는 액자가 턱보다 10cm 위에 떠 있어 턱 아래로 프레임이 내려와 보이고,
+       앞다리가 그림 한가운데를 가로질렀다.)
+    · 앞다리 둘은 액자 양옆 바깥에서 받치고, 뒷다리 하나가 뒤에서 기댄다.
+    · ez 이름표: 액자 틀 그룹 easelFrame / 받침 턱 easelTray (점검용) */
+function aFrameEasel(tex,opt){
+ const o=Object.assign({picH:1.28,aspect:.75,frame:0x6b4a33,wood:0xb08d5a,
+  matte:0xf8f2e6,plate:"",plateInk:"#7b5a2c"},opt||{});
+ const picH=o.picH,picW=Math.max(.62,Math.min(1.15,picH*o.aspect));
+ const frameW=picW+.16,frameH=picH+.16,tilt=.10;
+ const ez=new THREE.Group();
+ const woodM=new THREE.MeshStandardMaterial({color:o.wood,roughness:.46,metalness:.14});
+ const brassM=new THREE.MeshStandardMaterial({color:0xc9a86a,roughness:.3,metalness:.6});
+ const trayY=.40,trayZ=.09,trayD=.27;
+ /* 액자 — 아래 모서리를 축으로 뒤로 .10rad 기대어 세운다 */
+ const fg=new THREE.Group();fg.name="easelFrame";
+ fg.position.set(0,trayY+.03,trayZ-.11);fg.rotation.x=-tilt;ez.add(fg);
+ const fr=mesh(new THREE.BoxGeometry(frameW,frameH,.08),
+  new THREE.MeshStandardMaterial({color:o.frame,roughness:.5,metalness:.1}),
+  0,frameH/2,0,fg);fr.castShadow=false;
+ RB(frameW-.10,frameH-.10,.02,o.matte,0,frameH/2,.05,fg,.01).castShadow=false;
+ const pic=new THREE.Mesh(new THREE.PlaneGeometry(picW,picH),
+  new THREE.MeshBasicMaterial({map:tex}));
+ pic.position.set(0,frameH/2,.066);fg.add(pic);
+ /* 받침 턱 — 액자의 아래 모서리가 이 윗면에 앉는다 */
+ const tray=mesh(new THREE.BoxGeometry(frameW+.26,.06,trayD),brassM,0,trayY,trayZ,ez);
+ tray.name="easelTray";tray.castShadow=false;
+ /* 앞다리 둘 — 액자 양옆 바깥(그림을 가리지 않게), 아래로 갈수록 앞으로 */
+ const legH=(frameH+.08)/Math.cos(tilt),legY=(legH/2)*Math.cos(tilt);
+ [-1,1].forEach(sd=>{const leg=mesh(new THREE.BoxGeometry(.075,legH,.075),woodM,
+  sd*(frameW/2+.075),legY,.10,ez);
+  leg.rotation.x=-tilt;leg.rotation.z=-.03*sd;leg.castShadow=false;});
+ /* 뒷다리 하나 — 액자 위쪽 뒤를 받친다 */
+ const by1=frameH*.93,bz0=-.66,bz1=-.20,bdz=bz1-bz0,blen=Math.hypot(by1,bdz);
+ const backLeg=mesh(new THREE.BoxGeometry(.075,blen,.075),woodM,0,by1/2,(bz0+bz1)/2,ez);
+ backLeg.rotation.x=Math.atan2(bdz,by1);backLeg.castShadow=false;
+ /* 아래 명패 — 받침 턱 앞면에 작게 */
+ if(o.plate){
+  const pw=Math.min(frameW*.9,1.2);
+  mesh(new THREE.BoxGeometry(pw,.13,.02),brassM,0,trayY,trayZ+trayD/2+.008,ez).castShadow=false;
+  const pl=txtPlane(o.plate,pw-.07,.095,o.plateInk,40);
+  pl.position.set(0,trayY,trayZ+trayD/2+.019);ez.add(pl);}
+ ez.userData.easel={picW,picH,frameW,frameH,trayY};
+ return ez;}
 /* 벽 부착 간판: 월넛 백보드 + 골드 프레임 + 상단 조명바 (부스 이름 간판 통일)
    글씨 크기는 그대로, 네모(간판) 크기만 글씨 실측 폭에 맞게 줄인다 */
 function signBoard(parent,text,w,h,fg){
@@ -1330,6 +1375,7 @@ function zoneTap(obj,zone){mark(obj,{type:"zoneSheet",zone});return obj;}
 function zoneRug(zone,x,z,r,c,sz){const m=rug(x,z,r,c,sz);zoneTap(m,zone);return m;}
 function zoneSignTap(text,x,z,ry,zone,y){const s=zoneSign(text,x,z,ry,y);zoneTap(s,zone);return s;}
 /* 🌅 것모닝 카페 NW 안쪽 */
+let cafeRecipeEasel=null;      /* 파이토카페 앞 이젤 액자 — 점검(bench)에서도 찾을 수 있게 */
 zoneRug("cafe",-18,-17.15,3.4,0xf6e3d3,.8);zoneSignTap("🌅 것모닝 카페",-19.2,-22.0,0,"cafe",4.3);
 /* cafe phyto 스타일: 네온 사인 + 그레이 카운터 + 흰 상부장 */
 (function(){const g=new THREE.Group();g.position.set(-18,0,-20.35);scene.add(g);
@@ -1409,17 +1455,39 @@ zoneRug("cafe",-18,-17.15,3.4,0xf6e3d3,.8);zoneSignTap("🌅 것모닝 카페",-
  const menu=signPlane("☕ 것모닝\n유산균 · 단백질",1.05,.66,"#4a4238","#fff6e6",58);
  menu.position.set(3.45,1.72,.3);menu.rotation.y=-.3;g.add(menu);
  obstacle(-18,-20.35,2.4);zoneTap(g,"cafe");})();
+/* ── 파이토카페 앞 것모닝 레시피 액자 — 더마존과 같은 A자 이젤 ──
+   카운터 오른쪽 끝 앞, 카페 자리(테이블·스툴)와 통행로를 막지 않는 자리에 세우고
+   광장(라운지 가운데) 쪽을 바라보게 돌려 둔다. 액자를 누르면 그림이 크게 열린다. */
+(function(){
+ const tex=new THREE.TextureLoader().load("/static/gut-morning-recipe.jpg");
+ tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+ const ez=aFrameEasel(tex,{picH:1.24,aspect:1170/1460,
+  plate:"것모닝 레시피 · 건강한 하루"});
+ ez.position.set(-13.9,0,-18.4);ez.rotation.y=.62;scene.add(ez);
+ ez.name="cafeRecipeEasel";
+ mark(ez,{type:"planImage",src:"/static/gut-morning-recipe.jpg",
+  title:"🌅 것모닝 레시피 (gut morning)",
+  note:"STEP1 미지근한 물 한잔 → STEP2 밸런스 위딘 365 → STEP3 프로틴 셰이크 · 두 번 누르면 더 크게 볼 수 있어요 ☕"});
+ obstacle(-13.9,-18.4,.6);      /* 액자 자리 — 걸어가다 부딪치지 않게 */
+ cafeRecipeEasel=ez;
+})();
 roundTable(-20.4,-16.35,.8);roundTable(-15.6,-16.35,.8);
 chair(-21.6,-16.35,Math.PI/2,PAL.peach,null,"것모닝 카페");chair(-19.2,-16.35,-Math.PI/2,PAL.peach,null,"것모닝 카페");
 chair(-16.8,-16.35,Math.PI/2,PAL.pink,null,"것모닝 카페");chair(-14.4,-16.35,-Math.PI/2,PAL.pink,null,"것모닝 카페");
 stool(-19.4,-18.75,PAL.peach,null,"것모닝 카페");stool(-16.6,-18.75,PAL.peach,null,"것모닝 카페");
 /* 📖 독서존: 옛 이벤트존 자리(서쪽 벽) — 책장은 서쪽 벽, 소파는 동쪽(광장)을 향함 */
-zoneRug("book",-27.2,18,3.4,0xdcead8,.8).rotation.y=Math.PI/2;zoneSignTap("📚 독서존",-32.7,18.6,Math.PI/2,"book",3.9);
-/* 책장 2개를 소파(x=-29) 등받이 바로 뒤 서쪽 벽에 바짝 붙임 (남쪽 벽 안 넘게 간격 압축) */
+zoneRug("book",-27.2,18,3.4,0xdcead8,.8).rotation.y=Math.PI/2;zoneSignTap("📚 독서존",-32.7,18.6,Math.PI/2,"book",3.9);/* 책장 2개를 소파(x=-29) 등받이 바로 뒤 서쪽 벽에 바짝 붙임 (남쪽 벽 안 넘게 간격 압축) */
 zoneTap(bookshelf(-29.9,15.8,Math.PI/2,4.2),"book");zoneTap(bookshelf(-29.9,20.2,Math.PI/2,4.2),"book");
-sofa(-29,18,Math.PI/2,PAL.sage,"book","책읽기존",3.2);
-chair(-26.6,14.6,Math.PI*.32,0xa9c4ae,"book","책읽기존");
-chair(-26.6,21.4,Math.PI*.68,0xa9c4ae,"book","책읽기존");
+/* 앉는 높이: 좌석은 아래에서 ×1.3(OBJ_SCALE) 커진다. 소파 방석 윗면은 .94×1.3≈1.22,
+   의자 방석은 .785×1.3≈1.02 이고 seatY 는 '앉은 사람의 엉덩이 관절' 높이다.
+   예전 값(.64·.72)은 방석보다 20~30cm 낮아 다리가 방석 속에 파묻혔다.
+   → 방석 위에 앉게 올리고, 몸을 앞으로 내보내 무릎이 방석 앞으로 나오게 한다. */
+const bookSofa=sofa(-29,18,Math.PI/2,PAL.sage,"book","책읽기존",3.2);
+bookSofa.seatY=1.0;bookSofa.x+=.12;          /* 배율 후 높이 1.30 · 앞으로 0.18 */
+const bookChairA=chair(-26.6,14.6,Math.PI*.32,0xa9c4ae,"book","책읽기존");
+const bookChairB=chair(-26.6,21.4,Math.PI*.68,0xa9c4ae,"book","책읽기존");
+[bookChairA,bookChairB].forEach(c=>{c.seatY=.88;              /* 배율 후 1.14 */
+ c.x+=Math.sin(c.ry)*.17;c.z+=Math.cos(c.ry)*.17;});          /* 앞으로 0.25 */
 roundTable(-26.8,18,.62,PAL.woodL);
 /* 🎧 음원듣기 NE — 북쪽 벽에 바짝 (진열대·아티스트리 코너와 간격 유지) */
 zoneRug("audio",18.75,-17.6,3.4,0xd8e4f2,.8);zoneSignTap("🎧 음원듣기존",19.2,-22.0,0,"audio",4.25);
@@ -2126,28 +2194,9 @@ let dermaPlanEasel=null;      /* 스탠딩 액자 — 점검(bench)에서도 찾
  planTex.colorSpace=THREE.SRGBColorSpace;planTex.anisotropy=8;
  (function(){
   /* 의자 오른쪽(세계 +z 쪽) — 화장대 콘솔 끝과 살짝 떨어져 세운다 */
-  const ez=new THREE.Group();ez.position.set(-1.72,0,.62);ez.rotation.y=Math.PI-.12;g.add(ez);
-  const wood=new THREE.MeshStandardMaterial({color:0xb08d5a,roughness:.46,metalness:.14});
-  const brass=new THREE.MeshStandardMaterial({color:0xc9a86a,roughness:.3,metalness:.6});
-  /* 앞 두 다리 + 뒤 한 다리 (A자 이젤) */
-  [-1,1].forEach(sd=>{const leg=RB(.075,1.62,.075,0xb08d5a,.4*sd,.81,.1,ez,.03);
-   setMat(leg,wood);leg.rotation.x=-.1;leg.rotation.z=-.05*sd;leg.castShadow=false;});
-  const backLeg=RB(.075,1.42,.075,0xb08d5a,0,.71,-.44,ez,.03);
-  setMat(backLeg,wood);backLeg.rotation.x=.30;backLeg.castShadow=false;
-  RB(1.0,.07,.07,0xc9a86a,0,.42,.02,ez,.02).material=brass;      /* 가로받치개 */
-  RB(1.06,.06,.16,0xc9a86a,0,.30,.13,ez,.02).material=brass;     /* 액자 받침 턱 */
-  /* 액자 — 월넛 테두리 + 금장 안테두리 + 이미지 */
-  const frame=RB(1.14,1.5,.09,0x6b4a33,0,1.18,-.02,ez,.03);
-  frame.material=new THREE.MeshStandardMaterial({color:0x6b4a33,roughness:.5,metalness:.1});
-  frame.rotation.x=-.1;frame.castShadow=false;
-  const matte=RB(1.05,1.41,.02,0xf8f2e6,0,1.18,.03,ez,.01);matte.rotation.x=-.1;
-  matte.castShadow=false;
-  const pic=new THREE.Mesh(new THREE.PlaneGeometry(.96,1.28),
-   new THREE.MeshBasicMaterial({map:planTex}));
-  pic.position.set(0,1.18,.055);pic.rotation.x=-.1;ez.add(pic);
-  /* 아래 명패 — 글씨가 잘리지 않게 판을 넓게 */
-  const plate=txtPlane("더마 아키텍트 · 주간 케어 플랜",1.0,.13,"#8a6a33",34);
-  plate.position.set(0,.52,.12);plate.rotation.x=-.1;ez.add(plate);
+  const ez=aFrameEasel(planTex,{picH:1.28,aspect:800/1068,
+   plate:"더마 아키텍트 · 주간 케어 플랜"});
+  ez.position.set(-1.72,0,.62);ez.rotation.y=Math.PI-.12;g.add(ez);
   ez.name="dermaPlanEasel";ez.userData.planTex=planTex;
   /* 누르면 크게 보기 — 존 시트(zoneTap)를 건 뒤에 retap 으로 덮어쓴다(아래) */
   ez.userData.planTap=true;
@@ -2160,7 +2209,9 @@ let dermaPlanEasel=null;      /* 스탠딩 액자 — 점검(bench)에서도 찾
  /* 의자를 누르면 존 시트가 아니라 그 자리에 앉는다 (g 전체에 걸린 zoneSheet 를 덮어쓴다) */
  retap(chg,{type:"seat",seat});
  /* 스탠딩 액자를 누르면 케어 플랜 그림을 크게 본다 */
- if(dermaPlanEasel)retap(dermaPlanEasel,{type:"planImage"});})();
+ if(dermaPlanEasel)retap(dermaPlanEasel,{type:"planImage",
+  src:"/static/derma-care-plan.jpg",title:"✨ 더마 아키텍트 · 주간 탄력 케어 플랜",
+  note:"그림을 두 번 누르면 더 크게 볼 수 있어요 · 이 순서대로 케어하면 돼요 ✨"});})();
 chair(28.1,-15.2,Math.PI*.75,0xe8c4d4,null,"더마 아키텍트");
 /* 가운데 북쪽 존들 */
 zoneRug("explain",-25,-16.5,2.6,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존",-25,-22.0,0,"explain",3.9);
@@ -3535,8 +3586,24 @@ function makeCharacter(opts){
  const bubble=bubbleSprite();bubble.position.y=3.95;g.add(bubble);
  const emoji=emojiSprite();emoji.position.y=3.7;g.add(emoji);
  let bubbleUntil=0;
+ /* 📖 책 읽기 소품 — 독서존 자리에 앉으면 양손에 펼친 책을 들고 고개를 살짝 숙인다. */
+ const readG=new THREE.Group();readG.visible=false;body.add(readG);
+ (function(){
+  readG.position.set(0,1.10,.42);readG.rotation.x=.48;
+  const paper=new THREE.MeshStandardMaterial({color:0xfffdf4,roughness:.86});
+  const cover=new THREE.MeshStandardMaterial({color:0x5f8a6b,roughness:.72});
+  RB(.60,.03,.78,0x5f8a6b,0,-.02,0,readG,.02).material=cover;      /* 표지 */
+  RB(.58,.03,.74,0xfdf8ea,0,.004,0,readG,.015).material=paper;     /* 페이지 */
+  [-1,1].forEach(sd=>{                                            /* 펼친 두 장 — 가운데가 낮고 바깥이 살짝 올라간다 */
+   const pg=RB(.27,.022,.72,0xfdf8ea,.135*sd,.012,0,readG,.01);pg.material=paper;
+   pg.rotation.z=-sd*.06;
+   for(let i=0;i<5;i++)RB(.20,.004,.018,0xcfc2a8,.135*sd,.026,-.26+i*.13,readG,.002)
+    .castShadow=false;});
+  RB(.022,.035,.74,0x3f5f48,0,.006,0,readG,.008).material=cover;    /* 책등 */
+ })();
  return {group:g,body,headG,armL,armR,legL,legR,tag,bubble,emoji,cloth,hair,accessory,bag,bagG,name,gender,hairstyle,outfit,
   cook:false,cookG,steam,cookPot:null,ladleG,potBodyG,ladleScale:1.5,
+  reading:false,readG,
   /* 점검용 — 요리할 때 국자 머리가 냄비 안 국물 속에 있는지, 손이 손잡이 끝을
      잡고 있는지(손~국자 머리 거리 = 국자 길이)를 숫자로 돌려준다. */
   cookInfo(){
@@ -3609,13 +3676,22 @@ function makeCharacter(opts){
    if(this.emote){this.emote="";emoji.visible=false;body.rotation.y=0;body.rotation.x=0;body.rotation.z=0;
     headG.rotation.z=0;headG.rotation.x=0;armL.rotation.z=-.18;armR.rotation.z=.18;}
    if(this.sitting){
+    /* 요리 중이 아닐 때는 고개를 반드시 정면으로 — 요리(-.36)로 든 고개가
+       좌석에서 일어난 뒤(서기·걷기)에도 남아 하늘을 보고 다니던 버그. */
+    if(!this.cook)headG.rotation.x=0;
     body.position.y=-.42;legL.rotation.x=legR.rotation.x=-1.35;
     if(this.bike){this.phase+=dt*7;
      legL.rotation.x=-1.1+Math.sin(this.phase)*.55;
      legR.rotation.x=-1.1+Math.sin(this.phase+Math.PI)*.55;
      armL.rotation.x=armR.rotation.x=-.85;body.rotation.x=.22;}
     else{armL.rotation.x=armR.rotation.x=-.35;body.rotation.x=0;
-     body.position.y=-.42+Math.sin(performance.now()*.002+this.phase)*.015;}
+     body.position.y=-.42+Math.sin(performance.now()*.002+this.phase)*.015;
+     /* 📖 독서존 — 양손에 작은 책을 들고 고개를 살짝 숙여 읽는다 */
+     if(this.reading&&!this.cook){
+      readG.visible=true;
+      aimArm(armL,-1,-.27,1.06,.42);aimArm(armR,1,.27,1.06,.42);
+      headG.rotation.x=.30;body.rotation.x=.08;
+     }else if(readG.visible)readG.visible=false;}
     /* 🍳 요리하기 — 책상(아일랜드) 위에 실제로 놓인 냄비를 향해
        오른손 국자로 국물을 동글동글 휘젓고, 왼손은 냄비를 짚어 준다.
        뚜껑은 그 냄비의 것이 열려 옆에 놓이고(updateQueenPots), 김은 냄비에서 오른다.
@@ -3690,6 +3766,8 @@ function makeCharacter(opts){
      armL.rotation.z=-.18;armR.rotation.z=.18;}
     headG.rotation.y=Math.sin(performance.now()*.0007+this.phase)*(this.cook?.1:.22);return;}
    body.rotation.x=0;
+   headG.rotation.x=0;      /* 서기·걷기·다른 자세 — 고개는 늘 정면 */
+   if(readG.visible)readG.visible=false;   /* 책은 앉아서 읽을 때만 */
    if(moving){this.phase+=dt*9*speed;
     const s=Math.sin(this.phase);
     legL.rotation.x=s*.75;legR.rotation.x=-s*.75;
@@ -3714,40 +3792,75 @@ const NPC_DEFS=[
 const npcs=NPC_DEFS.map((d,i)=>{
  const ch=makeCharacter({cloth:d.cloth,hair:d.hair,name:d.name,gender:d.gender||"f",dress:d.gender!=="m",hairstyle:d.hairstyle,outfit:d.outfit,accessory:"scarf"});
  ch.group.position.set(d.x,0,d.z);mark(ch.group,{type:"cheer",name:d.name,npc:true});
- return {...d,ch,tx:d.x,tz:d.z,wait:2+i*2,line:0};});
+ return {...d,i,ch,tx:d.x,tz:d.z,wait:2+i*2,line:0};});
 const WANDER=[[-12,-9],[12,-9],[-12,9],[12,9],[0,-10],[0,10],[-20,0],[20,0],[-9,-6],[9,6],[-9,6],[9,-6],[0,0]];
 WANDER.forEach(p=>{p[0]*=SPREAD;p[1]*=SPREAD;});
 npcs.forEach(n=>{n.ch.group.position.x*=SPREAD;n.ch.group.position.z*=SPREAD;
  n.tx*=SPREAD;n.tz*=SPREAD;n.x*=SPREAD;n.z*=SPREAD;});
+/* 안내원 순회 구역 — 안내원마다 맡은 존 앞을 돈다.
+   (구역을 나누지 않아 다 같이 같은 곳으로 몰리던 탓에 이벤트존 앞에서 둘이 엉켜 보였다.)
+   [x, z, 반지름] — 다른 오브젝트들과 같이 SPREAD 배율을 곱해 쓴다. */
+const NPC_SECTOR=[[-13,-12,5],[16,-11,5],[-22,5,5.5],[13,12,5],[8,-6,5]];
+NPC_SECTOR.forEach(s=>{s[0]*=SPREAD;s[1]*=SPREAD;s[2]*=SPREAD;});
 /* 안내원 길잡이 — 이제 사물·벽 속으로 들어가지 않는다.
    · npcFree: 그 자리에 안내원 몸(반지름 NPC_R)이 들어갈 수 있는지 (사물은 obstacle 목록)
-   · npcNewTarget: 안전한 자리만 골라 목표로 삼는다(몇 번 다시 뽑아 본다)
+   · 다른 안내원과도 NPC_GAP(2.2m) 이상 떨어져야 한다 — 서로 겹쳐 걷지 않게
+   · npcNewTarget: 자기 순회 구역 안에서 안전한 자리만 골라 목표로 삼는다
    · 걸어가다 막히면 각도를 돌려 우회하고, 그래도 안 되면 목표를 새로 뽑는다. */
 const NPC_R=.62;
-function npcFree(x,z,r){
+const NPC_GAP=2.2;      /* 안내원 두 몸의 중심 사이 최소 거리 */
+function npcFree(x,z,r,selfNpc){
  const rr=(r==null?NPC_R:r);
  if(x<-ROOM.w/2+2+rr||x>ROOM.w/2-2-rr||z<-ROOM.d/2+2+rr||z>ROOM.d/2-2-rr)return false;
  for(const o of obstacles){
   const d=Math.hypot(x-o.x,z-o.z);
   if(d<o.r+rr+.16)return false;}
+ if(selfNpc){for(const n of npcs){if(n===selfNpc)continue;
+  const p=n.ch.group.position;
+  if(Math.hypot(x-p.x,z-p.z)<NPC_GAP)return false;}}
  return true;}
+/* 앞쪽에 다른 안내원이 있으면 그 반대쪽으로 비켜 가도록 각도 순서를 바꿔 준다. */
+function npcDodge(n,ux,uz){
+ const p=n.ch.group.position;
+ let best=null,bd=1e9;
+ for(const m of npcs){if(m===n)continue;const q=m.ch.group.position;
+  const d=Math.hypot(q.x-p.x,q.z-p.z);
+  if(d<bd){bd=d;best=m;}}
+ if(!best||bd>NPC_GAP*2.4)return null;
+ const q=best.ch.group.position,dx=q.x-p.x,dz=q.z-p.z,d=bd||1e-4;
+ if((dx*ux+dz*uz)/d<.1)return null;         /* 옆·뒤에 있으면 그냥 간다 */
+ /* 상대가 왼쪽(반시계)에 있으면 오른쪽으로 비켜 간다 */
+ return {who:best.name,side:(ux*dz-uz*dx)>=0?-1:1};
+}
 function npcNewTarget(n){
  const p=n.ch.group.position;
- for(let i=0;i<30;i++){
+ const sec=NPC_SECTOR[n.i%NPC_SECTOR.length]||[-13*SPREAD,-12*SPREAD,5*SPREAD];
+ for(let i=0;i<40;i++){
   let x,z;
-  if(i<15){const w=WANDER[(Math.random()*WANDER.length)|0];
-   x=w[0]+(Math.random()-.5)*4;z=w[1]+(Math.random()-.5)*4;}
+  if(i<30){                               /* 자기 순회 구역 안 */
+   const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*sec[2];
+   x=sec[0]+Math.cos(a)*r;z=sec[1]+Math.sin(a)*r;
+  }
+  else if(i<37){const w=WANDER[(Math.random()*WANDER.length)|0];
+   x=w[0]+(Math.random()-.5)*3;z=w[1]+(Math.random()-.5)*3;}
   else{x=(Math.random()-.5)*(ROOM.w-12);z=(Math.random()-.5)*(ROOM.d-12);}
-  if(!npcFree(x,z,NPC_R+.55))continue;
-  if(Math.hypot(x-p.x,z-p.z)<5)continue;      /* 너무 가까우면 제자리 도는 느낌이 난다 */
+  if(!npcFree(x,z,NPC_R+.55,n))continue;
+  if(Math.hypot(x-p.x,z-p.z)<4)continue;      /* 너무 가까우면 제자리 도는 느낌이 난다 */
+  /* 다른 안내원의 목표·자리와도 붙지 않게 */
+  let clash=false;
+  for(const m of npcs){if(m===n)continue;
+   if(Math.hypot(x-m.tx,z-m.tz)<NPC_GAP*1.3){clash=true;break;}
+   const q=m.ch.group.position;
+   if(Math.hypot(x-q.x,z-q.z)<NPC_GAP*1.5){clash=true;break;}}
+  if(clash)continue;
   n.tx=x;n.tz=z;return true;}
  return false;}
-/* 시작 자리가 사물(가구) 안이면 가까운 빈 자리로 비켜 세운다 */
+/* 시작 자리가 사물(가구) 안이거나 다른 안내원과 붙어 있으면 가까운 빈 자리로 비켜 세운다 */
 npcs.forEach(n=>{const p=n.ch.group.position;
- if(npcFree(p.x,p.z,NPC_R))return;
+ if(npcFree(p.x,p.z,NPC_R,n))return;
  for(let d=.6;d<=9;d+=.5)for(const a of[0,.6,-.6,1.2,-1.2,2,-2,3,-3,Math.PI]){
   const x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;
-  if(npcFree(x,z,NPC_R+.1)){p.set(x,0,z);n.tx=x;n.tz=z;return;}}});
+  if(npcFree(x,z,NPC_R+.1,n)){p.set(x,0,z);n.tx=x;n.tz=z;return;}}});
 
 /* ===== 상태/이동 ===== */
 let entered=false,currentSeat=null,walkTarget=null,pendingSeat=null;
@@ -3803,13 +3916,16 @@ function collide(p){
   if(d<o.r&&d>.001){p.x=o.x+dx/d*o.r;p.z=o.z+dz/d*o.r;}}}
 function standUp(silent){if(!currentSeat)return;currentSeat=null;
  if(me){me.sitting=false;me.bike=false;me.cook=false;me.cookPot=null;
+  me.reading=false;if(me.readG)me.readG.visible=false;
   if(me.cookG)me.cookG.visible=false;
   /* 안장 높이에 그대로 남아 하늘을 나는 것처럼 보이던 버그 — 내리면 바로 바닥으로.
      (자전거 안장은 y≈1.96 이라 안 내리면 캐릭터가 계속 떠 있었다.) */
   me.group.position.y=0;
   me.legL.rotation.x=me.legR.rotation.x=0;
   me.armL.rotation.z=-.18;me.armR.rotation.z=.18;
-  me.body.rotation.x=0;me.body.position.y=0;}
+  me.body.rotation.x=0;me.body.position.y=0;
+  /* 요리하며 든 고개(-.36)를 일어나는 즉시 정면으로 되돌린다 */
+  me.headG.rotation.x=0;}
  if(typeof sendPresence==="function")setTimeout(()=>sendPresence(),0);
  document.getElementById("seatBtn").style.display="none";
  document.getElementById("timerWrap").style.display="none";
@@ -3818,9 +3934,10 @@ function standUp(silent){if(!currentSeat)return;currentSeat=null;
 function sitAt(seat){if(!me)return;standUp(true);currentSeat=seat;walkTarget=null;pendingSeat=null;
  me.group.position.set(seat.x,seat.seatY-.2,seat.z);
  me.group.rotation.y=seat.ry;me.sitting=true;me.bike=!!seat.bike;me.cook=!!seat.cook;
+ me.reading=!!(seat.timer==="book")&&!me.cook;     /* 독서존 자리면 책을 들고 읽는다 */
  me.cookPot=seat.pot||null;      /* 퀸쿡 스툴이면 그 앞 책상 위 냄비를 쓴다 */
  document.getElementById("seatBtn").style.display="";
- if(seat.cook)setTimeout(()=>sendPresence(),0);   /* 다른 사람 화면에도 바로 요리 시작 */
+ if(seat.cook||me.reading)setTimeout(()=>sendPresence(),0);   /* 다른 사람 화면에도 바로 */
  if(seat.timer&&TIMERS[seat.timer]&&!core.checked[TIMERS[seat.timer].item])
   toast("⏱ "+seat.zone+" 타이머 시작! 목표 "+Math.round(TIMERS[seat.timer].goal/60)+"분");
  else toast("🪑 "+seat.zone+"에 앉았어요");}
@@ -3885,14 +4002,18 @@ function doAction(act){
  else if(act.type==="cafe")openZoneSheet("cafe");
  else if(act.type==="queen")openZoneSheet("queen");
  else if(act.type==="mind")openZoneSheet("mind");
- else if(act.type==="planImage")openPlanSheet();
+ else if(act.type==="planImage")openPlanSheet(act.src,act.title,act.note);
  else if(act.type==="zone")openZoneSheet(act.zone||"sofa");}
-/* 🖼️ 더마존 스탠딩 액자 — 액자를 누르면 이미지를 크게 */
-function openPlanSheet(){
- openSheet("✨ 더마 아키텍트 · 주간 탄력 케어 플랜",
-  '<img src="/static/derma-care-plan.jpg" alt="더마 아키텍트 주간 탄력 케어 플랜"'+ 
+/* 🖼️ 이젤 액자 — 누르면 그림을 크게 (더마존 케어 플랜 · 것모닝 카페 레시피)
+   src·title·note 를 안 넘기면 더마존 액자(예전과 같은 화면). */
+function openPlanSheet(src,title,note){
+ const s=src||"/static/derma-care-plan.jpg";
+ const t=title||"✨ 더마 아키텍트 · 주간 탄력 케어 플랜";
+ const n=note||"그림을 두 번 누르면 더 크게 볼 수 있어요 · 이 순서대로 케어하면 돼요 ✨";
+ openSheet(t,
+  '<img src="'+s+'" alt="'+t+'"'+ 
   ' style="width:100%;border-radius:14px;display:block;box-shadow:0 6px 18px rgba(110,80,40,.18)">'+
-  '<p class="sheet-note" style="margin-top:10px">그림을 두 번 누르면 더 크게 볼 수 있어요 · 이 순서대로 케어하면 돼요 ✨</p>');}
+  '<p class="sheet-note" style="margin-top:10px">'+n+'</p>');}
 function openWish(){
  const list=wishes.length?"\n\n최근 소원: "+wishes.slice(-3).map(w=>"“"+w+"”").join(" "):"";
  openModal("🎄 소원 걸기","소원트리에 소원을 걸어보세요."+list,"소원 걸기",true,"소원을 적어주세요",(v)=>{
@@ -4448,7 +4569,7 @@ async function sendPresence(){if(!entered||!me||presenceBusy||document.hidden)re
  lastPresSent={x:p.x,z:p.z,y:p.y,ry:me.group.rotation.y};lastPresAt=Date.now();
  try{const r=await api("/api/presence",{name:myName,x:p.x,z:p.z,y:p.y,ry:me.group.rotation.y,
    sitting:!!currentSeat,bike:!!(currentSeat&&currentSeat.bike),
-   act:(me&&me.cook)?"cook":"",
+   act:me?(me.cook?"cook":(me.reading?"read":"")):"",
    bubble:Date.now()-myBubbleTs<7000?myBubble:"",
    emote:Date.now()-myEmoteTs<5000?myEmote:""});
   syncRemotes(r.others||[]);
@@ -4477,6 +4598,7 @@ function syncRemotes(others){const seen=new Set(),fresh=[];
   rp.tx=o.x;rp.tz=o.z;rp.ty=Number(o.y)||0;rp.try_=o.ry;
   rp.ch.sitting=!!o.sitting;rp.ch.bike=!!o.bike;
   rp.ch.cook=o.act==="cook";
+  rp.ch.reading=o.act==="read";
   if(!rp.ch.cook&&rp.ch.cookG)rp.ch.cookG.visible=false;
   if(o.emote&&o.emote!==rp.lastEmote){rp.ch.playEmote(o.emote);rp.lastEmote=o.emote;}
   if(!o.emote)rp.lastEmote="";
@@ -4880,9 +5002,9 @@ function openAlbumSheet(){
  const photos=(d&&d.photos)||[];
  const store={photo:""};
  const grid=photos.length?'<div class="album-grid">'+photos.map(p=>
-  "<figure><img src=\""+p.photo+"\" alt=\"\"><figcaption>"+esc(p.name)+"님"+
+  "<figure><img src=\""+p.photo+"\" alt=\"\"><figcaption>"+(p.src==="feed"?"📰 ":"")+esc(p.name)+"님"+
   (p.caption?" · "+esc(p.caption):"")+"</figcaption>"+
-  (p.name===myName?'<div class="row" style="margin-top:4px"><button class="btn" data-album-edit="'+p.id+'" type="button">✏️</button>'+
+  (p.name===myName&&p.src!=="feed"?'<div class="row" style="margin-top:4px"><button class="btn" data-album-edit="'+p.id+'" type="button">✏️</button>'+
    '<button class="btn" data-album-del="'+p.id+'" type="button">🗑</button></div>':"")+"</figure>").join("")+"</div>"
   :"<p class='sheet-note'>아직 사진이 없어요. 첫 사진을 올려보세요!</p>";
  openSheetK(key,"📷 사진첩",grid+
@@ -4995,7 +5117,7 @@ function openPhotoSheet(dataUrl){
   const btn=e.currentTarget;btn.disabled=true;
   try{await api("/api/album",{name:myName,photo:dataUrl,
     caption:document.getElementById("photoCaption").value.trim()});
-   toast("사진첩에 올렸어요 📷");openAlbumSheet();
+   toast("사진첩에 올렸어요 📷");zcdrop("album");openAlbumSheet();
   }catch(err){btn.disabled=false;toast(err.message);}});
  document.getElementById("photoFeed").addEventListener("click",async e=>{
   const btn=e.currentTarget;btn.disabled=true;
@@ -7717,6 +7839,7 @@ function hudActionsFor(zone){
   talk:{icon:"💬",label:"한마디",fn:()=>{if(entered)openTalkModal();}},
   promise:{icon:"🤝",label:"약속",fn:()=>{if(entered)openPromiseSheet();}},
   consult:{icon:"💬",label:"스폰서님과 상담하기",fn:()=>{if(entered)openZoneSheet("consult");}},
+  explain:{icon:"📈",label:"사업설명 퀴즈",fn:()=>{if(entered)openZoneSheet("explain");}},
   consumer:{icon:"💌",label:"소비자에게 연락하기",fn:()=>{if(entered)openZoneSheet("consumer");}}};
  if(currentSeat&&currentSeat.timer==="ride")return [A.music,A.audio,A.promise];
  if(currentSeat&&currentSeat.timer==="book")return [A.stamp,A.book,A.board];
@@ -7724,6 +7847,7 @@ function hudActionsFor(zone){
  if(currentSeat&&currentSeat.timer==="massage")return [A.stamp,A.board];
  if(currentSeat&&currentSeat.timer==="derma")return [A.stamp,A.board];
  if(zone==="상담존")return [A.stamp,A.consult];   /* 상담존은 10코어 판·상담하기만 (제품 상담소와 섞이지 않게 정확히) */
+ if(zone==="사업 설명존")return [A.stamp,A.explain];   /* 사업설명존은 10코어 판·사업설명 퀴즈만 */
  if(zone==="소비자 관리존")return [A.stamp,A.consumer];   /* 소비자 관리존은 10코어 판·연락하기만 */
  if(zone.includes("카페"))return [A.cafe,A.stamp];
  if(zone.includes("SOOP"))return [A.soop,A.stamp];
@@ -7784,21 +7908,26 @@ function stepFrame(){
  for(const n of npcs){const p=n.ch.group.position;let mv=false;
   if(n.wait>0){n.wait-=dt;
    /* 기다리는 자리에 다른 가구가 생겼거나 몸이 겹쳤으면 곧바로 비켜 준다 */
-   if(!npcFree(p.x,p.z,NPC_R*.9)){n.wait=0;n.stuck=0;npcNewTarget(n);}}
+   if(!npcFree(p.x,p.z,NPC_R*.9,n)){n.wait=0;n.stuck=0;npcNewTarget(n);}}
   else{
-   if(!npcFree(n.tx,n.tz,NPC_R*.8)||(n.stuck||0)>1.4){npcNewTarget(n);n.stuck=0;}
+   if(!npcFree(n.tx,n.tz,NPC_R*.8,n)||(n.stuck||0)>1.4){npcNewTarget(n);n.stuck=0;}
    const dx=n.tx-p.x,dz=n.tz-p.z,d=Math.hypot(dx,dz);
    if(d<.5){n.wait=2+Math.random()*4;npcNewTarget(n);
     if(Math.random()<.55){n.ch.say(n.lines[n.line%n.lines.length]);n.line++;}}
    else{
     const step=Math.min(2.1*dt,d),ux=dx/d,uz=dz/d;
     let moved=false;
-    /* 앞이 막혔으면 각도를 돌려 가까운 쪽으로 돌아 간다 */
-    for(const deg of[0,20,-20,40,-40,60,-60,80,-80,100,-100,125,-125,150,-150]){
+    /* 앞이 막혔으면 각도를 돌려 가까운 쪽으로 돌아 간다.
+       앞쪽에 다른 안내원이 있으면 그 반대쪽 각도부터 본다. */
+    const dv=npcDodge(n,ux,uz);
+    let degs=[0,20,-20,40,-40,60,-60,80,-80,100,-100,125,-125,150,-150];
+    if(dv){const sd=dv.side;
+     degs=[sd*70,sd*95,sd*50,sd*115,sd*30].concat(degs);}
+    for(const deg of degs){
      const a=deg*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
      const tx=ux*ca-uz*sa,tz=ux*sa+uz*ca;
      const nx=p.x+tx*step,nz=p.z+tz*step;
-     if(!npcFree(nx,nz,NPC_R))continue;
+     if(!npcFree(nx,nz,NPC_R,n))continue;
      p.x=nx;p.z=nz;n.ch.group.rotation.y=Math.atan2(tx,tz);mv=true;moved=true;break;}
     if(moved)n.stuck=Math.max(0,(n.stuck||0)-dt);
     else{n.stuck=(n.stuck||0)+dt*2;      /* 막힌 채로 밀어내기를 반복하지 않는다 */
@@ -8014,6 +8143,64 @@ window.__w3d={renderer,scene,camera,ready:true,
     if(!npcFree(p.x,p.z,NPC_R*.85)){bad++;badNames[np.name]=(badNames[np.name]||0)+1;}}}}
   finally{clock.getDelta=oldGet;window.__w3dPaint=oldPaint;}
   return {frames:n,bad:bad,badNames:badNames};}},
+ /* 점검용 — bench/fixes_1215d.py: 2026-12-15 네 가지(고개 복원·더마 이젤·안내원 간격·카페 액자).
+    화면 동작에는 관여하지 않는다. */
+ fix4:{
+  cookHead:()=>me?{head:+me.headG.rotation.x.toFixed(3),
+   body:+me.body.rotation.x.toFixed(3),cook:!!me.cook,sitting:!!me.sitting,
+   cookVisible:!!(me.cookG&&me.cookG.visible)}:null,
+  gap:()=>NPC_GAP,
+  pairs:()=>{const out=[];
+   for(let a=0;a<npcs.length;a++)for(let b=a+1;b<npcs.length;b++){
+    const p=npcs[a].ch.group.position,q=npcs[b].ch.group.position;
+    out.push({a:npcs[a].name,b:npcs[b].name,
+     d:+Math.hypot(p.x-q.x,p.z-q.z).toFixed(2)});}
+   return out;},
+  sectors:()=>NPC_SECTOR.map((s,i)=>({i,x:+s[0].toFixed(2),z:+s[1].toFixed(2),
+   r:+s[2].toFixed(2),free:npcFree(s[0],s[1],NPC_R)})),
+  /* 15초 이상 돌리며 안내원 쌍의 최소 거리와 사물 박힘을 함께 센다 */
+  sim:(sec)=>{const n=Math.max(1,Math.min(2400,Math.round((sec||15)/.05)));
+   const oldGet=clock.getDelta,oldPaint=window.__w3dPaint;
+   window.__w3dPaint=false;clock.getDelta=()=>.05;
+   let minPair=1e9,minNames="",minAt=0,bad=0,badNames={};
+   try{for(let i=0;i<n;i++){stepFrame();
+    for(let a=0;a<npcs.length;a++){const p=npcs[a].ch.group.position;
+     if(!npcFree(p.x,p.z,NPC_R*.85)){
+      bad++;badNames[npcs[a].name]=(badNames[npcs[a].name]||0)+1;}
+     for(let b=a+1;b<npcs.length;b++){const q=npcs[b].ch.group.position;
+      const d=Math.hypot(p.x-q.x,p.z-q.z);
+      if(d<minPair){minPair=d;minAt=+(i*.05).toFixed(2);
+       minNames=npcs[a].name+"·"+npcs[b].name;}}}}
+   }finally{clock.getDelta=oldGet;window.__w3dPaint=oldPaint;}
+   return {frames:n,secs:+(n*.05).toFixed(2),minPair:+minPair.toFixed(2),
+    minNames:minNames,minAt:minAt,bad:bad,badNames:badNames};},
+  /* 이젤 액자 — 위치·메시 수·그림 크기·누를 때 할 일 */
+  easels:()=>{const out=[];
+   [[dermaPlanEasel,"더마"],[cafeRecipeEasel,"것모닝"]].forEach(([ez,label])=>{
+    if(!ez)return;const v=new THREE.Vector3();ez.getWorldPosition(v);
+    let meshes=0;const texs=[];let act=null;
+    ez.traverse(o=>{if(o.isMesh){meshes++;
+     if(!act&&o.userData&&o.userData.act)act=o.userData.act;
+     if(o.material&&o.material.map&&o.material.map.image&&o.material.map.image.width)
+      texs.push([o.material.map.image.width,o.material.map.image.height]);}});
+    out.push({label,x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2),
+     meshes:meshes,texs:texs,act:act});});
+   return out;},
+  /* 액자 밑면이 받침 턱 위에 앉았는지 — 월드 y 로 잰다 (gap≈0 이면 딱 앉은 것) */
+  seatFit:(which)=>{const ez=which==="cafe"?cafeRecipeEasel:dermaPlanEasel;
+   if(!ez)return null;
+   const fg=ez.getObjectByName("easelFrame"),tray=ez.getObjectByName("easelTray");
+   if(!fg||!tray)return null;
+   const b=new THREE.Box3().setFromObject(fg),t=new THREE.Box3().setFromObject(tray);
+   const v=new THREE.Vector3();ez.getWorldPosition(v);
+   return {frameBottom:+b.min.y.toFixed(3),frameTop:+b.max.y.toFixed(3),
+    trayTop:+t.max.y.toFixed(3),trayBottom:+t.min.y.toFixed(3),
+    gap:+(b.min.y-t.max.y).toFixed(3),scale:+ez.scale.x.toFixed(2),
+    x:+v.x.toFixed(2),z:+v.z.toFixed(2)};},
+  openPlan:()=>{openPlanSheet();return true;},
+  openRecipe:()=>{openPlanSheet("/static/gut-morning-recipe.jpg","🌅 것모닝 레시피",
+   "STEP1 물 한잔 → STEP2 밸런스 위딘 365 → STEP3 프로틴 셰이크");return true;},
+ },
  /* 점검용 — 이번 수정(안내원 이름·하루 목표·하루 리셋·시상식·가방) 확인 */
  check:{tagName,honorific,npcNames:()=>npcs.map(n=>n.name),kstDayKey,
   coreDay:()=>coreDay,syncCoreDay:(items)=>syncCoreDay(items),
