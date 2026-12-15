@@ -71,7 +71,7 @@ with sync_playwright() as p:
     print("== 1) 한마디 남기기")
     before = page.evaluate(STAMP)
     expect("시작할 때 온라인 소통 도장 꺼져 있음", not before["done"], before)
-    page.evaluate("() => document.getElementById('talkBtn').click()")
+    page.evaluate("() => window.__w3d.zone.talk()")
     page.wait_for_function(
         "() => document.getElementById('modalScrim').classList.contains('open')",
         timeout=10000)

@@ -44,7 +44,7 @@ IPHONE = {
 # 시트를 여는 시간을 브라우저 안에서 직접 잰다 (클릭 → .open 클래스까지)
 MEASURE_OPEN = """() => {
   const t0 = performance.now();
-  document.getElementById('stampBtn').click();
+  window.__w3d.zone.stamp();
   const open = document.getElementById('sheetScrim').classList.contains('open');
   return {open, ms: performance.now() - t0,
           rows: document.querySelectorAll('#sheetBody [data-row]').length};

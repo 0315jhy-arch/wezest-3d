@@ -31,7 +31,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-15.3"
+APP_REV = "2026-12-15.4"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -2084,7 +2084,8 @@ def api_feed_create():
     name = clean_name(data.get("name"))
     if not name:
         return err("이름을 입력해주세요.")
-    text = clean_text(data.get("text"), 100)
+    # 10코어 판에서 오늘 기록을 요약해 피드로 공유하면 100자를 넘는다.
+    text = clean_text(data.get("text"), 400)
     if text is None:
         return err("내용이 올바르지 않아요.")
     photo, photo_err = validate_photo(data.get("photo"))
@@ -4670,8 +4671,9 @@ def api_zone_session_delete():
         row = conn.one("SELECT * FROM w3d_zone_sessions WHERE id=?", (sid,))
         if not row:
             return err("약속을 찾을 수 없어요.", 404)
-        if row["name"] != name:
-            return err("내 약속만 지울 수 있어요.", 403)
+        # 올라온 약속은 팀원 누구든 지울 수 있다 — 함께 쓰는 게시판이라
+        # 지난 약속·테스트로 올린 약속을 정리할 수 있어야 한다.
+        # (고치기는 연 약속을 올린 사람만 — zone_session_edit 참고)
         conn.execute("DELETE FROM w3d_zone_joins WHERE session_id=?", (sid,))
         conn.execute("DELETE FROM w3d_zone_sessions WHERE id=?", (sid,))
     cache_drop(TAG_ZONES, TAG_AWARDS)

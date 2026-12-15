@@ -187,6 +187,15 @@ html,body{margin:0;height:100%;min-height:100%;min-height:-webkit-fill-available
 .core-head{font-size:21px;font-weight:900;color:#3d2c1e;margin:2px 0 6px}
 .core-head .n{color:#e07b2a}
 .core-guide{font-size:13px;line-height:1.65;color:#8a755c;margin-bottom:14px}
+/* 📰 10코어 기록을 피드로 나누기 — 도장판 위쪽에 눈에 띄게 */
+.core-share{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;border-radius:18px;
+ background:linear-gradient(135deg,#ffdca8,#ffb877);color:#4a2f12;font-weight:900;font-size:15.5px;
+ padding:13px 16px;margin:2px 0 13px;cursor:pointer;font-family:inherit;
+ box-shadow:0 5px 14px rgba(224,123,42,.24)}
+.core-share .ic{font-size:24px;flex:none}
+.core-share small{display:block;font-weight:700;font-size:11.5px;color:#7a5a2a;margin-top:3px}
+.share-box{white-space:pre-wrap;background:#fffdf6;border:1px solid #e8dcc2;border-radius:16px;
+ padding:13px 15px;font-size:13.5px;line-height:1.7;color:#5a4632;margin-bottom:11px}
 .core-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid #efe3cb;background:none;padding:13px 2px;cursor:pointer;font-family:inherit}
 .core-row .num{width:34px;height:34px;border-radius:50%;background:#e9dcc2;color:#8a755c;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;flex:none}
 .core-row.done .num{background:#6f9a5e;color:#fff}
@@ -374,13 +383,10 @@ html,body{margin:0;height:100%;min-height:100%;min-height:-webkit-fill-available
 <button id="moreBtn" type="button">☰ 더보기</button>
 <button id="onlineBadge" type="button" aria-label="지금 접속 중인 사람 보기"><span class="od"></span><span id="onlineText">접속 확인 중…</span></button>
 <div id="menuList">
-<button id="stampBtn" type="button">📋 10코어 판</button>
-<button id="promiseBtn" type="button">🤝 약속</button>
 <button id="feedBtn" type="button">📰 피드</button>
 <button id="photoBtn" type="button">📸 사진 찍기</button>
 <button id="rankBtn" type="button">🏆 순위</button>
 <button id="shopBtn" type="button">🛍️ 옷장</button>
-<button id="talkBtn" type="button">💬 한마디</button>
 <button id="bgmBtn" type="button">🎵 BGM</button>
 <button id="switchBtn" type="button">🔄 다른 이름으로 시작</button>
 </div></div>
@@ -1562,6 +1568,19 @@ reflexer(28.1,-3);reflexer(28.1,0);reflexer(28.1,3);
    leg.rotation.z=dx>0?-.12:.12;leg.rotation.x=dz>0?.12:-.12;}));});
  mark(g,{type:"zone",zone:"reflexer"});})();
 /* 🍳 퀸쿡존: 제품상담소와 자리 교환 — 옛 제품상담소 자리(남서쪽), 주방 벽은 남쪽 벽, 통유리창 서쪽으로 비켜 창문 안 가림 */
+/* 아일랜드 위 실제 냄비 6개 — 스툴에 앉아 요리할 때 이 냄비의 뚜껑이 열리고 김이 훈훈하다.
+   (스툴·캐릭터가 자기 앞 냄비를 찾을 수 있게 여기에 모아 둔다) */
+const QUEEN_POTS=[];
+const QUEEN_STEAM_TEX=(function(){const cv=document.createElement("canvas");cv.width=192;cv.height=192;
+ const c=cv.getContext("2d");c.clearRect(0,0,192,192);
+ /* 부드러운 김 — 가운데가 밝고 가장자리로 흐려지는 원 세 덩이 */
+ [[96,120,52],[66,96,34],[128,86,28]].forEach(g=>{
+  const grd=c.createRadialGradient(g[0],g[1],0,g[0],g[1],g[2]);
+  grd.addColorStop(0,"rgba(255,255,255,.95)");
+  grd.addColorStop(.55,"rgba(255,255,255,.55)");
+  grd.addColorStop(1,"rgba(255,255,255,0)");
+  c.fillStyle=grd;c.beginPath();c.arc(g[0],g[1],g[2],0,7);c.fill();});
+ const t=crispTex(cv);t.needsUpdate=true;return t;})();
 zoneRug("queen",-17.2,17.2,3.3,0xf6ecd8,1.02);
 (function(){const g=new THREE.Group();g.position.set(-17.2,0,17.2);g.rotation.y=Math.PI/2;scene.add(g);
  const steel=new THREE.MeshStandardMaterial({color:0xd7dde2,roughness:.28,metalness:.88});
@@ -1603,10 +1622,26 @@ zoneRug("queen",-17.2,17.2,3.3,0xf6ecd8,1.02);
   const ring=CY(.44,.44,.02,0x2a2e34,0,.08,0,pg,28);ring.castShadow=false;
   const body=CY(.43,.4,.36,0xe9edf1,0,.27,0,pg,30);setMat(body,potSteel);
   const rim=mesh(new THREE.TorusGeometry(.43,.03,10,34),potSteel,0,.45,0,pg);rim.rotation.x=Math.PI/2;
-  const lid=SP(.43,0xe9edf1,0,.44,0,pg);lid.scale.y=.42;setMat(lid,potSteel);
-  CY(.09,.11,.09,0x1d1f22,0,.64,0,pg,14);
+  /* 뚜껑은 한 덩이(lidG)로 묶는다 — 앉아서 요리할 때 이 뚜껑을 들어 옆에 놓는다 */
+  const lidG=new THREE.Group();lidG.position.set(0,.44,0);pg.add(lidG);
+  const lid=SP(.43,0xe9edf1,0,0,0,lidG);lid.scale.y=.42;setMat(lid,potSteel);
+  CY(.09,.11,.09,0x1d1f22,0,.20,0,lidG,14);
+  /* 뚜껑을 열면 드러나는 따뜻한 국물 */
+  const soup=CY(.405,.405,.04,0xd9843f,0,.462,0,pg,32);setMat(soup,M(0xdc8a42,.66));
+  soup.visible=false;
+  /* 국물 위 건더기 몇 점 */
+  const bits=[[-.12,.06,.035],[.1,-.07,.03],[-.03,-.13,.026]].map(b=>{
+   const o=SP(b[2],[0xe8c37a,0xc9563f,0x8fae6a][Math.abs(Math.round(b[0]*40))%3],
+    b[0],.478,b[1],pg);o.scale.y=.5;o.castShadow=false;o.visible=false;return o;});
   [-1,1].forEach(sd=>{const hd=mesh(new THREE.TorusGeometry(.13,.032,8,18,Math.PI),MATBLACK,.45*sd,.32,0,pg);
    hd.rotation.z=sd>0?-Math.PI/2:Math.PI/2;});
+  /* 김 세 갈래 — 뚜껑이 열려 있을 때만 보인다 */
+  /* 배경이 크림색이라 순백 김은 묻힌다 — 살짝 푸른 회색으로 눌러 눈에 띄게 */
+  const steams=[0,1,2].map(j=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:QUEEN_STEAM_TEX,
+    color:0xd6e2ee,transparent:true,depthWrite:false,opacity:0}));
+   sp.scale.setScalar(.5);sp.position.set(0,.55+ j*.2,0);sp.visible=false;pg.add(sp);return sp;});
+  QUEEN_POTS.push({grp:pg,lidG:lidG,soup:soup,bits:bits,steam:steams,openAmt:0,
+   key:(+z.toFixed(1))+"|"+(x>0?"n":"f"),world:new THREE.Vector3()});
   return pg;}
  function crock(x,z){const cg=new THREE.Group();cg.position.set(x,1.22,z);g.add(cg);
   const cup=CY(.18,.16,.44,0xf7f4ee,0,.22,0,cg,20);setMat(cup,MATGLOSS);
@@ -1647,16 +1682,56 @@ zoneRug("queen",-17.2,17.2,3.3,0xf6ecd8,1.02);
  shelfLight.position.set(-4.4,2.8,0);g.add(shelfLight);
  obstacle(-19.7,17.2,1.8);obstacle(-17.2,17.2,1.8);obstacle(-14.7,17.2,1.8);obstacle(-17.2,22.2,2.6);
  zoneTap(g,"queen");})();
-/* 퀸쿡 자리: 아일랜드 양쪽 스툴 (앉아서 요리) */
+/* 퀸쿡 자리: 아일랜드 양쪽 스툴 (앉아서 요리) —\n   앉으면 바로 앞 책상 위 냄비(queenPot)를 향해 요리한다. */
 function queenStool(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  CY(.44,.44,.15,0xf3e8d2,0,.8,0,g,24);CY(.4,.4,.07,PAL.orange,0,.9,0,g,24);
  CY(.06,.06,.72,PAL.woodD,0,.4,0,g,10);
  const ring=mesh(new THREE.TorusGeometry(.3,.028,8,24),M(PAL.woodD,.6),0,.26,0,g);
  ring.rotation.x=Math.PI/2;ring.castShadow=false;
  CY(.32,.36,.06,PAL.woodD,0,.04,0,g,18);
- const seat={x,z,ry,timer:null,zone:"퀸쿡존",seatY:.94,group:g,cook:true};
+ /* 이 스툴 바로 앞 책상 위 냄비 (아일랜드 로컬 z = 스툴 x, 가까운 쪽 x=+.88 / 먼 쪽 x=-.88) */
+ const slot=(+((x+17.2)).toFixed(1));
+ const pot=QUEEN_POTS.find(p=>p.key===slot+"|"+(ry===0?"n":"f"))||null;
+ const seat={x,z,ry,timer:null,zone:"퀸쿡존",seatY:.94,group:g,cook:true,pot:pot};
  seats.push(seat);mark(g,{type:"seat",seat});return seat;}
-[-2.6,0,2.6].forEach(dx=>{queenStool(-17.2+dx,14.7,0);queenStool(-17.2+dx,19.7,Math.PI);});
+/* 스툴을 아일랜드에 바짝 붙인다 — 앉은 캐릭터의 팔·국자가 책상 위 냄비에 닿도록 */
+[-2.6,0,2.6].forEach(dx=>{queenStool(-17.2+dx,15.55,0);queenStool(-17.2+dx,18.85,Math.PI);});
+/* 앉아서 요리하는 사람이 있으면 그 자리 책상 위 냄비의 뚜껑이 열려 옆에 놓이고
+   따뜻한 국물이 드러나 김이 오른다. 일어나면 다시 닫힌다. (내 화면·남의 화면 모두) */
+const _qpTmp=new THREE.Vector3();
+function queenPotFor(pos){
+ let best=null,bd=1e9;
+ for(const p of QUEEN_POTS){p.grp.getWorldPosition(_qpTmp);
+  const dx=_qpTmp.x-pos.x,dz=_qpTmp.z-pos.z,d=dx*dx+dz*dz;
+  if(d<bd){bd=d;best=p;}}
+ return best;}
+let _qpLast=0;
+function updateQueenPots(t){
+ if(!QUEEN_POTS.length)return;
+ /* 프레임이 느린 기기에서도 같은 속도 — 실제 시간으로 열고 닫는다 */
+ const d=Math.min(.4,Math.max(.006,t-_qpLast));_qpLast=t;
+ const claimed=new Set();
+ const claim=ch=>{if(!ch||!ch.cook||!ch.sitting)return;
+  const p=queenPotFor(ch.group.position);if(p)claimed.add(p);};
+ claim(me);remotePlayers.forEach(rp=>claim(rp.ch));
+ QUEEN_POTS.forEach(p=>{
+  const open=claimed.has(p);
+  const step=(open?4.2:5.5)*d;
+  p.openAmt=Math.max(0,Math.min(1,p.openAmt+(open?step:-step)));
+  const o=p.openAmt;
+  /* 뚜껑: 냄비에서 들어 올려 국물이 보이게 옆에 내려놓는다 */
+  p.lidG.position.set(0,.44+(.18-.44)*o,.95*o);
+  p.lidG.rotation.set(0,.45*o,.10*o);
+  p.soup.visible=o>.04;
+  if(p.bits)p.bits.forEach(b=>{b.visible=o>.04;});
+  p.steam.forEach((s,j)=>{
+   if(o<.04){s.visible=false;return;}
+   s.visible=true;
+   const sp=(t*.30+j*.33)%1;
+   s.position.set(Math.sin(t*1.1+j*1.7)*.10,.52+sp*.85,Math.cos(t*.9+j)*.10);
+   s.material.opacity=Math.min(.95,(.72+sp*.55))*(1-sp*.55)*o;
+   s.scale.setScalar(.95+sp*.85);});
+ });}
 /* 🌿 마음 나눔방 E-S (기존 3D 존 유지) */
 zoneRug("mind",29.5,8,3.3,0xe6efe0,1.02);zoneSignTap("🌿 마음 나눔방",32.7,8,-Math.PI/2,"mind");
 sofa(31.6,8,-Math.PI/2,PAL.sage,null,"마음 나눔방",3.0);
@@ -1858,32 +1933,91 @@ function buildDermaStick(scale){
   bigProdItems[p[2]]=item;
   mark(item,{type:"bigProduct",id:p[2]});});
  obstacle(-27.4,-8,2);})();
-/* ✨ 더마 아키텍트 E-N (케어 베드) */
-zoneRug("derma",30,-13,3.1,0xf6e8ee,1.0);zoneSignTap("✨ 더마 아키텍트",32.7,-13.6,-Math.PI/2,"derma");
-(function(){const g=new THREE.Group();g.position.set(30.7,0,-13);g.rotation.y=-Math.PI/2;scene.add(g);
- RB(1.3,.5,3.4,PAL.white,0,.55,0,g,.18);RB(1.15,.22,1.0,0xf3e8d2,0,.88,-1.1,g,.1);
- RB(1.15,.18,2.2,0xf8eef2,0,.86,.5,g,.09);
- [[-.5,-1.5],[.5,-1.5],[-.5,1.5],[.5,1.5]].forEach(p=>CY(.05,.04,.35,PAL.woodD,p[0],.18,p[1],g,8));
- CY(.3,.24,.5,PAL.woodL,1.05,.25,-1.2,g,14);SP(.16,PAL.sage,1.05,.68,-1.2,g);
- RB(1.0,.14,2.6,0xf3e2d2,0,.98,.35,g,.06).castShadow=false;
- /* 🆕 새 더마 아키텍트 스틱 — 베드 옆 거치대 위 + 베드 위에 한 대 (옛 네모 장치·케이블 제거) */
- const standM=new THREE.MeshStandardMaterial({color:0xf1ece2,roughness:.38,metalness:.12});
- const standSilver=new THREE.MeshStandardMaterial({color:0xd7dde3,roughness:.24,metalness:.5});
- setMat(CY(.24,.28,.05,0xe8e2d6,-1.02,.03,-1.15,g,24),M(0xe8e2d6,.6)).castShadow=false;
- setMat(CY(.045,.05,.88,0xe8e2d6,-1.02,.48,-1.15,g,18),standM);
- setMat(CY(.17,.19,.035,0xf6f1e6,-1.02,.92,-1.15,g,24),standSilver);
- setMat(mesh(new THREE.TorusGeometry(.145,.016,8,26),standSilver,-1.02,.94,-1.15,g),
-  standSilver).rotation.x=Math.PI/2;
- const stick1=buildDermaStick(.72);stick1.position.set(-1.02,.935,-1.15);g.add(stick1);
- /* 케어 베드 위에도 한 대 — 화면이 위로 보이게 놓아 둔 모습 */
- const stick2=buildDermaStick(.48);stick2.position.set(.06,1.13,.78);
- stick2.rotation.set(-Math.PI/2,0,.12);g.add(stick2);
- [[1.0,.7,0xe8c9b8],[1.18,.55,0xf3e4da],[.85,.45,0xd9b98c]].forEach(b=>{
-  CY(.09,.09,b[1],b[2],b[0],.5+b[1]/2,.9,g,14).castShadow=false;
-  CY(.05,.05,.09,0xc9a86a,b[0],.55+b[1],.9,g,10).castShadow=false;});
- RB(.7,.5,.5,PAL.woodL,1.0,.25,.9,g,.05);
- const seat={x:30.7,z:-13,ry:-Math.PI/2,timer:"derma",zone:"더마 아키텍트",seatY:.95,group:g};
- seats.push(seat);obstacle(30.7,-13,1.3);zoneTap(g,"derma");})();
+/* ✨ 더마 아키텍트 E-N — 케어 베드 대신 케어 의자 + 화장대(콘솔) + 큰 아치 거울 (2026-12-15) */
+zoneRug("derma",30,-13,3.1,0xf6e8ee,1.0);
+zoneSignTap("✨ 더마 아키텍트",33.0,-13.0,-Math.PI/2,"derma",4.6);
+(function(){const g=new THREE.Group();g.position.set(30.7,0,-13);g.rotation.y=Math.PI/2;scene.add(g);
+ /* 로컬 +z = 세계 +x. 의자는 +z(거울 쪽)을 바라보고, 그 앞에 화장대와 아치 거울이 선다. */
+ const gold=new THREE.MeshStandardMaterial({color:0xdcb887,roughness:.34,metalness:.35,
+  emissive:0x6b5230,emissiveIntensity:.20});
+ const cream=new THREE.MeshStandardMaterial({color:0xf8f4ec,roughness:.42,metalness:.06});
+ const blush=new THREE.MeshStandardMaterial({color:0xf2d9df,roughness:.6,metalness:.03});
+ const soft=new THREE.MeshStandardMaterial({color:0xf7e6ea,roughness:.72,metalness:.02});
+ /* ── 화장대 콘솔 테이블 ── */
+ setMat(RB(2.05,.11,.64,0xf8f4ec,0,.95,1.3,g,.03),cream);
+ setMat(RB(1.9,.02,.58,0xe9dfe6,0,1.0,1.3,g,.01),M(0xe9dfe6,.5)).castShadow=false;
+ RB(1.8,.3,.5,0xf3ecef,0,.76,1.3,g,.03).castShadow=false;      /* 서랍장 */
+ RB(.9,.035,.03,0xc9a86a,0,.79,1.56,g,.01).castShadow=false;   /* 서랍 손잡이 */
+ [[-.86,1.08],[.86,1.08],[-.86,1.52],[.86,1.52]].forEach(p=>{
+  const leg=CY(.032,.026,.72,0xc9a86a,p[0],.36,p[1],g,10);setMat(leg,gold);leg.castShadow=false;});
+ /* ── 큰 아치 거울 (은은한 조명 프레임) ── */
+ const mirrorTex=canvasTex(256,512,(ctx,w,h)=>{
+  /* 거울 면 — 위는 하늘빛, 아래로 갈수록 밝게. 비스듬한 하이라이트 두 줄. */
+  const grd=ctx.createLinearGradient(0,0,w*.4,h);
+  grd.addColorStop(0,"#b9cfe4");grd.addColorStop(.40,"#cfdff0");
+  grd.addColorStop(.62,"#e6eef7");grd.addColorStop(.80,"#f3e7ee");
+  grd.addColorStop(1,"#dfe9f3");
+  ctx.fillStyle=grd;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=26;
+  ctx.beginPath();ctx.moveTo(-40,h*.82);ctx.lineTo(w*.82,-40);ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,.34)";ctx.lineWidth=10;
+  ctx.beginPath();ctx.moveTo(10,h*.96);ctx.lineTo(w*.96,10);ctx.stroke();
+  const vg=ctx.createRadialGradient(w*.5,h*.42,h*.18,w*.5,h*.45,h*.75);
+  vg.addColorStop(0,"rgba(120,145,170,0)");vg.addColorStop(1,"rgba(110,135,165,.30)");
+  ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);});
+ const archShape=(w,h)=>{const r=w/2,s=new THREE.Shape();
+  s.moveTo(-r,0);s.lineTo(r,0);s.lineTo(r,h-r);
+  s.absarc(0,h-r,r,0,Math.PI,false);s.lineTo(-r,0);return s;};
+ const mg=new THREE.Group();mg.position.set(0,1.0,1.4);mg.rotation.y=Math.PI;g.add(mg);
+ /* 프레임 뒤로 은은하게 번지는 빛 */
+ const halo=mesh(new THREE.ShapeGeometry(archShape(1.82,2.24),26),
+  new THREE.MeshBasicMaterial({color:0xffe9c8,transparent:true,opacity:.45,
+   blending:THREE.AdditiveBlending,depthWrite:false}),0,0,-.09,mg);
+ halo.material.toneMapped=false;halo.castShadow=false;
+ /* 금속 테두리 — 가운데를 비운 아치 링 */
+ const outer=archShape(1.66,2.14);
+ outer.holes.push(new THREE.Path(archShape(1.46,1.92).getPoints(52)
+  .map(q=>new THREE.Vector2(q.x,q.y+.10))));
+ const frame=mesh(new THREE.ExtrudeGeometry(outer,
+  {depth:.075,bevelEnabled:true,bevelThickness:.018,bevelSize:.02,bevelSegments:2,curveSegments:26}),
+  gold,0,0,-.035,mg);frame.castShadow=false;
+ /* 거울 유리 */
+ const glass=mesh(new THREE.ShapeGeometry(archShape(1.46,2.02),26),
+  new THREE.MeshBasicMaterial({map:mirrorTex,side:THREE.DoubleSide}),0,0,.012,mg);
+ glass.castShadow=false;
+ /* 거울 뒤판 — 뒤에서 봐도 거울로 보이게 */
+ const back2=mesh(new THREE.ShapeGeometry(archShape(1.62,2.1),26),
+  new THREE.MeshStandardMaterial({color:0xefe6da,roughness:.7,metalness:.1,
+   side:THREE.DoubleSide}),0,0,-.04,mg);
+ back2.castShadow=false;
+ /* 거울 앞 따뜻한 조명 */
+ const ml=new THREE.PointLight(0xffe3bd,9,7.5,1.8);ml.position.set(0,2.05,2.5);g.add(ml);
+ /* ── 케어 의자 (화장대 스툴 · 라운지 체어) ── */
+ const chg=new THREE.Group();chg.position.set(0,0,.02);g.add(chg);
+ setMat(RB(.88,.18,.84,0xf2d9df,0,.52,0,chg,.2),blush);            /* 방석 */
+ setMat(RB(.78,.12,.74,0xf9e9ee,0,.63,.02,chg,.14),soft).castShadow=false;
+ const back=RB(.86,.66,.16,0xf6e5ea,0,.9,-.38,chg,.16);setMat(back,soft);
+ back.rotation.x=-.12;                                              /* 등받이 */
+ const trim=RB(.6,.05,.05,0xd9b884,0,1.18,-.35,chg,.02);setMat(trim,gold);
+ trim.rotation.x=-.12;trim.castShadow=false;
+ [-1,1].forEach(sd=>{const arm=RB(.09,.1,.62,0xefd3da,.45*sd,.72,-.02,chg,.045);
+  setMat(arm,blush);arm.castShadow=false;});
+ [[-.34,.3],[.34,.3],[-.34,-.3],[.34,-.3]].forEach(p=>{
+  const leg=CY(.03,.026,.52,0xc9a86a,p[0],.26,p[1],chg,10);setMat(leg,gold);leg.castShadow=false;});
+ /* ── 화장대 위 소품: 더마 아키텍트 스틱 + 스킨케어 병 + 타월 ── */
+ const silver=new THREE.MeshStandardMaterial({color:0xd7dde3,roughness:.24,metalness:.5});
+ setMat(CY(.2,.24,.035,0xf3ece2,-.66,1.02,1.26,g,22),cream).castShadow=false;
+ setMat(CY(.05,.055,.1,0xe8e2d6,-.66,1.07,1.26,g,14),silver);
+ const ringStand=mesh(new THREE.TorusGeometry(.135,.016,8,24),silver,-.66,1.12,1.26,g);
+ ringStand.rotation.x=Math.PI/2;ringStand.castShadow=false;
+ const dstick=buildDermaStick(.66);dstick.position.set(-.66,1.08,1.26);g.add(dstick);
+ [[.2,.24,.24,0xe8c9b8],[.46,.2,.18,0xf3e4da],[.68,.16,.3,0xd9b98c]].forEach(b=>{
+  CY(b[1]/2,b[1]/2,b[2],b[3],b[0],1.0+b[2]/2,1.24,g,16).castShadow=false;
+  CY(.038,.038,.05,0xc9a86a,b[0],1.0+b[2]+.02,1.24,g,10).castShadow=false;});
+ const towel=CY(.085,.085,.42,0xfdf6ee,.86,1.09,1.2,g,14);towel.rotation.z=Math.PI/2;
+ setMat(towel,M(0xfdf6ee,.8)).castShadow=false;
+ const seat={x:30.7,z:-13,ry:Math.PI/2,timer:"derma",zone:"더마 아키텍트",seatY:.68,group:g};
+ seats.push(seat);obstacle(30.7,-13,1.05);obstacle(32.05,-13,1.0);zoneTap(g,"derma");})();
 chair(28.1,-15.2,Math.PI*.75,0xe8c4d4,null,"더마 아키텍트");
 /* 가운데 북쪽 존들 */
 zoneRug("explain",-25,-16.5,2.6,0xf6e8d8,.85);zoneSignTap("📈 사업 설명존",-25,-22.0,0,"explain",3.9);
@@ -3053,6 +3187,8 @@ function makeCharacter(opts){
     (요리할 때 뚜껑을 든 왼손·국자를 든 오른손 위치를 계산하는 데 쓴다) */
  const shX=male?.48:.44;
  const _handL=new THREE.Vector3(),_handR=new THREE.Vector3();
+ /* 요리할 때 책상 위 냄비의 월드 좌표 → 몸 기준 좌표 계산용 (임시 벡터) */
+ const _potW=new THREE.Vector3(),_tgtW=new THREE.Vector3();
  function aimArm(armv,side,tx,ty,tz){
   const dx=tx-shX*side,dy=ty-1.5,dz=tz;
   const len=Math.hypot(dx,dy,dz)||1e-4;
@@ -3074,8 +3210,11 @@ function makeCharacter(opts){
  const steelDark=new THREE.MeshStandardMaterial({color:0xc9cfd6,roughness:.32,metalness:.4,
   emissive:0x252a2e,emissiveIntensity:.2});
  /* 암웨이 퀸 스테인리스 냄비 — 실버 원통 + 양쪽 손잡이 + 따뜻한 국물 */
+ /* 허공 냄비(potBodyG) — 책상 위 실제 냄비를 쓰기 전 버전의 소품.
+    이제는 퀸쿡 스툴에 앉으면 책상 위 냄비를 쓰므로 이 냄비는 숨긴다. */
+ const potBodyG=new THREE.Group();cookG.add(potBodyG);
  (function(){
-  const pg=new THREE.Group();pg.position.set(POT.x,0,POT.z);cookG.add(pg);
+  const pg=potBodyG;pg.position.set(POT.x,0,POT.z);
   /* 벽은 열린 원통(양면) — 위에서 보면 국물·국자 머리가 보인다 */
   mesh(new THREE.CylinderGeometry(.235,.203,.30,32,1,true),steelPot,0,POT.rim-.15,0,pg);
   mesh(new THREE.CylinderGeometry(.203,.198,.03,32),steelDark,0,POT.rim-.295,0,pg);
@@ -3103,7 +3242,7 @@ function makeCharacter(opts){
   kn.scale.y=.62;
  })();
  /* 국자 — 오른손에 들려 냄비 안을 휘젓는다 (손잡이 + 둥근 국자 머리) */
- const ladleG=new THREE.Group();cookG.add(ladleG);
+ const ladleG=new THREE.Group();ladleG.scale.setScalar(1.5);cookG.add(ladleG);
  (function(){
   const handle=mesh(new THREE.CylinderGeometry(.017,.019,.28,10),steelDark,0,-.14,0,ladleG);
   handle.castShadow=false;
@@ -3122,10 +3261,12 @@ function makeCharacter(opts){
  const steam=new THREE.Sprite(new THREE.SpriteMaterial({map:steamTex,transparent:true,
   depthWrite:false,opacity:.85}));
  steam.scale.set(.6,.6,1);steam.position.set(POT.x,1.30,POT.z);cookG.add(steam);
+ steam.visible=false;
  /* 김은 두 갈래로 계속 올라간다 (한 갈래만 있으면 중간에 끊겨 보인다) */
  const steam2=new THREE.Sprite(new THREE.SpriteMaterial({map:steamTex,transparent:true,
   depthWrite:false,opacity:.85}));
  steam2.scale.set(.5,.5,1);steam2.position.set(POT.x+.05,1.45,POT.z-.03);cookG.add(steam2);
+ /* 이 두 김은 허공 냄비용 — 이제 책상 위 냄비의 김(updateQueenPots)을 쓰므로 숨긴다 */
  /* 머리 */
  const headG=new THREE.Group();headG.position.y=2.18;body.add(headG);
  const head=SP(.56,skin,0,0,0,headG);head.scale.set(1,.94,.96);
@@ -3237,7 +3378,7 @@ function makeCharacter(opts){
  const emoji=emojiSprite();emoji.position.y=3.7;g.add(emoji);
  let bubbleUntil=0;
  return {group:g,body,headG,armL,armR,legL,legR,tag,bubble,emoji,cloth,hair,accessory,bag,bagG,name,gender,hairstyle,outfit,
-  cook:false,cookG,steam,
+  cook:false,cookG,steam,cookPot:null,
   phase:Math.random()*6,sitting:false,bike:false,emote:"",emoteUntil:0,emoteStart:0,
   say(text,sec=3.4){bubble.userData.set(text);bubbleUntil=performance.now()+sec*1000;},
   playEmote(em){this.emote=em;this.emoteStart=performance.now();this.emoteUntil=this.emoteStart+2600;emoji.userData.set(em);},
@@ -3292,37 +3433,42 @@ function makeCharacter(opts){
      armL.rotation.x=armR.rotation.x=-.85;body.rotation.x=.22;}
     else{armL.rotation.x=armR.rotation.x=-.35;body.rotation.x=0;
      body.position.y=-.42+Math.sin(performance.now()*.002+this.phase)*.015;}
-    /* 🍳 요리하기 — 왼손으로 냄비 뚜껑을 열어 든 채 옆에 들고, 오른손 국자로
-       냄비 안을 동글동글 휘젓는다. 뚜껑은 대부분 열려 있고, 가끔 냄비 위로
-       살짝 내려 들여다보았다가 다시 든다. */
+    /* 🍳 요리하기 — 책상(아일랜드) 위에 실제로 놓인 냄비를 향해
+       오른손 국자로 국물을 동글동글 휘젓고, 왼손은 냄비를 짚어 준다.
+       뚜껑은 그 냄비의 것이 열려 옆에 놓이고(updateQueenPots), 김은 냄비에서 오른다.
+       허공에 띄우던 소품 냄비(potBodyG)·손에 들던 뚜껑(lidG)은 숨긴다. */
     if(this.cook&&!this.bike){
      const t=performance.now()*.001;
      cookG.visible=true;
-     const cyc=(t%10.5)/10.5;
-     const dip=cyc>.6?Math.sin(Math.min(1,(cyc-.6)/.4)*Math.PI):0;
-     aimArm(armL,-1,-.66+dip*.66,1.62-Math.sin(t*1.5)*.02-dip*.06,.34+dip*.21);
-     handAt(armL,-1,_handL);
-     lidG.position.copy(_handL);lidG.position.y-=.055;
-     lidG.rotation.set(.26+dip*.10,0,.20-dip*.20);
-     /* 오른손 국자 — Math.sin·Math.cos 로 냄비 안 원운동 */
-     const a=t*2.3;
-     aimArm(armR,1,POT.x+Math.cos(a)*.085,1.44,POT.z+Math.sin(a)*.085);
-     handAt(armR,1,_handR);
-     ladleG.position.copy(_handR);
-     ladleG.rotation.set(-.44+Math.sin(a)*.10,0,Math.cos(a)*.12);
-     headG.rotation.x=.26;headG.rotation.y=Math.sin(t*.8)*.10;
-     body.rotation.x=.05;
+     potBodyG.visible=false;lidG.visible=false;
+     if(!this.cookPot||!this.cookPot.grp.parent)this.cookPot=queenPotFor(g.position);
+     const pot=this.cookPot;
+     if(pot){
+      pot.grp.getWorldPosition(_potW);
+      /* 냄비 '국물 높이'의 월드 점을 몸 기준 좌표로 (몸을 숙인 각도까지 반영된다).
+         몸이 앞으로 숙어 있어서 몸 기준 y 에 숫자를 더하면 높이가 어긋난다. */
+      body.worldToLocal(_tgtW.set(_potW.x,_potW.y+.60,_potW.z));
+      const cx=_tgtW.x,cy=_tgtW.y,cz=_tgtW.z,a=t*2.1;
+      /* 오른손: 냄비 국물 위를 원을 그리며 휘젓기.
+         국자는 손이 아니라 냄비 안(국물)에 두고, 팔은 그 국자 쪽으로 뻗는다.
+         — 팔 길이(.66)보다 냄비가 멀어서 손에 쥐면 국자가 손에 묻혀 보이지 않는다. */
+      aimArm(armR,1,cx+Math.cos(a)*.16,cy+.14,cz+Math.sin(a)*.16);
+      handAt(armR,1,_handR);
+      ladleG.position.set(cx+Math.cos(a)*.17,cy+.18,cz+Math.sin(a)*.17);
+      ladleG.rotation.set(-1.22+Math.sin(a)*.08,.6*Math.sin(a*.5),.22*Math.cos(a));
+      /* 왼손: 냄비 반대쪽 테두리를 짚어 준다 */
+      aimArm(armL,-1,cx+Math.cos(a+Math.PI)*.40,cy,cz+Math.sin(a+Math.PI)*.40);
+      handAt(armL,-1,_handL);
+     }else{
+      aimArm(armR,1,POT.x,1.44,POT.z);handAt(armR,1,_handR);
+      ladleG.position.copy(_handR);ladleG.rotation.set(-.44,0,.12);
+     }
+     headG.rotation.x=.30;headG.rotation.y=Math.sin(t*.8)*.08;
+     body.rotation.x=.24;                      /* 책상 위 냄비 쪽으로 살짝 숙인다 */
      body.position.y=-.42+Math.sin(t*3.4)*.015;
-     if(steam){const sp=(t*.32)%1;
-      steam.position.set(POT.x+Math.sin(t*1.1)*.03,1.18+sp*.55,POT.z);
-      steam.material.opacity=.95*(1-sp)*(1-dip*.6);
-      steam.scale.setScalar(.62+sp*.55);
-      const sp2=(sp+.5)%1;
-      steam2.position.set(POT.x-.05+Math.sin(t*1.3+1)*.04,1.18+sp2*.55,POT.z+.03);
-      steam2.material.opacity=.9*(1-sp2)*(1-dip*.6);
-      steam2.scale.setScalar(.55+sp2*.55);}
     }else if(cookG.visible){
-     cookG.visible=false;headG.rotation.x=0;body.rotation.x=0;
+     cookG.visible=false;potBodyG.visible=true;lidG.visible=true;this.cookPot=null;
+     headG.rotation.x=0;body.rotation.x=0;
      armL.rotation.z=-.18;armR.rotation.z=.18;}
     headG.rotation.y=Math.sin(performance.now()*.0007+this.phase)*(this.cook?.1:.22);return;}
    body.rotation.x=0;
@@ -3409,7 +3555,7 @@ function collide(p){
  for(const o of obstacles){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz);
   if(d<o.r&&d>.001){p.x=o.x+dx/d*o.r;p.z=o.z+dz/d*o.r;}}}
 function standUp(silent){if(!currentSeat)return;currentSeat=null;
- if(me){me.sitting=false;me.bike=false;me.cook=false;
+ if(me){me.sitting=false;me.bike=false;me.cook=false;me.cookPot=null;
   if(me.cookG)me.cookG.visible=false;
   /* 안장 높이에 그대로 남아 하늘을 나는 것처럼 보이던 버그 — 내리면 바로 바닥으로.
      (자전거 안장은 y≈1.96 이라 안 내리면 캐릭터가 계속 떠 있었다.) */
@@ -3425,6 +3571,7 @@ function standUp(silent){if(!currentSeat)return;currentSeat=null;
 function sitAt(seat){if(!me)return;standUp(true);currentSeat=seat;walkTarget=null;pendingSeat=null;
  me.group.position.set(seat.x,seat.seatY-.2,seat.z);
  me.group.rotation.y=seat.ry;me.sitting=true;me.bike=!!seat.bike;me.cook=!!seat.cook;
+ me.cookPot=seat.pot||null;      /* 퀸쿡 스툴이면 그 앞 책상 위 냄비를 쓴다 */
  document.getElementById("seatBtn").style.display="";
  if(seat.cook)setTimeout(()=>sendPresence(),0);   /* 다른 사람 화면에도 바로 요리 시작 */
  if(seat.timer&&TIMERS[seat.timer]&&!core.checked[TIMERS[seat.timer].item])
@@ -3481,13 +3628,14 @@ function openWish(){
   wishes.push(v);try{localStorage.setItem("wezest3d.wishes",JSON.stringify(wishes));}catch(e){}
   renderWishes();toast("🎄 소원이 트리에 걸렸어요!");
   if(me)me.say("소원 빌었어요 🎄");});}
-document.getElementById("talkBtn").addEventListener("click",()=>{if(!entered)return;
+/* 💬 한마디 — 더보기 메뉴에서 빼고, HUD 하단 버튼(hudActionsFor 의 talk)으로 연다 */
+function openTalkModal(){if(!entered)return;
  openModal("💬 한마디","파트너들에게 한마디를 남겨보세요.","남기기",true,"한마디를 적어주세요",(v)=>{
   if(!v){toast("한마디를 적어주세요");return;}
   myBubble=v;myBubbleTs=Date.now();if(me)me.say(v,4.5);sendPresence();
   /* 한마디는 한마디대로 남기기만 한다 — '온라인 소통' 도장은 도장판에서 직접
      눌렀을 때만 찍힌다 (예전엔 한마디를 남기면 자동으로 찍혔다). */
-  toast("한마디를 남겼어요 💬");});});
+  toast("한마디를 남겼어요 💬");});}
 /* ===== 입력: 드래그/탭/핀치/조이스틱/키 ===== */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 const pointers=new Map();let downAt=0,downPos=null,dragMoved=0,lastPinch=0,pinched=false;
@@ -4196,11 +4344,61 @@ function openStampSheet(){
   '<button class="chk" data-item="'+i.id+'" type="button" aria-label="체크">✓</button></div>';}).join("");
  openSheet("📋 10코어 판",
   '<div class="core-head">오늘의 10코어 <span class="n">'+checkedCount()+"/10</span></div>"+
+  coreShareBtnHtml()+
   '<div class="core-guide">1·2·3번은 자리에 앉으면 타이머, 10번은 한마디로, 5번은 더마존 '+
   '또는 리플렉서 10분을 채우면, 8번은 상담 카톡을 보내면 체크돼요.<br>'+
   '4·6·7·9번은 현실에서 하고 와서 본인이 체크해요. '+
   '보유 코인 <span id="sheetCoins">🪙 '+myCoins+"</span> · 도장 하나당 코인 +1</div>"+rows);
  loadMemos();          /* 메모는 뒤에서 조용히 채운다 */
+ const csb=document.getElementById("coreShareBtn");
+ if(csb)csb.addEventListener("click",openCoreShareSheet);
+}
+/* 📰 10코어 판 → 피드 공유. 10/10 완주 인증이 아니어도, 지금 체크된 만큼과 적어둔
+   메모를 그대로 요약해 올릴 수 있다 (1개만 체크했어도 OK). */
+function coreShareBtnHtml(){
+ return '<button class="core-share" id="coreShareBtn" type="button"><span class="ic">📰</span><span>'+
+  '오늘의 10코어 피드에 공유하기<small>체크한 항목과 메모를 그대로 팀 피드에 나눠요</small></span></button>';}
+function coreShareText(note){
+ const done=ITEMS.filter(i=>core.checked[i.id]);
+ const lines=["📋 오늘의 10코어 "+done.length+"/10"];
+ if(done.length)lines.push("✅ "+done.map(i=>i.label).join(" · "));
+ const memos=done.filter(i=>memoCache[i.id]).map(i=>"📝 "+i.label+": "+memoCache[i.id]);
+ if(memos.length)lines.push(memos.join("\n"));
+ if(note)lines.push(note);
+ let out=lines.join("\n");
+ if(out.length>360)out=out.slice(0,357)+"…";   /* 피드 글 제한(400자)보다 여유있게 */
+ return out;}
+function openCoreShareSheet(){
+ const key="coreshare";
+ const n=checkedCount();
+ if(!n){toast("아직 체크한 코어가 없어요 — 하나 체크하고 나눠요!");return;}
+ const tips=["오늘도 화이팅!","하나씩 채워요","내일은 10개!","같이 해요 🔥"];
+ openSheetK(key,"📰 10코어 피드에 공유",
+  '<p class="sheet-note">오늘 체크한 항목과 메모를 그대로 피드에 올려요. 아래 한 줄 소감을 더하면 팀원들이 더 반가워해요.</p>'+
+  '<div class="share-box" id="coreSharePreview">'+esc(coreShareText(""))+"</div>"+
+  '<input type="text" id="coreShareNote" maxlength="40" placeholder="한 줄 소감 (예: 오늘도 3개 채웠어요!)">'+
+  '<div class="chip-row" id="coreShareChips">'+tips.map(t=>
+   '<button class="chip" data-share-tip="'+esc(t)+'" type="button">'+esc(t)+"</button>").join("")+"</div>"+
+  '<div class="row"><button class="btn" id="coreShareBack" type="button">← 도장판</button>'+
+  '<button class="btn primary" id="coreShareGo" type="button">📰 피드에 올리기</button></div>');
+ const noteEl=document.getElementById("coreShareNote"),pv=document.getElementById("coreSharePreview");
+ const sync=()=>{pv.textContent=coreShareText(noteEl.value.trim());};
+ noteEl.addEventListener("input",sync);
+ sheetBody.querySelectorAll("[data-share-tip]").forEach(b=>b.addEventListener("click",()=>{
+  noteEl.value=b.dataset.shareTip;sync();}));
+ document.getElementById("coreShareBack").addEventListener("click",openStampSheet);
+ document.getElementById("coreShareGo").addEventListener("click",async()=>{
+  const text=coreShareText(noteEl.value.trim());
+  /* 10개를 다 채우고 올리면 기존 10/10 인증(+10)과 같은 길을 탄다 */
+  const kind=checkedCount()>=ITEMS.length?"cert":"feed";
+  const btn=document.getElementById("coreShareGo");
+  btn.disabled=true;btn.textContent="올리는 중…";
+  try{const r=await api("/api/feed",{name:myName,text:text,photo:"",kind:kind});
+   if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
+   zcdrop("feed");
+   toast(r.earned?"🎉 오늘인증 완료! 🪙+"+r.earned:"10코어 기록을 피드에 올렸어요 📰");
+   openFeedSheet();
+  }catch(e){toast(e.message);btn.disabled=false;btn.textContent="📰 피드에 올리기";}});
 }
 /* 시트의 줄 하나만 다시 그린다 — 연타·서버 동기화 때 시트 전체를 새로 만들지 않게 */
 function patchStampRow(id){
@@ -5114,8 +5312,10 @@ async function openPromiseSheet(prefZone){
     '<div class="row" style="justify-content:flex-start;margin-top:6px">'+
     '<button class="btn" data-join="'+s.id+'" type="button">'+(joined?"✓ 같이해요":"🙋 같이하기")+"</button>"+
     ((joined||mine)?'<button class="btn primary" data-go="'+s.zone+'" type="button">🚶 같이 가기</button>':"")+
-    (mine?'<button class="btn" data-edit="'+s.id+'" type="button">✏️ 고치기</button>'+
-     '<button class="btn" data-del="'+s.id+'" type="button">🗑 지우기</button>':"")+
+    (mine?'<button class="btn" data-edit="'+s.id+'" type="button">✏️ 고치기</button>':"")+
+    /* 지우기는 누구나 — 팀이 함께 쓰는 게시판이라 지난 약속·테스트 약속을 정리할 수 있어야
+       한다. 대신 두 번 눌러야 지워진다(정말 지울까요?). */
+    '<button class="btn" data-del="'+s.id+'" type="button">🗑 지우기</button>'+
     "</div></div>";}).join("")
    :'<p class="sheet-note">아직 약속이 없어요. 위에서 첫 약속을 올려보세요!</p>';
   box.querySelectorAll("[data-join]").forEach(b=>b.addEventListener("click",async()=>{
@@ -5144,7 +5344,10 @@ async function openPromiseSheet(prefZone){
    document.getElementById("pmSubmit").textContent="✏️ 수정 저장";
    document.getElementById("pmTime").focus();}));
   box.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{
-   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
+   if(b.dataset.armed!=="1"){b.dataset.armed="1";
+    const s0=sessions.find(x=>x.id===+b.dataset.del);
+    b.textContent=(s0&&s0.name!==myName)?("정말 지울까요? ("+s0.name+"님 약속)"):"정말 지울까요?";
+    return;}
    try{await api("/api/zone_session_delete",{name:myName,id:+b.dataset.del});
     zcdrop("zones:all");toast("약속을 지웠어요");loadList();}catch(e){toast(e.message);}}));
   };
@@ -5168,6 +5371,51 @@ async function openPromiseSheet(prefZone){
    document.getElementById("pmTime").value="";document.getElementById("pmTitle").value="";
    zcdrop("zones:all");loadList();}catch(e){toast(e.message);}});
  loadList();}
+/* 각 존 시트 안에서 그 존의 약속을 바로 보고 · 같이 가고 · 지울 수 있게.
+   (지우기는 누구나 — 함께 쓰는 게시판이라 지난 약속을 정리할 수 있어야 한다. 두 번 눌러야 지워진다) */
+function zonePromiseBoxHtml(){
+ return '<div class="sec-title" style="margin-top:16px">📌 이 존의 약속 <small style="color:#a08a6c" id="zonePmCount"></small></div>'+
+  '<div id="zonePmList"><p class="sheet-note">불러오는 중…</p></div>';}
+function loadZonePromises(zone){
+ const key="zones:"+zone;
+ const paint=sessions=>{
+  const box=document.getElementById("zonePmList");if(!box)return;
+  const cnt=document.getElementById("zonePmCount");if(cnt)cnt.textContent=sessions.length+"개";
+  box.innerHTML=sessions.length?sessions.map(s=>{
+   const joined=(s.joins||[]).includes(myName);
+   return '<div class="wish-item"><b>'+esc(actLabel(s.zone))+"</b> · "+esc(s.time)+
+    '<div style="font-size:14.5px;margin:2px 0">'+esc(s.title)+"</div>"+
+    '<div style="font-size:12px;color:#8a755c">'+esc(s.name)+"님이 열었어요 · "+s.join_count+"명 함께</div>"+
+    '<div class="row" style="justify-content:flex-start;margin-top:6px">'+
+    '<button class="btn" data-zp-join="'+s.id+'" type="button">'+(joined?"✓ 같이해요":"🙋 같이하기")+"</button>"+
+    '<button class="btn primary" data-zp-go="'+s.id+'" type="button">🚶 같이 가기</button>'+
+    '<button class="btn" data-zp-del="'+s.id+'" type="button">🗑 지우기</button>'+
+    "</div></div>";}).join("")
+   :'<p class="sheet-note">아직 이 존에 올라온 약속이 없어요. 🤝 약속 올리기로 첫 약속을 올려보세요!</p>';
+  box.querySelectorAll("[data-zp-join]").forEach(b=>b.addEventListener("click",async()=>{
+   try{const r=await api("/api/zone_join",{name:myName,id:+b.dataset.zpJoin});
+    if(typeof r.coins==="number"){myCoins=r.coins;updateCoinBadge();}
+    toast(r.joined?("같이하기로 했어요 🙋"+(r.earned>0?" · 🪙+"+r.earned:"")):
+     ("참여를 취소했어요"+(r.earned<0?" · 🪙"+r.earned:"")));
+    zcdrop(key,"zones:all");loadZonePromises(zone);
+   }catch(e){toast(e.message);}}));
+  box.querySelectorAll("[data-zp-go]").forEach(b=>b.addEventListener("click",()=>{
+   const s=sessions.find(x=>x.id===+b.dataset.zpGo);if(!s)return;
+   const meta=ZONE_META[s.zone];if(!meta)return;
+   closeSheet();standUp(true);pendingSeat=null;walkTarget={x:meta.x,z:meta.z};
+   toast("🚶 "+actLabel(s.zone)+" 약속 장소로 같이 가요");}));
+  box.querySelectorAll("[data-zp-del]").forEach(b=>b.addEventListener("click",async()=>{
+   if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="정말 지울까요?";return;}
+   try{await api("/api/zone_session_delete",{name:myName,id:+b.dataset.zpDel});
+    zcdrop(key,"zones:all");toast("약속을 지웠어요");loadZonePromises(zone);
+   }catch(e){toast(e.message);}}));
+ };
+ const cached=zcget(key);
+ if(cached)paint(cached.sessions||[]);
+ zload(key,"/api/zones?zone="+encodeURIComponent(zone)).then(r=>paint(r.sessions||[]))
+  .catch(()=>{const b0=document.getElementById("zonePmList");
+   if(b0&&!zcget(key))b0.innerHTML='<p class="sheet-note">약속을 불러오지 못했어요.</p>';});
+}
 let zoneTimerInt=null;
 function timerBlockHtml(zone){const meta=ZONE_META[zone],t=TIMERS[meta.timer];
  const label={book:"📖 책 읽기 타이머",audio:"🎧 음원듣기 타이머",massage:"🦶 리플렉서 타이머",ride:"🚴 25센트 라이드",derma:"✨ 더마 케어 타이머"}[meta.timer];
@@ -6082,6 +6330,7 @@ async function openZoneSheet(zone){
  if(zone==="event")specific+='<div id="eventBox"><p class="sheet-note">불러오는 중…</p></div>';
  if(zone==="wish_tree")specific+='<div id="wishBox"></div>';
  openSheet(meta.title,'<p class="sheet-note">'+esc(meta.desc)+"</p>"+specific+
+  (meta.g?zonePromiseBoxHtml():"")+
   '<div class="row"><button class="btn" id="zoneGo2" type="button">🚶 이 존으로</button>'+
   (meta.g?'<button class="btn" id="zonePromise" type="button">🤝 약속 올리기</button>':"")+
   '<button class="btn" id="zoneClose2" type="button">닫기</button></div>');
@@ -6095,6 +6344,7 @@ async function openZoneSheet(zone){
  if(zone==="book")bindBookZone();
  const zp=document.getElementById("zonePromise");
  if(zp)zp.addEventListener("click",()=>openPromiseSheet(zone));
+ if(meta.g)loadZonePromises(zone);
  const cb=document.getElementById("zoneCheckBtn");
  if(cb)cb.addEventListener("click",()=>{
   if(core.checked[meta.item]){toast("이미 완료한 항목이에요 ✓");return;}
@@ -6631,8 +6881,8 @@ document.getElementById("moreBtn").addEventListener("click",e=>{
 document.addEventListener("click",e=>{if(!menuEl.contains(e.target))menuEl.classList.remove("open");});
 menuEl.querySelectorAll("#menuList button").forEach(b=>
  b.addEventListener("click",()=>menuEl.classList.remove("open")));
-document.getElementById("stampBtn").addEventListener("click",()=>{if(entered)openStampSheet();});
-document.getElementById("promiseBtn").addEventListener("click",()=>{if(entered)openPromiseSheet();});
+/* 10코어 판·약속·한마디는 더보기 메뉴에서 빠졌다 — 왼쪽 위 도장판·각 존 시트·
+   HUD 하단 버튼(hudActionsFor)·탭으로 연다. */
 document.getElementById("feedBtn").addEventListener("click",()=>{if(entered)openFeedSheet();});
 document.getElementById("photoBtn").addEventListener("click",()=>{if(entered)takePhoto();});
 document.getElementById("rankBtn").addEventListener("click",()=>{if(entered)openRankSheet();});
@@ -6816,7 +7066,7 @@ function hudActionsFor(zone){
   soop:{icon:"🎥",label:"SOOP 미팅",fn:()=>{if(entered)openSoopSheet();}},
   queen:{icon:"🍳",label:"레시피 보기",fn:()=>{if(entered)openZoneSheet("queen");}},
   wish:{icon:"🎄",label:"소원 트리",fn:()=>{walkTarget={x:6.4,z:6.4};toast("🎄 소원트리로 가요");}},
-  talk:{icon:"💬",label:"한마디",fn:()=>document.getElementById("talkBtn").click()},
+  talk:{icon:"💬",label:"한마디",fn:()=>{if(entered)openTalkModal();}},
   promise:{icon:"🤝",label:"약속",fn:()=>{if(entered)openPromiseSheet();}},
   consult:{icon:"💬",label:"스폰서님과 상담하기",fn:()=>{if(entered)openZoneSheet("consult");}},
   consumer:{icon:"💌",label:"소비자에게 연락하기",fn:()=>{if(entered)openZoneSheet("consumer");}}};
@@ -6900,6 +7150,7 @@ function stepFrame(){
   for(let i=0;i<pos.count;i++){let y=pos.getY(i)-dt*1.6;if(y<0)y=16;pos.setY(i,y);}
   pos.needsUpdate=true;}
  updateTimer(dt);
+ updateQueenPots(now*.001);   /* 요리하는 자리의 책상 냄비 — 뚜껑 열고 김 오르기 */
  /* HUD 갱신은 화면 프레임이 아니라 실제 시간으로 잰다 — 프레임이 느린 기기에서
     dt 상한(.05) 때문에 HUD 가 몇 초씩 뒤처지던 것을 막는다. */
  const hudNow=performance.now();
@@ -6984,6 +7235,7 @@ window.__w3d={renderer,scene,camera,ready:true,
  zone:{open:openZoneSheet,soop:openSoopSheet,feed:openFeedSheet,album:openAlbumSheet,
   rank:openRankSheet,shop:openShopSheet,promise:openPromiseSheet,stamp:openStampSheet,
   board:openBoardSheet,pv:openPvSheet,product:openProductSheet,ai:openAiSheet,
+  talk:openTalkModal,coreshare:openCoreShareSheet,coreShareText:coreShareText,
   close:closeSheet},zc:{get:zcget,drop:zcdrop,clear:zclear},
  /* 점검용 손잡이 — bench/big_products.py: 진열대 제품의 누를 동작·화면 위치 */
  big:{ids:()=>Object.keys(bigProdItems),
@@ -7010,8 +7262,19 @@ window.__w3d={renderer,scene,camera,ready:true,
   docH:document.documentElement.clientHeight}),
  /* 점검용 — 자리(자전거 안장 포함) 목록과 앉기/일어나기, 응원 보내기, 접속자 수 */
  seat:{list:()=>seats.map((s,i)=>({i,zone:s.zone,x:s.x,z:s.z,y:s.seatY,ry:s.ry,
-   bike:!!s.bike,cook:!!s.cook,timer:s.timer})),
+   bike:!!s.bike,cook:!!s.cook,timer:s.timer,pot:s.pot?s.pot.key:null})),
   sit:(i)=>sitAt(seats[i]),stand:()=>standUp(true)},
+ /* 점검용 — bench/ui_1215.py: 책상 위 냄비의 뚜껑이 열렸는지(요리 중) */
+ queen:{pots:()=>QUEEN_POTS.map(p=>({key:p.key,open:+p.openAmt.toFixed(2),
+   lidY:+p.lidG.position.y.toFixed(2),lidX:+p.lidG.position.x.toFixed(2),
+   lidZ:+p.lidG.position.z.toFixed(2),
+   soup:p.soup.visible,steam:p.steam[0].visible,
+   steamOp:+p.steam[0].material.opacity.toFixed(2),
+   steamMap:!!(p.steam[0].material.map&&p.steam[0].material.map.image)})),
+  nearest:()=>{const p=me?queenPotFor(me.group.position):null;return p?p.key:null;},
+  pos:(key)=>{const p=QUEEN_POTS.find(q=>q.key===key);if(!p)return null;
+   const v=new THREE.Vector3();p.grp.getWorldPosition(v);
+   return {x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2)};}},
  cheer:{send:(name)=>sendCheer({name})},
  online:()=>({n:onlineCount,names:onlineNames.map(p=>p.name)}),
  /* 점검용 — 이번 수정(안내원 이름·하루 목표·하루 리셋·시상식·가방) 확인 */
