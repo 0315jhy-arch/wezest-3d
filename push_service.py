@@ -360,6 +360,25 @@ def notify(kind, actor_name):
         return False
 
 
+def notify_message(actor_name, title, body, tag="w3d-notice", url="/"):
+    """제목·본문을 직접 정해 '구독한 다른 기기'로 보낸다 (새 약속 알림 등).
+
+    notify() 는 미리 정한 문구(TEXTS)만 보낼 수 있어서, 약속처럼 내용이 매번
+    달라지는 소식은 이쪽을 쓴다.  actor_name 이 한 행동이므로 그 사람 기기는 뺀다.
+    요청은 기다리지 않는다.
+    """
+    if not configured() or not actor_name:
+        return False
+    try:
+        threading.Thread(target=_send_custom,
+                         args=(actor_name, title, body, tag, url),
+                         daemon=True).start()
+        return True
+    except Exception:
+        traceback.print_exc()
+        return False
+
+
 def _mark_once(name, seconds):
     """같은 사람에게 seconds 안에 한 번만 보내기로 표시한다."""
     now_ts = time.time()
@@ -475,6 +494,42 @@ def _send_worker(kind, actor_name):
     if not subs:
         return
     payload = _payload(kind, actor_name)
+    dead = []
+    for sub in subs:
+        if _send_one(sub, keys, payload) == "gone":
+            dead.append(sub["endpoint"])
+    if dead:
+        _drop_dead(dead)
+
+
+def _send_custom(actor_name, title, body, tag, url):
+    """notify_message() 의 실제 발송 — _send_worker 와 같은 방식, 문구만 직접."""
+    conn = None
+    try:
+        db = _DEPS.get("db")
+        if db is None:
+            return
+        conn = db()
+        keys = vapid(conn)
+        subs = _subs(conn, exclude_name=actor_name)
+    except Exception:
+        traceback.print_exc()
+        return
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+    if not subs:
+        return
+    payload = json.dumps({
+        "title": title,
+        "body": body,
+        "url": url or "/",
+        "kind": tag,
+        "tag": tag,
+    }, ensure_ascii=False)
     dead = []
     for sub in subs:
         if _send_one(sub, keys, payload) == "gone":

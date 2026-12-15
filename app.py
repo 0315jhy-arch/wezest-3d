@@ -31,7 +31,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-15.5"
+APP_REV = "2026-12-15.6"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -1421,6 +1421,14 @@ def push_service_worker():
 def push_client_script():
     resp = send_from_directory(BASE, "push-client.js")
     resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.route("/static/<path:name>")
+def static_file(name):
+    """static/ 안의 그림·사진 — 더마존 스탠딩 액자(derma-care-plan.jpg) 등."""
+    resp = send_from_directory(os.path.join(BASE, "static"), name)
+    resp.headers["Cache-Control"] = "public, max-age=86400"
     return resp
 
 
@@ -4604,6 +4612,15 @@ ZONE_IDS = {"wish_tree", "ride", "derma", "cafe", "queen", "sofa",
             "book", "audio", "reflexer", "promo", "shelf", "soop",
             "album", "board", "event", "pv", "explain", "trust",
             "consult", "consumer", "mind", "product"}
+# 알림 문구에 쓰는 존 이름 — 화면(index.html)의 약속 칩과 같은 말로.
+ZONE_LABELS = {"wish_tree": "🎄 소원 트리", "ride": "🚴 라이드", "derma": "✨ 더마 케어",
+               "cafe": "☕ 것모닝 카페", "queen": "🍳 퀸쿡", "sofa": "🛋️ 라운지 소파",
+               "book": "📚 책읽기", "audio": "🎧 음원듣기", "reflexer": "🦶 리플렉서",
+               "promo": "📣 프로모션", "shelf": "🤖 제품 상담", "soop": "🎥 SOOP 미팅",
+               "album": "📸 사진첩", "board": "📺 전광판", "event": "👑 이벤트",
+               "pv": "📊 사업현황", "explain": "📈 사업 설명", "trust": "💛 신뢰 쌓기",
+               "consult": "💬 상담", "consumer": "🤝 소비자 관리", "mind": "🌿 마음 나눔",
+               "product": "✨ 빅제품 진열"}
 
 
 def _zone_coin(conn, name, zone):
@@ -4733,6 +4750,15 @@ def api_zone_session():
         row = conn.one("SELECT * FROM w3d_zone_sessions WHERE id=?", (sid,))
         result = {"ok": True, "session": _session_dict(conn, row)}
     cache_drop(TAG_ZONES, TAG_AWARDS)
+    # 새 약속이 올라오면 다른 파트너 기기로도 알림을 보낸다(올린 본인 기기는 빼고).
+    # 라운지 안에 있는 사람은 화면 배너+알림음으로도 받는다(index.html).
+    try:
+        push_service.notify_message(
+            name, "📅 %s님이 약속을 만들었어요" % name,
+            "%s · %s · %s" % (ZONE_LABELS.get(zone, zone), time_text, title),
+            tag="w3d-promise")
+    except Exception:
+        traceback.print_exc()
     return jsonify(result)
 
 
