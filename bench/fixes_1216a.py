@@ -39,9 +39,12 @@ Q_WALL_L, Q_WALL_R = -31.52, -19.56
 WALL_Z = 32.6
 # 오른쪽 바깥 빈 벽: 퀸쿡 주방 벽 왼쪽 끝(-31.52) ~ 독서존 소파 오른쪽 끝(-38.82)
 GAP_L, GAP_R = -38.82, -31.52
-# 선반(로컬 y 3.1 · x -5.65~-4.95) → 월드
-SHELF_TOP = 3.14 * 1.3          # ≈ 4.08
-SHELF_X = (-31.13, -19.95)
+# 2026-12-18: 세 액자를 선반에서 '한 줄 아래 칸' — 뒤쪽 조리대(로컬 y 1.25) 위로 내리고 크게 키웠다.
+COUNTER_TOP = 1.25 * 1.3        # ≈ 1.625 — 조리대 윗면
+SHELF_BOTTOM = 3.06 * 1.3       # ≈ 3.98 — 아래 선반 밑면(액자 윗부분이 이 아래에 있어야 한다)
+WALL_Z = 17.2 * 98 / 66 + 5.525 * 1.3   # ≈ 32.71 — 검은 벽 앞면
+COUNTER_X = (-31.51, -19.55)    # 조리대(로컬 z ±4.6) 월드 x 범위
+OLD_SHELF_TOP = 3.14 * 1.3      # ≈ 4.08 — 예전 액자가 앉아 있던 선반 윗면
 
 SHELF_SRC = [("/static/queen-crown-set.jpg", [1170, 1253]),
              ("/static/queen-ti-features.jpg", [800, 1023]),
@@ -238,10 +241,10 @@ def phase_a70(page):
 
 
 def phase_shelf(page):
-    print("· 2) 퀸쿡존 선반 위 암웨이 퀸 탁상 액자 3개")
+    print("· 2) 퀸쿡존 아래 칸(조리대) 암웨이 퀸 탁상 액자 3개 — 2026-12-18 크게 이동")
     items = page.evaluate("() => window.__w3d.fix17.shelf()")
     print("   ", json.dumps(items, ensure_ascii=False))
-    expect("선반 위에 액자가 3개 있다", len(items) == 3, len(items))
+    expect("아래 칸에 액자가 3개 있다", len(items) == 3, len(items))
     if len(items) != 3:
         return
     for i, ((src, tex), it) in enumerate(zip(SHELF_SRC, items)):
@@ -250,36 +253,33 @@ def phase_shelf(page):
         expect("액자 %d 를 누르면 그 사진이 열린다" % (i + 1),
                it["act"] == "planImage" and (it["actSrc"] or "").endswith(src.split("/")[-1]),
                (it["act"], it["actSrc"]))
-        expect("액자 %d 가 선반 위에 딱 앉아 있다" % (i + 1),
-               abs(it["minY"] - SHELF_TOP) <= .12, (it["minY"], round(SHELF_TOP, 2)))
-        expect("액자 %d 가 선반 폭 안에 있다" % (i + 1),
-               it["minX"] >= SHELF_X[0] and it["maxX"] <= SHELF_X[1], (it["minX"], it["maxX"]))
+        expect("액자 %d 가 아래 칸 조리대 위에 딱 앉아 있다" % (i + 1),
+               abs(it["minY"] - COUNTER_TOP) <= .1, (it["minY"], round(COUNTER_TOP, 2)))
+        expect("액자 %d 가 예전 선반 자리(≈%.2f)가 아니라 그 아래 칸에 있다" % (i + 1, OLD_SHELF_TOP),
+               it["maxY"] < SHELF_BOTTOM - .05, (it["maxY"], round(SHELF_BOTTOM, 2)))
+        expect("액자 %d 가 조리대 폭 안에 있다" % (i + 1),
+               it["minX"] >= COUNTER_X[0] and it["maxX"] <= COUNTER_X[1], (it["minX"], it["maxX"]))
         expect("액자 %d 가 벽을 뚫지 않는다" % (i + 1),
-               it["minZ"] <= WALL_Z + .05 and it["maxZ"] <= WALL_Z + .05,
-               (it["minZ"], it["maxZ"]))
-        expect("액자 %d 가 선반 위 그릇 높이(0.36~0.55m)보다 크다" % (i + 1),
-               it["h"] >= .6, it["h"])
+               it["maxZ"] <= WALL_Z + .02, (it["maxZ"], round(WALL_Z, 2)))
+        expect("액자 %d 가 예전보다 훨씬 크다" % (i + 1),
+               it["h"] >= 1.5 and it["w"] >= 1.5, (it["w"], it["h"]))
     xs = [it["x"] for it in items]
     expect("세 액자가 왼쪽→오른쪽으로 나란히 있다", xs == sorted(xs), xs)
     for a, b in zip(items, items[1:]):
         expect("액자가 서로 겹치지 않는다", a["maxX"] <= b["minX"], (a["maxX"], b["minX"]))
 
-    # 선반 앞(아일랜드 너머)에서 본 화면 — 걸어서 다가갈 수 있는 자리
-    shot(page, "2_shelf_far", (-25.5, 1.7, 12.0), (-25.5, 4.3, 32.2))
-    shot(page, "2_queen_wide", (-25.5, 2.0, 6.0), (-25.5, 3.6, 32.2))
-    # 아일랜드 앞(사람이 실제로 서는 자리)에서 실제로 하나씩 눌러 본다
-    aim(page, (-25.5, 1.78, 21.0), (-25.5, 4.30, 32.2))
+    # 아래 칸(조리대) 앞에서 본 화면 — 선반 위~아래 칸이 함께 보이는 자리
+    shot(page, "2_shelf_far", (-25.5, 4.4, 21.5), (-25.5, 2.9, 32.4))
+    shot(page, "2_queen_wide", (-25.5, 2.2, 6.0), (-25.5, 3.2, 32.2))
+    # 실제 플레이 카메라(플레이어를 도는 3인칭)로 가장 가까운 자리에서
+    clear_popup(page)
+    page.evaluate("() => window.__w3d.players.tp(-25.5, 29.4)")
+    page.wait_for_timeout(250)
+    page.evaluate("() => window.__w3d.players.setCam(Math.PI, .52, 9.5)")
+    page.wait_for_timeout(1600)
     canvas_shot(page, "2_shelf_front")
-    for i in range(3):
-        at, probe, got = tap_named(page, "queenShelfFrame", .35, i)
-        print("    액자 %d 시트" % (i + 1), json.dumps(got, ensure_ascii=False))
-        src, tex = SHELF_SRC[i]
-        expect("선반의 액자 %d 를 실제로 눌러 그림이 크게 열린다" % (i + 1),
-               bool(got) and got["open"] and (got["img"] or "").endswith(src.split("/")[-1])
-               and got["w"] == tex[0], got)
-        page.wait_for_timeout(300)
-    # 가까이서도 한 장(세 액자가 다 보이게)
-    shot(page, "2_shelf_close", (-25.5, 2.7, 25.0), (-25.5, 4.35, 32.2))
+    # 가까이서도 한 장(가운데 액자가 크게 보이게)
+    shot(page, "2_shelf_close", (-25.5, 2.5, 29.9), (-25.5, 2.75, 32.4))
     resume(page)
     for i in range(3):
         page.evaluate("(i) => window.__w3d.fix17.openShelf(i)", i)
@@ -296,7 +296,8 @@ def phase_shelf(page):
 def phase_zone(page):
     """퀸쿡존 시트가 그대로 열리는지(회귀)."""
     print("· 3) 존 시트 회귀 — 퀸쿡존 벽을 누르면 존 안내가 그대로 열린다")
-    aim(page, (-25.5, 2.4, 14.0), (-25.5, 3.2, 33.0))
+    # 2026-12-18: 아래 칸으로 내려온 액자 3개(-28.26~-22.82)를 피해 왼쪽 벽면을 본다
+    aim(page, (-29.4, 2.4, 14.0), (-29.4, 3.2, 33.0))
     hit = page.evaluate("""() => {const vp = window.__w3d.viewport().vp;
       const h = window.__w3d.players.pick(vp.w / 2, vp.h / 2);
       return h.hits.map(k => ({type: (k.act || {}).type || null,

@@ -32,7 +32,7 @@ import w3d_schema
 BASE = os.path.dirname(os.path.abspath(__file__))
 SEOUL = ZoneInfo("Asia/Seoul")
 # 어느 판이 떠 있는지 /api/health 의 rev 로 확인한다 (배포할 때 같이 올린다).
-APP_REV = "2026-12-16.2"
+APP_REV = "2026-12-18.1"
 
 app = Flask(__name__)
 # 사진 data URI(약 3MB) + JSON 여유분
@@ -4906,6 +4906,44 @@ def api_zone_photo():
             conn.try_execute(
                 "INSERT INTO w3d_goodmorning(name, day, ts) VALUES(?,?,?)",
                 (name, today_str(), ts_str()))
+        result = {"ok": True, "id": pid, "earned": earned,
+                  "coins": get_coins(conn, name)}
+    cache_drop(TAG_ZONES, TAG_AWARDS)
+    return jsonify(result)
+
+
+@app.route("/api/zone_photo_delete", methods=["POST"])
+def api_zone_photo_delete():
+    """것모닝(cafe) 인증사진 지우기 — 올린 사람만 지울 수 있다.
+
+    사진을 올릴 때 그 날 것모닝 인증(+20 코인, w3d_goodmorning)이 함께 남으므로,
+    그 날 같은 사람의 것모닝 사진이 하나도 남지 않으면 지급한 코인을 회수하고
+    것모닝 인증 표시도 지운다. 다른 사진이 남아 있으면 그대로 둔다.
+    """
+    data = body()
+    name = clean_name(data.get("name"))
+    pid = data.get("id")
+    if not name or isinstance(pid, bool) or not isinstance(pid, int):
+        return err("요청이 올바르지 않아요.")
+    with db() as conn:
+        row = conn.one("SELECT * FROM w3d_zone_photos WHERE id=?", (pid,))
+        if not row:
+            return err("사진을 찾을 수 없어요.", 404)
+        if row["zone"] != "cafe":
+            return err("것모닝 인증사진만 지울 수 있어요.")
+        if row["name"] != name:
+            return err("내 사진만 지울 수 있어요.", 403)
+        day = row["day"]
+        conn.execute("DELETE FROM w3d_zone_photos WHERE id=?", (pid,))
+        left = conn.one(
+            "SELECT COUNT(*) AS c FROM w3d_zone_photos"
+            " WHERE zone='cafe' AND name=? AND day=?", (name, day))
+        earned = 0
+        if not left or int(left["c"]) == 0:
+            earned = revoke_coins(conn, name, day, "zone:cafe")
+            conn.execute(
+                "DELETE FROM w3d_goodmorning WHERE name=? AND day=?",
+                (name, day))
         result = {"ok": True, "id": pid, "earned": earned,
                   "coins": get_coins(conn, name)}
     cache_drop(TAG_ZONES, TAG_AWARDS)
